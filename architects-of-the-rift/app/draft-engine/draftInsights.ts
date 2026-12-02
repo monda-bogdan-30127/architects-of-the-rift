@@ -115,7 +115,7 @@ export function getChampionMatchupsVs(champion: Champion, enemyAssignments: Assi
       const relations = getMatchupRelations(champion.id, role, opponent.id, opponent.role);
       for (const kind of ["good", "weak"] as const) {
         const relation = kind === "good" ? relations.good : relations.weak;
-        if (relation) lines.push({ ...describeMatchupDetailed(relation, kind), kind });
+        if (relation) lines.push({ ...describeMatchupDetailed(relation, kind, role), kind });
       }
     }
   }

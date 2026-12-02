@@ -63,7 +63,7 @@ function findLaneAnswer(enemyChampionId: string, enemyRole: Role, ownAssignments
   for (const own of getDirectOpponents(enemyRole, ownAssignments)) {
     const relation = getMatchupRelations(own.id, own.role, enemyChampionId, enemyRole).good;
     if (relation && (isStrongCounter(relation) || isLaneCounter(relation))) {
-      return { id: own.id, detail: describeMatchupDetailed(relation, "good") };
+      return { id: own.id, detail: describeMatchupDetailed(relation, "good", own.role) };
     }
   }
   return null;
@@ -205,6 +205,8 @@ function lanesPillar(
   let won = 0;
   let lost = 0;
   const lostFromDraft: { note: string; reason: string }[] = [];
+  // PLAYTEST_1_FIXES §3.1: junglerul nu are linie: intră în notă (balance), dar nu în „you win X lanes”.
+  let jungleEdge: number | null = null;
   for (const role of ROLE_ORDER) {
     const championId = ownAssignments[role];
     if (!championId) continue;
@@ -212,13 +214,15 @@ function lanesPillar(
     if (!opponents.length) continue;
     const value = opponents.reduce((sum, opponent) => sum + getMatchupValue(championId, role, opponent.id, opponent.role, { phase: "early" }), 0);
     balance += value;
-    if (value > 0.5) won += 1;
+    if (role === "jungle") jungleEdge = value;
+    else if (value > 0.5) won += 1;
     else if (value < -0.5) lost += 1;
     for (const opponent of opponents) {
       const weak = getMatchupRelations(championId, role, opponent.id, opponent.role).weak;
       if (weak && (isLaneCounter(weak) || isStrongCounter(weak))) {
-        const detail = describeMatchupDetailed(weak, "weak");
-        lostFromDraft.push({ note: `Lost lane from draft: ${name(championId)}, ${detail.label}`, reason: detail.reason });
+        const detail = describeMatchupDetailed(weak, "weak", role);
+        const prefix = role === "jungle" ? "Behind early from draft" : "Lost lane from draft";
+        lostFromDraft.push({ note: `${prefix}: ${name(championId)}, ${detail.label}`, reason: detail.reason });
         break;
       }
     }
@@ -231,6 +235,8 @@ function lanesPillar(
     notes.add(lost >= 2 ? `You took the comp counter (${ours.dominant} vs ${theirs.dominant}), but lose ${lost} lanes` : `Comp counter: ${ours.dominant} vs ${theirs.dominant}; ${lanes}`);
   } else if (edge < -0.1) notes.add(`Their comp beats yours (${theirs.dominant} vs ${ours.dominant}); ${lanes}`);
   else notes.add(`Lanes: ${lanes}`);
+  if (jungleEdge !== null && jungleEdge > 0.5) notes.add("Jungle: early edge", "Wins the early game (invades, skirmishes)");
+  else if (jungleEdge !== null && jungleEdge < -0.5) notes.add("Jungle: behind early", "Loses the early game (invades, skirmishes)");
   for (const entry of lostFromDraft) notes.add(entry.note, entry.reason);
   // PLAYER_TRAITS §7.4 — trait-urile de lane: „Ruler turned a winning lane into a lead”, „Kiin held a losing lane”…
   for (const role of ROLE_ORDER) {

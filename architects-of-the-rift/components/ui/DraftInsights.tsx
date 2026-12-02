@@ -387,7 +387,7 @@ export function ChampionContextMenu({
 const RESOURCE_DEMAND_LABEL: Record<number, string> = { 5: "Very high", 4: "High", 3: "Neutral", 2: "Low", 1: "Minimal" };
 const MATCHUP_PREVIEW = 6;
 
-function MatchupList({ relations, kind }: { relations: readonly MatchupRelation[]; kind: MatchupKind }) {
+function MatchupList({ relations, kind, role }: { relations: readonly MatchupRelation[]; kind: MatchupKind; role: Role }) {
   const [expanded, setExpanded] = useState(false);
   const sorted = [...relations].sort((a, b) => b.level - a.level || a.championId.localeCompare(b.championId));
   const visible = expanded ? sorted : sorted.slice(0, MATCHUP_PREVIEW);
@@ -396,7 +396,7 @@ function MatchupList({ relations, kind }: { relations: readonly MatchupRelation[
     <>
       {visible.map((relation) => {
         // Eticheta conține deja numele adversarului („Counter in lane vs Jayce”); rolul lui doar dacă e altul.
-        const line = describeMatchupDetailed(relation, kind);
+        const line = describeMatchupDetailed(relation, kind, role);
         return (
           <div key={`${relation.championId}:${relation.vsRole ?? ""}:${relation.phase}`} style={{ display: "flex", flexDirection: "column" }}>
             <span style={{ ...textStyle, color: kind === "good" ? "var(--success)" : "var(--danger)" }}>
@@ -537,10 +537,10 @@ export function ChampionInfoPopover({
         </Section>
       )}
       <Section title="COUNTERS">
-        <MatchupList key={`good:${role}`} relations={matchups.goodVs} kind="good" />
+        <MatchupList key={`good:${role}`} relations={matchups.goodVs} kind="good" role={role} />
       </Section>
       <Section title="COUNTERED BY">
-        <MatchupList key={`weak:${role}`} relations={matchups.weakVs} kind="weak" />
+        <MatchupList key={`weak:${role}`} relations={matchups.weakVs} kind="weak" role={role} />
       </Section>
       <span style={{ ...textStyle, color: "var(--text-muted)" }}>Resource demand: {RESOURCE_DEMAND_LABEL[demand] ?? "Neutral"} ({demand})</span>
     </div>,

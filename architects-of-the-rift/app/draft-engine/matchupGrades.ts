@@ -11,7 +11,7 @@
 // `matchupScoring.ts`.
 
 import { championsById } from "@/app/data/champions";
-import type { MatchupLevel, MatchupPhase, MatchupRelation, Phase } from "@/app/types/champion";
+import type { MatchupLevel, MatchupPhase, MatchupRelation, Phase, Role } from "@/app/types/champion";
 
 export type { MatchupLevel, MatchupPhase };
 export type MatchupKind = "good" | "weak";
@@ -123,20 +123,35 @@ export const isLaneCounter = (relation: LevelPhase) =>
 
 // ─── Text pentru explainer ───────────────────────────────────────────────────
 
-/** „Hard counter vs Azir”, „Counter in lane vs Jax”, „Countered from mid game vs Gwen (conditional: …)”. */
-export function describeMatchup(relation: Pick<MatchupRelation, "championId" | "level" | "phase">, kind: MatchupKind): string {
+/**
+ * PLAYTEST_1_FIXES §3.1 — junglerii nu au linie: pe jungle, faza „lane” înseamnă avantaj în early (invade-uri,
+ * skirmish-uri la scuttle, 1v1 în jungla adversă). Doar textul; simularea tratează deja „lane” ca early.
+ */
+const phaseLabel = (phase: MatchupPhase, role: Role | null | undefined) =>
+  role === "jungle" && phase === "lane" ? "early" : MATCHUP_PHASE_INFO[phase].label;
+
+/**
+ * „Hard counter vs Azir”, „Counter in lane vs Jax”, „Countered from mid game vs Gwen (conditional: …)”;
+ * pe jungle „Counter early vs Vi”. `role` = rolul campionului descris (lipsă = textul de linie).
+ */
+export function describeMatchup(relation: Pick<MatchupRelation, "championId" | "level" | "phase">, kind: MatchupKind, role?: Role | null): string {
   const enemy = championsById[relation.championId]?.name ?? relation.championId;
   const base = (kind === "good" ? GOOD_VS_LEVEL_INFO : WEAK_VS_LEVEL_INFO)[relation.level].label;
-  const phase = relation.phase === "all" || relation.level === 1 ? "" : ` ${MATCHUP_PHASE_INFO[relation.phase].label}`;
+  const phase = relation.phase === "all" || relation.level === 1 ? "" : ` ${phaseLabel(relation.phase, role)}`;
   // Level 2 e condiționat de slăbiciunile acoperite — contează pe mid/late, nu pe linie.
   const conditional = relation.level === 2 && relation.phase !== "lane" ? ` ${CONDITIONAL_MATCHUP_LABEL}` : "";
   return `${base}${phase} vs ${enemy}${conditional}`;
 }
 
 /** Fraza din definiții (fără `note`): nivelul × faza, din perspectiva campionului. */
-function describeMatchupReason(level: MatchupLevel, phase: MatchupPhase, kind: MatchupKind): string {
+function describeMatchupReason(level: MatchupLevel, phase: MatchupPhase, kind: MatchupKind, role?: Role | null): string {
+  const jungle = role === "jungle";
   const when =
-    phase === "lane" ? " in the lane phase, evens out later" : phase === "late" ? " from mid game onward (the lane is even)" : " for the whole game";
+    phase === "lane"
+      ? jungle ? " in the early game (invades, skirmishes), evens out later" : " in the lane phase, evens out later"
+      : phase === "late"
+        ? jungle ? " from mid game onward (even early)" : " from mid game onward (the lane is even)"
+        : " for the whole game";
   if (level === 3) return `${kind === "good" ? "Clear advantage" : "Clear disadvantage"}${when}, in any context`;
   if (level === 2) {
     return kind === "good"
@@ -153,10 +168,11 @@ function describeMatchupReason(level: MatchupLevel, phase: MatchupPhase, kind: M
 export function describeMatchupDetailed(
   relation: Pick<MatchupRelation, "championId" | "level" | "phase"> & { note?: string },
   kind: MatchupKind,
+  role?: Role | null,
 ): { label: string; reason: string } {
-  const label = describeMatchup(relation, kind);
+  const label = describeMatchup(relation, kind, role);
   const note = relation.note?.trim();
-  return { label, reason: note ? note : describeMatchupReason(relation.level, relation.phase, kind) };
+  return { label, reason: note ? note : describeMatchupReason(relation.level, relation.phase, kind, role) };
 }
 
 // ─── Level 2: slăbiciuni acoperite (doar pe mid / late) ─────────────────────
