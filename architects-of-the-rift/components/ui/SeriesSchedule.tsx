@@ -22,7 +22,8 @@ import {
   getBestSupport,
 } from "@/app/draft-engine/awardsUtils";
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
-import { saveFinalsMvp, savePlayoffChampion } from "@/app/utils/playoffStorage";
+import { getPlayoffAck, saveFinalsMvp, savePlayoffChampion } from "@/app/utils/playoffStorage";
+import { getCurrentSplit, isSplitArchived } from "@/app/utils/splitHistoryStorage";
 import { getTeamFinalsMvpCandidate } from "@/app/utils/playoffUtils";
 import BeAwareDialog, {
   BE_AWARE_THRESHOLD,
@@ -37,6 +38,8 @@ type SeriesScheduleProps = {
   region: string;
   controlledTeamSlug: string;
   onOpenPlayoffResults?: (dialogState: PlayoffDialogState) => void;
+  /** PLAYTEST_1_FIXES §1: crește la fiecare confirmare de rundă, ca efectul să deschidă runda următoare. */
+  playoffAckVersion?: number;
 };
 
 type SeriesDefinition = {
@@ -638,6 +641,7 @@ export default function SeriesSchedule({
   region,
   controlledTeamSlug,
   onOpenPlayoffResults,
+  playoffAckVersion = 0,
 }: SeriesScheduleProps) {
   const router = useRouter();
   const [seriesState, setSeriesState] = useState<SeriesState>({});
@@ -770,6 +774,49 @@ export default function SeriesSchedule({
     hasAutoScrolled.current = true;
   }, [activeSeriesIndex, displayedSchedule, isAwardsDialogOpen]);
 
+  // PLAYTEST_1_FIXES §1: dialogul unei runde de playoff se deschide din state, nu din handler-ul de Simulate, deci
+  // și când userul își joacă seria (draft → înapoi în dashboard) sau dă reload. Runda terminată și neconfirmată
+  // (rift-playoff-ack) → dialogul ei; finala terminată și split-ul nearhivat → dialogul de final.
+  const openedPlayoffDialog = useRef<string | null>(null);
+  useEffect(() => {
+    if (!onOpenPlayoffResults || !regularSeasonComplete) return;
+    const split = getCurrentSplit();
+    const acked = getPlayoffAck(region, split);
+    const allDone = (list: SeriesDefinition[], size: number) =>
+      list.length === size && list.every((entry) => Boolean(seriesState[entry.id]));
+    const lines = (list: SeriesDefinition[]) =>
+      list.map((entry) => formatSeriesResultLine(entry, seriesState, teamsBySlug)).filter(Boolean);
+    const open = (key: string, state: PlayoffDialogState) => {
+      if (openedPlayoffDialog.current === key) return;
+      openedPlayoffDialog.current = key;
+      onOpenPlayoffResults(state);
+    };
+
+    if (acked < 1 && allDone(quarterfinals, 4)) {
+      open(`${split}-quarters`, { open: true, round: "quarters", results: lines(quarterfinals) });
+      return;
+    }
+    if (acked < 2 && allDone(semifinals, 2)) {
+      open(`${split}-semis`, { open: true, round: "semis", results: lines(semifinals) });
+      return;
+    }
+    const final = finalSeries[0];
+    const result = final ? seriesState[final.id] : undefined;
+    if (!final || !result || isSplitArchived(split)) return;
+    const winnerTeam = teamsBySlug[result.winnerTeamSlug];
+    if (!winnerTeam) return;
+    if (openedPlayoffDialog.current === `${split}-finals`) return;
+    const finalsMvp =
+      getTeamFinalsMvpCandidate(winnerTeam.slug, winnerTeam.name) ?? {
+        playerName: `${winnerTeam.abbreviation} Player`,
+        team: winnerTeam.name,
+        grade: 8.5,
+      };
+    savePlayoffChampion(winnerTeam.name);
+    saveFinalsMvp(finalsMvp);
+    open(`${split}-finals`, { open: true, round: "finals", results: lines([final]), finalsMvp });
+  }, [finalSeries, onOpenPlayoffResults, playoffAckVersion, quarterfinals, region, regularSeasonComplete, semifinals, seriesState, teamsBySlug]);
+
   const handleResolveSeries = async (
     series: SeriesDefinition,
     resolution: "played" | "simulated"
@@ -810,60 +857,7 @@ export default function SeriesSchedule({
       setSeriesState(nextState);
       saveSeriesState(nextState);
 
-      if (isPlayoffSeriesId(series.id) && onOpenPlayoffResults) {
-        if (series.round === 1) {
-          const roundSeries = quarterfinals;
-          const allDone =
-            roundSeries.length > 0 &&
-            roundSeries.every((entry) => Boolean(nextState[entry.id]));
-
-          if (allDone) {
-            onOpenPlayoffResults({
-              open: true,
-              round: "quarters",
-              results: roundSeries
-                .map((entry) => formatSeriesResultLine(entry, nextState, teamsBySlug))
-                .filter(Boolean),
-            });
-          }
-        } else if (series.round === 2) {
-          const roundSeries = semifinals;
-          const allDone =
-            roundSeries.length > 0 &&
-            roundSeries.every((entry) => Boolean(nextState[entry.id]));
-
-          if (allDone) {
-            onOpenPlayoffResults({
-              open: true,
-              round: "semis",
-              results: roundSeries
-                .map((entry) => formatSeriesResultLine(entry, nextState, teamsBySlug))
-                .filter(Boolean),
-            });
-          }
-        } else if (series.round === 3) {
-          const winnerTeam = teamsBySlug[result.winnerTeamSlug];
-
-          if (winnerTeam) {
-            const finalsMvp =
-              getTeamFinalsMvpCandidate(winnerTeam.slug, winnerTeam.name) ?? {
-                playerName: `${winnerTeam.abbreviation} Player`,
-                team: winnerTeam.name,
-                grade: 8.5,
-              };
-
-            savePlayoffChampion(winnerTeam.name);
-            saveFinalsMvp(finalsMvp);
-
-            onOpenPlayoffResults({
-              open: true,
-              round: "finals",
-              results: [formatSeriesResultLine(series, nextState, teamsBySlug)].filter(Boolean),
-              finalsMvp,
-            });
-          }
-        }
-      }
+      // PLAYTEST_1_FIXES §1: dialogurile de rundă le deschide efectul derivat din state (mai sus).
     } finally {
       if (resolution === "simulated") {
         setLoadingSeriesId((current) => (current === series.id ? null : current));

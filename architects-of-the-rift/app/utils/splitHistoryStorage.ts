@@ -25,6 +25,14 @@ export function incrementSplit() {
   window.localStorage.setItem(CURRENT_SPLIT_KEY, String(current + 1));
 }
 
+/** PLAYTEST_1_FIXES §1: split-ul e deja arhivat (finala confirmată), deci dialogul de final nu mai apare. */
+export function isSplitArchived(split: number): boolean {
+  if (typeof window === "undefined") return false;
+  const raw = window.localStorage.getItem(SPLIT_HISTORY_KEY);
+  const history: SplitHistoryEntry[] = raw ? JSON.parse(raw) : [];
+  return history.some((entry) => entry.split === split);
+}
+
 export function addSplitHistory(entry: SplitHistoryEntry) {
   if (typeof window === "undefined") return;
 

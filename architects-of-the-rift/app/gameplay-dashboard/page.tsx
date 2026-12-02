@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
 import PageContainer from "@/components/ui/PageContainer";
 import DashboardSidebar from "@/components/ui/DashboardSidebar";
@@ -15,7 +15,9 @@ import {
   addSplitHistory,
   getCurrentSplit,
   incrementSplit,
+  isSplitArchived,
 } from "@/app/utils/splitHistoryStorage";
+import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 
@@ -41,6 +43,10 @@ export default function GameplayDashboardPage() {
   const save = useStoredJson<DraftSave>("rift-draft-save");
   const [playoffDialog, setPlayoffDialog] =
     useState<PlayoffDialogState>(DEFAULT_PLAYOFF_DIALOG);
+  // PLAYTEST_1_FIXES §1: crește la fiecare rundă confirmată, ca programul să deschidă dialogul rundei următoare.
+  const [playoffAckVersion, setPlayoffAckVersion] = useState(0);
+  // §1: al doilea click (înainte de reload-ul din startNextSplit) ar arhiva și split-ul nou.
+  const startingNextSplit = useRef(false);
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
@@ -58,7 +64,14 @@ export default function GameplayDashboardPage() {
 
   function handlePlayoffContinue() {
     if (playoffDialog.round === "finals" && playoffDialog.finalsMvp) {
+      if (startingNextSplit.current) return;
+      startingNextSplit.current = true;
       const split = getCurrentSplit();
+      // §1: protecție la dublu click / reload: un split se arhivează o singură dată.
+      if (isSplitArchived(split)) {
+        setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
+        return;
+      }
       const regularSeasonMvp = getMvpRace()?.[0]?.name ?? "Player Name";
 
       addSplitHistory({
@@ -73,7 +86,10 @@ export default function GameplayDashboardPage() {
       return;
     }
 
+    // §1: sferturile / semifinalele confirmate nu mai apar (nici după reload).
+    setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round === "quarters" ? 1 : 2);
     setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
+    setPlayoffAckVersion((version) => version + 1);
   }
 
   return (
@@ -117,9 +133,8 @@ export default function GameplayDashboardPage() {
               <SeriesSchedule
                 region={standingsRegion}
                 controlledTeamSlug={controlledTeamSlug}
-                onOpenPlayoffResults={(dialogState) => {
-                  setPlayoffDialog(dialogState);
-                }}
+                onOpenPlayoffResults={setPlayoffDialog}
+                playoffAckVersion={playoffAckVersion}
               />
             </div>
           </div>
