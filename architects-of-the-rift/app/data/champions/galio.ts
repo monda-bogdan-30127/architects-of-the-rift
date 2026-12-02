@@ -70,14 +70,14 @@ export const galio = createChampion({
       resourceDemand: 2,
       goodVs: [
         { championId: "akali", level: 2, phase: "all", note: "MR and taunt negate Akali's burst" },
-        { championId: "aurora", level: 2, phase: "all", note: "MR and taunt negate Aurora's burst" },
-        { championId: "cassiopeia", level: 2, phase: "all", note: "MR from W and engage on an immobile mage" },
+        { championId: "aurora", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Aurora's AoE burst", scope: "team" },
+        { championId: "cassiopeia", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Cassiopeia's sustained AP", scope: "team" },
         { championId: "fizz", level: 2, phase: "all", note: "MR and taunt negate AP burst" },
-        { championId: "katarina", level: 2, phase: "all", note: "The taunt interrupts Katarina's R; MR vs the burst" },
+        { championId: "katarina", level: 2, phase: "all", note: "R shields allies from magic damage; the taunt interrupts Katarina's R", scope: "team" },
         { championId: "leblanc", level: 2, phase: "all", note: "MR from W and taunt negate LeBlanc's burst" },
         { championId: "locke", level: 2, phase: "all", note: "MR and taunt on an AP assassin" },
         { championId: "sylas", level: 2, phase: "all", note: "MR negates Sylas's AP burst" },
-        { championId: "viktor", level: 2, phase: "all", note: "MR and taunt on an immobile mage" },
+        { championId: "viktor", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Viktor's zone damage", scope: "team" },
         { championId: "zoe", level: 2, phase: "all", note: "MR and engage on a squishy mage" },
       ],
       stats: {
@@ -105,10 +105,10 @@ export const galio = createChampion({
     top: {
       resourceDemand: 2,
       goodVs: [
-        { championId: "kennen", level: 3, phase: "all", note: "W passive (MR) negates AP burst, and the taunt catches Kennen" },
-        { championId: "aurora", level: 2, phase: "all", note: "MR and taunt negate Aurora's burst" },
-        { championId: "rumble", level: 2, phase: "all", note: "W passive (MR) negates Rumble's AP damage" },
-        { championId: "vladimir", level: 2, phase: "all", note: "MR and taunt vs a long-fight mage" },
+        { championId: "kennen", level: 3, phase: "all", note: "R shields allies from Kennen's AoE stun damage; the taunt catches him", scope: "team" },
+        { championId: "aurora", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Aurora's AoE burst", scope: "team" },
+        { championId: "rumble", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Rumble's AoE (R, flamethrower)", scope: "team" },
+        { championId: "vladimir", level: 2, phase: "all", note: "R gives allies W's magic-damage shield vs Vladimir's AoE (E, R)", scope: "team" },
       ],
       stats: {
         picks: 5,

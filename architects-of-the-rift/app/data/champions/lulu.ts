@@ -66,9 +66,9 @@ export const lulu = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "camille", level: 2, phase: "all", note: "Polymorph stops Camille's all-in" },
-        { championId: "pyke", level: 2, phase: "all", note: "Polymorph stops the all-in; R saves the target" },
-        { championId: "rell", level: 2, phase: "all", note: "Polymorph stops the engage" },
+        { championId: "camille", level: 2, phase: "all", note: "Polymorph stops Camille's all-in", scope: "team" },
+        { championId: "pyke", level: 2, phase: "all", note: "Polymorph stops the all-in; R saves the target", scope: "team" },
+        { championId: "rell", level: 2, phase: "all", note: "Polymorph stops the engage", scope: "team" },
       ],
       stats: {
         picks: 22,

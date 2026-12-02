@@ -94,7 +94,7 @@ export const shen = createChampion({
     top: {
       resourceDemand: 2,
       goodVs: [
-        { championId: "tryndamere", level: 2, phase: "all", note: "W blocks autos; R saves the carry" },
+        { championId: "tryndamere", level: 2, phase: "all", note: "W blocks autos; R saves the carry", scope: "team" },
       ],
       stats: {
         picks: 4,

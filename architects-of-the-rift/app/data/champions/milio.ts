@@ -67,8 +67,8 @@ export const milio = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "leona", level: 2, phase: "all", note: "R cleanses CC and resets the fight" },
-        { championId: "nautilus", level: 2, phase: "all", note: "R cleanses CC and resets the fight" },
+        { championId: "leona", level: 2, phase: "all", note: "R cleanses CC and resets the fight", scope: "team" },
+        { championId: "nautilus", level: 2, phase: "all", note: "R cleanses CC and resets the fight", scope: "team" },
       ],
       stats: {
         picks: 13,

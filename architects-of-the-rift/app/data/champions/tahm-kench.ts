@@ -65,8 +65,8 @@ export const tahmKench = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "blitzcrank", level: 2, phase: "all", note: "Devour saves the hooked ally" },
-        { championId: "pyke", level: 2, phase: "all", note: "Devour saves the ally from the execute" },
+        { championId: "blitzcrank", level: 2, phase: "all", note: "Devour saves the hooked ally", scope: "team" },
+        { championId: "pyke", level: 2, phase: "all", note: "Devour saves the ally from the execute", scope: "team" },
       ],
       stats: {
         picks: 1,

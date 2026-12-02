@@ -66,7 +66,7 @@ export const taric = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "pyke", level: 2, phase: "all", note: "R (immunity) negates the execute" },
+        { championId: "pyke", level: 2, phase: "all", note: "R (immunity) negates the execute", scope: "team" },
       ],
       stats: null,
     },

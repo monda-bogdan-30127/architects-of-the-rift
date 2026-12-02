@@ -65,7 +65,7 @@ export const zilean = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "pyke", level: 2, phase: "all", note: "R saves the ally from the execute" },
+        { championId: "pyke", level: 2, phase: "all", note: "R saves the ally from the execute", scope: "team" },
       ],
       stats: null,
     },

@@ -65,11 +65,11 @@ export const poppy = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "camille", level: 3, phase: "all", note: "W stops Camille's E (the hookshot is a dash)" },
-        { championId: "leona", level: 3, phase: "all", note: "W stops Leona's E (dash)" },
-        { championId: "rakan", level: 3, phase: "all", note: "W stops Rakan's W and E (dashes)" },
-        { championId: "alistar", level: 2, phase: "all", note: "W stops Alistar's W (headbutt)" },
-        { championId: "rell", level: 2, phase: "all", note: "W stops Rell's W" },
+        { championId: "camille", level: 3, phase: "all", note: "W stops Camille's E (the hookshot is a dash)", scope: "team" },
+        { championId: "leona", level: 3, phase: "all", note: "W stops Leona's E (dash)", scope: "team" },
+        { championId: "rakan", level: 3, phase: "all", note: "W stops Rakan's W and E (dashes)", scope: "team" },
+        { championId: "alistar", level: 2, phase: "all", note: "W stops Alistar's W (headbutt)", scope: "team" },
+        { championId: "rell", level: 2, phase: "all", note: "W stops Rell's W", scope: "team" },
       ],
       stats: {
         picks: 1,

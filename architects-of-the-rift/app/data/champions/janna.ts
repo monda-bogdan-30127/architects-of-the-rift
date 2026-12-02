@@ -66,11 +66,11 @@ export const janna = createChampion({
     support: {
       resourceDemand: 1,
       goodVs: [
-        { championId: "alistar", level: 2, phase: "all", note: "Disengage negates the W-Q combo" },
-        { championId: "leona", level: 2, phase: "all", note: "Disengage negates the engage" },
-        { championId: "nautilus", level: 2, phase: "all", note: "Disengage negates the engage" },
-        { championId: "rakan", level: 2, phase: "all", note: "Disengage negates the engage" },
-        { championId: "rell", level: 2, phase: "all", note: "Disengage negates the engage" },
+        { championId: "alistar", level: 2, phase: "all", note: "Disengage negates the W-Q combo", scope: "team" },
+        { championId: "leona", level: 2, phase: "all", note: "Disengage negates the engage", scope: "team" },
+        { championId: "nautilus", level: 2, phase: "all", note: "Disengage negates the engage", scope: "team" },
+        { championId: "rakan", level: 2, phase: "all", note: "Disengage negates the engage", scope: "team" },
+        { championId: "rell", level: 2, phase: "all", note: "Disengage negates the engage", scope: "team" },
       ],
       stats: null,
     },
