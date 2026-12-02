@@ -14,19 +14,23 @@ import { championsById } from "@/app/data/champions";
 import { getOffers } from "@/app/draft-engine/championRoleAttributes";
 
 /** Offer-urile de setup (engage / reliableCC) de la atât în sus fac dintr-un campion unul de setup. */
-const SETUP_OFFER_MIN = 3;
+const SETUP_OFFER_MIN = 4;
+
+/** Campionul oferă setup pe rol: engage / reliableCC ≥ SETUP_OFFER_MIN. */
+function isSetupChampion(championId: string, role: Role): boolean {
+  const champion = championsById[championId];
+  return champion ? getOffers(champion, role).some((offer) => (offer.type === "engage" || offer.type === "reliableCC") && offer.strength >= SETUP_OFFER_MIN) : false;
+}
 
 /**
- * PLAYTEST_1_FIXES §8 — jucătorul face setup (engage pentru un carry `needs_setup`): trait-ul `enabler`, sau un campion
- * de bază (best champions) care oferă engage / reliableCC ≥ SETUP_OFFER_MIN pe rolul lui. Înlocuiește vechiul test
- * pe eticheta de stil (`playstyleIdentity.primary` ∈ setup / playmaker / tank).
+ * PLAYTEST_1_FIXES §8.3 — jucătorul face setup (engage pentru un carry `needs_setup`): trait-ul `enabler`, sau
+ * MAJORITATEA campionilor lui de bază (≥ 3 din 5) oferă engage / reliableCC ≥ 4 pe rolul lui. Cu „un singur campion
+ * de engage” (8e5a7fa) treceau toți; cu vechea etichetă de stil, aproape niciun support.
  */
-function playsSetup(player: Player, role: Role): boolean {
+export function playsSetup(player: Player, role: Role): boolean {
   if (hasTrait(player, "enabler")) return true;
-  return player.bestChampions.some((championId) => {
-    const champion = championsById[championId];
-    return champion ? getOffers(champion, role).some((offer) => (offer.type === "engage" || offer.type === "reliableCC") && offer.strength >= SETUP_OFFER_MIN) : false;
-  });
+  const best = player.bestChampions;
+  return best.length > 0 && best.filter((championId) => isSetupChampion(championId, role)).length * 2 > best.length;
 }
 
 export * from "./playerTraitDerivation";
