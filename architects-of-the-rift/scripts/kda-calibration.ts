@@ -24,8 +24,10 @@ const REAL: Record<Role, { kda: number; kp: number }> = {
   support: { kda: 3.5, kp: 77 },
 };
 
-type Acc = { k: number; d: number; a: number; teamKills: number; n: number; score: number; kdas: number[] };
-const acc = () => ({ k: 0, d: 0, a: 0, teamKills: 0, n: 0, score: 0, kdas: [] as number[] });
+type Acc = { k: number; d: number; a: number; teamKills: number; n: number; score: number; kdas: number[]; kps: number[]; solo: number; soloGames: number };
+const acc = () => ({ k: 0, d: 0, a: 0, teamKills: 0, n: 0, score: 0, kdas: [] as number[], kps: [] as number[], solo: 0, soloGames: 0 });
+/** PLAYTEST_1_FIXES §11.3: jocuri cu cel puțin un solo kill. */
+let gamesWithSolo = 0;
 const byRole = Object.fromEntries(ROLE_ORDER.map((role) => [role, acc()])) as Record<Role, Acc>;
 const byType = new Map<string, Acc>();
 const teamKills = { winner: 0, loser: 0, games: 0 };
@@ -47,6 +49,7 @@ for (let index = 0; index < gameCount; index += 1) {
   const result = simulateDraftResult(resolved, series, save);
   const scores = result.playerScores ?? [];
   teamKills.games += 1;
+  if (scores.some((score) => (score.soloKills ?? 0) > 0)) gamesWithSolo += 1;
   for (const side of ["blue", "red"] as const) {
     const team = scores.filter((score) => score.side === side);
     const kills = team.reduce((sum, score) => sum + score.kills, 0);
@@ -65,6 +68,9 @@ for (let index = 0; index < gameCount; index += 1) {
         target.n += 1;
         target.score += score.score;
         target.kdas.push((score.kills + score.assists) / Math.max(1, score.deaths));
+        if (kills > 0) target.kps.push((score.kills + score.assists) / kills);
+        target.solo += score.soloKills ?? 0;
+        if ((score.soloKills ?? 0) > 0) target.soloGames += 1;
       }
       teamDeathsByRole[role] += score.deaths;
     }
@@ -88,6 +94,22 @@ for (const role of ROLE_ORDER) {
     `| ${role} | ${f(e.k / e.n)} | ${f(e.d / e.n)} | ${f(e.a / e.n)} | **${f(kda(e))}** | ${f(REAL[role].kda)} | ${f(median(e.kdas))} | ${f((100 * (e.k + e.a)) / e.teamKills, 0)}% | ${REAL[role].kp}% | ${f((100 * e.k) / totalKills, 1)}% | ${f((100 * teamDeathsByRole[role]) / totalTeamDeaths, 1)}% | ${f(e.score / e.n)} |`,
   );
 }
+// PLAYTEST_1_FIXES §11.3 — distribuția KP pe rol, KP ≤ 40%, asist-uri pe kill, solo kill-uri.
+const pct = (values: number[], p: number) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0;
+};
+console.log("\n| Rol | KP p10 | KP p50 | KP p90 | p90 − p10 | KP ≤ 40% | Solo kills / joc | Jocuri cu solo kill |");
+console.log("|---|---|---|---|---|---|---|---|");
+for (const role of ROLE_ORDER) {
+  const e = byRole[role];
+  const low = e.kps.filter((kp) => kp <= 0.4).length / Math.max(1, e.kps.length);
+  console.log(`| ${role} | ${f(100 * pct(e.kps, 0.1), 0)}% | ${f(100 * pct(e.kps, 0.5), 0)}% | ${f(100 * pct(e.kps, 0.9), 0)}% | ${f(100 * (pct(e.kps, 0.9) - pct(e.kps, 0.1)), 0)} | ${f(100 * low, 1)}% | ${f(e.solo / e.n)} | ${f((100 * e.soloGames) / e.n, 1)}% |`);
+}
+const allKps = ROLE_ORDER.flatMap((role) => byRole[role].kps);
+const totalAssists = ROLE_ORDER.reduce((sum, role) => sum + byRole[role].a, 0);
+console.log(`\nKP ≤ 40% (toți): ${f((100 * allKps.filter((kp) => kp <= 0.4).length) / Math.max(1, allKps.length), 1)}% · asist-uri pe kill: ${f(totalAssists / Math.max(1, totalKills))} (Worlds ~2,44) · jocuri cu solo kill: ${f((100 * gamesWithSolo) / teamKills.games, 1)}%`);
+
 const otherScores = (role: Role) => ROLE_ORDER.filter((r) => r !== role).reduce((sum, r) => sum + byRole[r].score / byRole[r].n, 0) / 4;
 console.log(`\nNota top față de media celorlalte roluri: ${f(byRole.top.score / byRole.top.n - otherScores("top"))}`);
 console.log(`Kill-uri pe echipă și joc: câștigător ${f(teamKills.winner / teamKills.games, 1)}, învins ${f(teamKills.loser / teamKills.games, 1)}, medie ${f((teamKills.winner + teamKills.loser) / (2 * teamKills.games), 1)}`);

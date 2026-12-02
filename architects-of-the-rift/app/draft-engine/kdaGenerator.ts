@@ -18,6 +18,11 @@ import type { PlayerGameScore, MatchProfile } from "./matchSimulationTypes";
 import { getChampionByIdSafe, clamp, seededNoise } from "./matchSimulationUtils";
 import { getChampionStatsForRole } from "./championRoleStatsSystem";
 import { getChampionKdaType, KDA_TYPE_FACTOR } from "./championKdaType";
+import { getPlayerByIdSafe } from "./matchSimulationUtils";
+import { getActiveTrait } from "@/app/utils/playerTraitUtils";
+import { getResourceDemand } from "./championResource";
+import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
+import { isSideLaner, readCompIdentity } from "./compIdentity";
 import { champions } from "@/app/data/champions";
 
 // ─── KDA_WORLDS_2026: constantele generatorului ─────────────────────────────
@@ -53,21 +58,59 @@ export const KDA_CONFIG = {
    * PLAYTEST_1_FIXES §2.3 — nota finală = performanceWeight × performanceScore + statlineWeight × statlineScore,
    * cu statlineScore (0–10) relativ la rol din ce vede userul: KDA, KP și (la carry-uri) cota de kill-uri.
    */
+  /**
+   * PLAYTEST_1_FIXES §11 — kill-urile pe evenimente. earlyShare: cât din kill-uri vin din early (solo kill, gank,
+   * 2v2 pe bot), restul din skirmish-uri și teamfight-uri; mixurile sunt ponderi. fightRate: probabilitatea de a intra
+   * într-un teamfight / skirmish pe rol (de aici KP-ul); un laner singur (weakside / cerere mică) și side-laner-ul
+   * dintr-o compoziție 1-3-1 intră mai rar. soloRole × (laneScore / 5)^soloLaneExponent: cine ia solo kill-urile.
+   */
+  events: {
+    earlyShare: { snowball: 0.42, standard: 0.32, scaling: 0.22 } as Record<string, number>,
+    earlyMix: { solo: 0.3, gank: 0.4, bot: 0.3 },
+    lateMix: { skirmish: 0.25, teamfight: 0.75 },
+    fightRate: { top: 0.75, jungle: 0.8, mid: 0.86, adc: 0.8, support: 0.96 } as Record<Role, number>,
+    /** Pe rol: × killWeight la alegerea celui care ia kill-ul, × deathWeight la alegerea victimei (cotele Worlds). */
+    killRole: { top: 1.4, jungle: 0.75, mid: 1.1, adc: 0.9, support: 0.75 } as Record<Role, number>,
+    victimRole: { top: 1, jungle: 1.5, mid: 0.9, adc: 1, support: 0.8 } as Record<Role, number>,
+    fightScoreSwing: 0.3,
+    fightNoise: 0.1,
+    loneFightFactor: 0.82,
+    loneDeathFactor: 0.85,
+    sideLanerFightFactor: 0.55,
+    sideLanerSoloFactor: 2.5,
+    soloRole: { top: 1, jungle: 0.3, mid: 0.9, adc: 0.5, support: 0.05 } as Record<Role, number>,
+    soloLaneExponent: 1.5,
+    gankLane: { top: 1, mid: 1, bot: 1.1 },
+    gankSideBoost: 1.8,
+    gankSupportJoin: 0.75,
+    gankDoubleKill: 0.15,
+    botSupportJoin: 0.85,
+    botDoubleKill: 0.3,
+    skirmishDoubleKill: 0.35,
+    teamfightMaxKills: 4,
+    assistChance: { solo: 0, gank: 1, bot: 1, skirmish: 0.95, teamfight: 0.95 } as Record<"solo" | "gank" | "bot" | "skirmish" | "teamfight", number>,
+  },
   rating: {
     /** Worlds 2026 Main Event: KDA cumulat și KP pe rol (KDA_WORLDS_2026 §1.1). */
     roleKda: { top: 2.63, jungle: 3.57, mid: 3.94, adc: 3.55, support: 3.5 } as Record<Role, number>,
     roleKp: { top: 0.53, jungle: 0.74, mid: 0.68, adc: 0.68, support: 0.77 } as Record<Role, number>,
     /** statline = base + kdaWeight × kdaTerm + kpWeight × kpTerm + killShareWeight × killShareTerm ± winSwing. */
     base: 6,
-    kdaWeight: 0.8,
-    kpWeight: 0.5,
+    kdaWeight: 0.9,
+    kpWeight: 0.3,
     kpScale: 0.15,
     /** Doar la carry-uri (top, mid, adc): cota de kill-uri față de cota tipică a rolului (killWeight normalizat). */
     killShareWeight: 0.3,
     killShareScale: 0.15,
     winSwing: 0,
-    performanceWeight: 0.55,
-    statlineWeight: 0.45,
+    performanceWeight: 0.5,
+    statlineWeight: 0.5,
+    /**
+     * PLAYTEST_1_FIXES §11 / §2.4 — abaterea medie a notei de performanță pe rol (media pe 3 seed-uri, 300 de jocuri
+     * fiecare), scăzută din performanceScore doar la nota finală (nu la generarea KDA-ului). Cauza la jungle:
+     * laneModifier ((laneScore − 5) × 0,34), +1,10 față de +0,63 la top, plus fitModifier (+0,06). Constante, nu dinamice.
+     */
+    rolePerformanceOffset: { top: -0.23, jungle: 0.37, mid: -0.11, adc: 0.05, support: -0.09 } as Record<Role, number>,
     /** Coada de sus a notei finale: peste compressionStart, start + ln(1 + exces) × compressionFactor. */
     compressionStart: 8.5,
     compressionFactor: 0.45,
@@ -116,48 +159,6 @@ export function getChampionKdaFactor(championId: string, role: Role): number {
   const result = clamp(factor, KDA_CONFIG.factorMin, KDA_CONFIG.factorMax);
   kdaFactorCache.set(key, result);
   return result;
-}
-
-// ─── Exact integer budget allocator ─────────────────────────────────────────
-// Uses largest-remainder allocation:
-// - every allocation is >= 0
-// - sum(result) is ALWAYS exactly total
-// - no post-allocation "fix" can create/delete kills or deaths
-function allocateIntegerBudget(args: {
-  total: number;
-  weights: number[];
-  seedKeys: string[];
-}): number[] {
-  const total = Math.max(0, Math.floor(args.total));
-  if (args.weights.length === 0) return [];
-
-  const safeWeights = args.weights.map((weight) =>
-    Number.isFinite(weight) ? Math.max(0.0001, weight) : 0.0001
-  );
-  const weightSum = safeWeights.reduce((sum, weight) => sum + weight, 0);
-
-  const raw = safeWeights.map((weight) => (total * weight) / weightSum);
-  const allocated = raw.map((value) => Math.floor(value));
-
-  const remaining = total - allocated.reduce((sum, value) => sum + value, 0);
-
-  const order = raw
-    .map((value, index) => ({
-      index,
-      fraction: value - Math.floor(value),
-      tieBreak: seededNoise(`${args.seedKeys[index]}:budget-tiebreak`, 1),
-    }))
-    .sort((a, b) => {
-      const fractionDiff = b.fraction - a.fraction;
-      if (Math.abs(fractionDiff) > 1e-9) return fractionDiff;
-      return b.tieBreak - a.tieBreak;
-    });
-
-  for (let i = 0; i < remaining; i += 1) {
-    allocated[order[i % order.length].index] += 1;
-  }
-
-  return allocated;
 }
 
 // ─── Team total kills ────────────────────────────────────────────────────────
@@ -237,130 +238,20 @@ export function generatePlayerKDAs(args: {
     seed: `${seedBase}:red`,
   });
 
-  for (const side of ["blue", "red"] as const) {
-    const sidePlayers = playerScores.filter((player) => player.side === side);
-    if (sidePlayers.length === 0) continue;
-
-    const teamKills = side === "blue" ? blueTeamKills : redTeamKills;
-    const teamDeaths = side === "blue" ? redTeamKills : blueTeamKills;
-
-    // ─── KILLS ──────────────────────────────────────────────────────────────
-    // Score matters, but the curve is intentionally not quadratic.
-    // A mediocre game can still contain kills, and a great game does not
-    // automatically absorb the whole team's kill budget.
-    const killWeights = sidePlayers.map((player) => {
-      const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
-
-      // §3.2: factorul de campion (KDA de pro / tip), înlocuiește vechiul multiplicator doar pe kill-uri.
-      const championMultiplier = Math.pow(getChampionKdaFactor(player.championId, player.role), KDA_CONFIG.killExponent);
-
-      const playerVariance =
-        1 +
-        seededNoise(
-          `${seedBase}:${side}:${player.role}:${player.playerId}:kills`,
-          0.16
-        );
-
-      // Roughly 0.65x → 1.60x across the score range.
-      const scoreMultiplier = 0.65 + scoreNorm * 0.95;
-
-      return (
-        roleProfile.killWeight *
-        scoreMultiplier *
-        championMultiplier *
-        playerVariance
-      );
-    });
-
-    const kills = allocateIntegerBudget({
-      total: teamKills,
-      weights: killWeights,
-      seedKeys: sidePlayers.map(
-        (player) =>
-          `${seedBase}:${side}:${player.role}:${player.playerId}:kills`
-      ),
-    });
-
-    sidePlayers.forEach((player, index) => {
-      player.kills = kills[index] ?? 0;
-    });
-
-    // ─── DEATHS ─────────────────────────────────────────────────────────────
-    // This is a hard team budget equal to enemy kills.
-    // Lower scores are more likely to receive deaths, but NEVER by mutating
-    // the budget after allocation.
-    const deathWeights = sidePlayers.map((player) => {
-      const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
-      const inverseScore = 1 - scoreNorm;
-
-      const playerVariance =
-        1 +
-        seededNoise(
-          `${seedBase}:${side}:${player.role}:${player.playerId}:deaths`,
-          0.16
-        );
-
-      // 0.62x → 1.67x. Strong enough to show bad games, not so steep
-      // that one player absorbs nearly every death.
-      const scoreMultiplier = 0.62 + inverseScore * 1.05;
-
-      // §3.2: campionii cu KDA mare mor mai rar (engage mai des, enchanterii / mage-urile de control mai rar).
-      const championDeathFactor = Math.pow(getChampionKdaFactor(player.championId, player.role), -KDA_CONFIG.deathExponent);
-
-      return (
-        roleProfile.deathWeight *
-        scoreMultiplier *
-        championDeathFactor *
-        playerVariance
-      );
-    });
-
-    const deaths = allocateIntegerBudget({
-      total: teamDeaths,
-      weights: deathWeights,
-      seedKeys: sidePlayers.map(
-        (player) =>
-          `${seedBase}:${side}:${player.role}:${player.playerId}:deaths`
-      ),
-    });
-
-    sidePlayers.forEach((player, index) => {
-      player.deaths = deaths[index] ?? 0;
-    });
-
-    // ─── ASSISTS ────────────────────────────────────────────────────────────
-    // Assists are not a conserved team budget in League, so they can be
-    // generated per player. Low-score players lose participation naturally;
-    // therefore 0.x KDAs can occur in legitimately poor games.
-    for (const player of sidePlayers) {
-      const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
-
-      const participationVariance = seededNoise(
-        `${seedBase}:${side}:${player.role}:${player.playerId}:assists`,
-        0.08
-      );
-
-      const participationRate = clamp(
-        (roleProfile.assistBase +
-          (scoreNorm - 0.5) * 0.24 +
-          participationVariance) *
-          Math.pow(getChampionKdaFactor(player.championId, player.role), KDA_CONFIG.assistExponent),
-        0.08,
-        0.92
-      );
-
-      const assistableKills = Math.max(0, teamKills - player.kills);
-      player.assists = Math.max(
-        0,
-        Math.round(assistableKills * participationRate)
-      );
-
-      recalculateKda(player);
-    }
+  // PLAYTEST_1_FIXES §11 — kill-urile pe evenimente (solo kill, gank, 2v2 pe bot, skirmish, teamfight). Bugetul pe
+  // echipă rămâne cel de mai sus: kill-urile unei echipe = death-urile celeilalte. Se schimbă doar cine le ia și cine
+  // participă, deci distribuția KP pe jucător (side lane, lupte mici, gank-uri).
+  for (const player of playerScores) {
+    player.kills = 0;
+    player.deaths = 0;
+    player.assists = 0;
+    player.soloKills = 0;
   }
+  const slotsBlue = buildEventSlots(playerScores.filter((player) => player.side === "blue"), `${seedBase}:blue`);
+  const slotsRed = buildEventSlots(playerScores.filter((player) => player.side === "red"), `${seedBase}:red`);
+  runKillEvents({ attackers: slotsBlue, defenders: slotsRed, kills: blueTeamKills, matchProfile, seed: `${seedBase}:blue:ev` });
+  runKillEvents({ attackers: slotsRed, defenders: slotsBlue, kills: redTeamKills, matchProfile, seed: `${seedBase}:red:ev` });
+  for (const player of playerScores) recalculateKda(player);
 
   // Invariant check. This never mutates the result; it only warns if a future
   // code change somehow breaks the hard kill/death budget.
@@ -388,6 +279,181 @@ export function generatePlayerKDAs(args: {
         seriesId: args.seriesId,
         gameNumber: args.gameNumber,
       });
+    }
+  }
+}
+
+// ─── PLAYTEST_1_FIXES §11: evenimentele de kill ──────────────────────────────
+
+type EventSlot = {
+  player: PlayerGameScore;
+  role: Role;
+  /** Cine ia kill-ul dintre participanți (rol × notă × campion × zgomot, ca înainte). */
+  killWeight: number;
+  /** Cine moare dintre victime (rol × notă inversă × campion × zgomot, ca înainte). */
+  deathWeight: number;
+  /** Cât de des intră în lupte (assist-uri): rol × campion × notă; side-laner / weakside: mai rar. */
+  fightRate: number;
+  /** Cât de des ia un solo kill (linie câștigată, side-laner). */
+  soloWeight: number;
+};
+type EventSlots = Partial<Record<Role, EventSlot>>;
+
+const EV = () => KDA_CONFIG.events;
+
+/** u ∈ [0, 1), determinist pe cheie. */
+const unit = (key: string) => seededNoise(key, 1) * 0.5 + 0.5;
+
+function pickWeighted<T>(items: readonly T[], weights: readonly number[], u: number): T | undefined {
+  const total = weights.reduce((sum, weight) => sum + Math.max(0, weight), 0);
+  if (!items.length || total <= 0) return items[0];
+  let target = u * total;
+  for (let i = 0; i < items.length; i += 1) {
+    target -= Math.max(0, weights[i]);
+    if (target < 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+/** Un top / adc care stă singur pe linie: weakside_ready sau un campion cu cerere mică (≤ weaksideMax). */
+function isLoneLaner(player: PlayerGameScore, role: Role): boolean {
+  if (role !== "top" && role !== "adc") return false;
+  const profile = getPlayerByIdSafe(player.playerId);
+  if (getActiveTrait(profile, "weakside_ready")) return true;
+  return getResourceDemand(player.championId, role) <= DRAFT_THINKING_CONFIG.attributes.weaksideMax;
+}
+
+function buildEventSlots(players: PlayerGameScore[], seed: string): EventSlots {
+  const E = EV();
+  const assignments = Object.fromEntries(players.map((player) => [player.role, player.championId])) as Partial<Record<Role, string>>;
+  const ids = players.map((player) => player.championId);
+  // Identitatea side-lane (1-3-1): side-laner-ul (sideLanePressure ≥ 4) ia mai multe solo kill-uri și intră rar în lupte.
+  const sideLaneTeam = ids.length >= 5 && readCompIdentity(ids, assignments).dominant === "side-lane";
+  const slots: EventSlots = {};
+  for (const player of players) {
+    const role = player.role as Role;
+    const profile = ROLE_PROFILE[role] ?? ROLE_PROFILE.mid;
+    const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
+    const factor = getChampionKdaFactor(player.championId, role);
+    const champion = getChampionByIdSafe(player.championId);
+    const sideLaner = sideLaneTeam && champion ? isSideLaner(champion, role) : false;
+    const lone = isLoneLaner(player, role);
+    const key = `${seed}:${role}:${player.playerId}`;
+    slots[role] = {
+      player,
+      role,
+      killWeight: profile.killWeight * E.killRole[role] * (0.65 + scoreNorm * 0.95) * Math.pow(factor, KDA_CONFIG.killExponent) * (1 + seededNoise(`${key}:kills`, 0.16)),
+      deathWeight:
+        profile.deathWeight * E.victimRole[role] * (0.62 + (1 - scoreNorm) * 1.05) * Math.pow(factor, -KDA_CONFIG.deathExponent) *
+        (1 + seededNoise(`${key}:deaths`, 0.16)) * (lone ? E.loneDeathFactor : 1),
+      fightRate: clamp(
+        (E.fightRate[role] + (scoreNorm - 0.5) * E.fightScoreSwing + seededNoise(`${key}:fight`, E.fightNoise)) *
+          Math.pow(factor, KDA_CONFIG.assistExponent) * (lone ? E.loneFightFactor : 1) * (sideLaner ? E.sideLanerFightFactor : 1),
+        0.05,
+        0.98,
+      ),
+      soloWeight:
+        E.soloRole[role] * Math.pow(clamp(player.laneScore / 5, 0.3, 2), E.soloLaneExponent) * (0.6 + scoreNorm * 0.8) *
+        (sideLaner ? E.sideLanerSoloFactor : 1),
+    };
+  }
+  return slots;
+}
+
+const LANE_ROLES: Record<"top" | "mid" | "bot", Role[]> = { top: ["top"], mid: ["mid"], bot: ["adc", "support"] };
+
+/** Victima: dintre `roles` ale apărătorilor (încă nefolosite în eveniment), după deathWeight. */
+function pickVictim(defenders: EventSlots, roles: readonly Role[], used: Set<Role>, u: number): EventSlot | undefined {
+  const pool = roles.map((role) => defenders[role]).filter((slot): slot is EventSlot => Boolean(slot) && !used.has(slot!.role));
+  const fallback = (Object.values(defenders) as EventSlot[]).filter((slot) => !used.has(slot.role));
+  const list = pool.length ? pool : fallback.length ? fallback : (Object.values(defenders) as EventSlot[]);
+  return pickWeighted(list, list.map((slot) => slot.deathWeight), u);
+}
+
+/** Jungle side (topside / botside): unde merg gank-urile. */
+function gankLaneWeights(jungler: EventSlot | undefined): Record<"top" | "mid" | "bot", number> {
+  const E = EV();
+  const weights = { ...E.gankLane };
+  const profile = getPlayerByIdSafe(jungler?.player.playerId ?? null);
+  const side = getActiveTrait(profile, "topside_jungler") ? "top" : getActiveTrait(profile, "botside_jungler") ? "bot" : null;
+  if (side === "top") { weights.top *= E.gankSideBoost; weights.mid *= E.gankSideBoost; weights.bot /= E.gankSideBoost; }
+  if (side === "bot") { weights.bot *= E.gankSideBoost; weights.top /= E.gankSideBoost; }
+  return weights;
+}
+
+function runKillEvents(args: { attackers: EventSlots; defenders: EventSlots; kills: number; matchProfile: MatchProfile; seed: string }) {
+  const E = EV();
+  const attackers = Object.values(args.attackers) as EventSlot[];
+  if (!attackers.length || !Object.values(args.defenders).length) return;
+  const earlyShare = E.earlyShare[args.matchProfile] ?? E.earlyShare.standard;
+  let remaining = Math.max(0, Math.floor(args.kills));
+  for (let index = 0; remaining > 0 && index < 200; index += 1) {
+    const r = (key: string) => unit(`${args.seed}:${index}:${key}`);
+    const early = r("phase") < earlyShare;
+    const type = early
+      ? pickWeighted(["solo", "gank", "bot"] as const, [E.earlyMix.solo, E.earlyMix.gank, E.earlyMix.bot], r("type"))!
+      : pickWeighted(["skirmish", "teamfight"] as const, [E.lateMix.skirmish, E.lateMix.teamfight], r("type"))!;
+
+    let participants: EventSlot[] = [];
+    let victimRoles: readonly Role[] = ["top", "jungle", "mid", "adc", "support"];
+    let count = 1;
+    if (type === "solo") {
+      const laner = pickWeighted(attackers, attackers.map((slot) => slot.soloWeight), r("solo"));
+      if (!laner) continue;
+      participants = [laner];
+      victimRoles = laner.role === "support" ? ["adc", "support"] : laner.role === "adc" ? ["adc", "support"] : [laner.role];
+    } else if (type === "gank") {
+      const jungler = args.attackers.jungle;
+      const lanes = gankLaneWeights(jungler);
+      const lane = pickWeighted(["top", "mid", "bot"] as const, [lanes.top, lanes.mid, lanes.bot], r("lane"))!;
+      const laners = LANE_ROLES[lane].map((role) => args.attackers[role]).filter((slot): slot is EventSlot => Boolean(slot));
+      const botHelp = lane === "bot" ? laners.filter((slot) => slot.role === "adc" || r(`gank-sup`) < E.gankSupportJoin) : laners;
+      participants = [...(jungler ? [jungler] : []), ...botHelp];
+      victimRoles = LANE_ROLES[lane];
+      count = r("gank-count") < E.gankDoubleKill && lane === "bot" ? 2 : 1;
+    } else if (type === "bot") {
+      const adc = args.attackers.adc;
+      const support = args.attackers.support;
+      participants = [adc, r("bot-sup") < E.botSupportJoin ? support : undefined].filter((slot): slot is EventSlot => Boolean(slot));
+      if (!participants.length) participants = attackers.slice(0, 1);
+      victimRoles = ["adc", "support"];
+      count = r("bot-count") < E.botDoubleKill ? 2 : 1;
+    } else if (type === "skirmish") {
+      const jungler = args.attackers.jungle;
+      const others = attackers.filter((slot) => slot !== jungler);
+      participants = jungler ? [jungler] : [];
+      // 2 (sau 3 fără jungler) aliați după fightRate, fără repetare
+      const pool = [...others];
+      while (participants.length < 3 && pool.length) {
+        const chosen = pickWeighted(pool, pool.map((slot) => slot.fightRate), r(`sk-${participants.length}`))!;
+        participants.push(chosen);
+        pool.splice(pool.indexOf(chosen), 1);
+      }
+      count = r("sk-count") < E.skirmishDoubleKill ? 2 : 1;
+    } else {
+      participants = attackers.filter((slot) => r(`tf-${slot.role}`) < slot.fightRate);
+      // Un teamfight are cel puțin 3 participanți: completăm cu cei mai probabili.
+      const rest = attackers.filter((slot) => !participants.includes(slot)).sort((a, b) => b.fightRate - a.fightRate);
+      while (participants.length < 3 && rest.length) participants.push(rest.shift()!);
+      count = 1 + Math.floor(r("tf-count") * E.teamfightMaxKills);
+    }
+    if (!participants.length) continue;
+    count = Math.max(1, Math.min(count, remaining));
+
+    const usedVictims = new Set<Role>();
+    for (let k = 0; k < count; k += 1) {
+      const killer = pickWeighted(participants, participants.map((slot) => slot.killWeight), r(`killer-${k}`))!;
+      const victim = pickVictim(args.defenders, victimRoles, usedVictims, r(`victim-${k}`));
+      if (!victim) break;
+      usedVictims.add(victim.role);
+      killer.player.kills += 1;
+      if (type === "solo") killer.player.soloKills = (killer.player.soloKills ?? 0) + 1;
+      victim.player.deaths += 1;
+      const assistChance = E.assistChance[type];
+      for (const helper of participants) {
+        if (helper !== killer && r(`assist-${k}-${helper.role}`) < assistChance) helper.player.assists += 1;
+      }
+      remaining -= 1;
     }
   }
 }

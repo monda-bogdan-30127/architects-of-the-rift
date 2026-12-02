@@ -20,6 +20,8 @@ const REAL_KDA: Record<Role, number> = { top: 2.63, jungle: 3.57, mid: 3.94, adc
 
 type Row = { role: Role; win: boolean; score: number; k: number; d: number; a: number; kp: number; note: string; team: string };
 const rows: Row[] = [];
+/** MVP-ul jocului (nota cea mai mare din echipa câștigătoare), pe rol. */
+const mvpByRole: Record<string, number> = {};
 
 const save = makeSave();
 const pairs: [string, string][] = [];
@@ -33,6 +35,8 @@ for (let index = 0; index < gameCount; index += 1) {
   const resolved = resolveFinishedDraftAssignments(game, series, save);
   const result = simulateDraftResult(resolved, series, save);
   const scores = result.playerScores ?? [];
+  const mvp = [...scores.filter((score) => score.side === result.winnerSide)].sort((a, b) => b.score - a.score)[0];
+  if (mvp) mvpByRole[mvp.role] = (mvpByRole[mvp.role] ?? 0) + 1;
   for (const side of ["blue", "red"] as const) {
     const team = scores.filter((score) => score.side === side);
     const teamKills = team.reduce((sum, score) => sum + score.kills, 0);
@@ -111,6 +115,7 @@ const report = {
   loserPercentiles: Object.fromEntries([0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map((p) => [p, loserPercentile(p)])),
   spiritHigh75: share(rows, (row) => row.score >= 7.5),
   spiritLow45: share(rows, (row) => row.score <= 4.5),
+  mvpRoleShare: Object.fromEntries(ROLE_ORDER.map((role) => [role, (100 * (mvpByRole[role] ?? 0)) / gameCount])),
   notes: Object.fromEntries([...notes.entries()].sort((a, b) => b[1] - a[1]).map(([note, count]) => [note, (100 * count) / rows.length])),
 };
 
@@ -123,5 +128,6 @@ console.log(`inversiuni: ${f(report.inversions, 1)}% · diferența între roluri
 console.log(`KDA pe rol față de Worlds: ${ROLE_ORDER.map((role) => `${role} ${f(roleKda[role])} (${report.roleKdaDeviation[role] >= 0 ? "+" : ""}${f(report.roleKdaDeviation[role], 1)}%)`).join(", ")}`);
 console.log(`percentile: p15 ${f(report.percentiles.p15, 1)} · p50 ${f(report.percentiles.p50, 1)} · p85 ${f(report.percentiles.p85, 1)} · Spirit ≥ 7,5: ${f(report.spiritHigh75, 1)}% · ≤ 4,5: ${f(report.spiritLow45, 1)}%`);
 console.log(`învinși: sub 7,0 ${f(report.loserRanks["7.0"], 1)}%, sub 5,5 ${f(report.loserRanks["5.5"], 1)}% · percentile ${Object.entries(report.loserPercentiles).map(([p, v]) => `p${Math.round(Number(p) * 100)} ${f(v, 1)}`).join(", ")}`);
+console.log(`MVP de joc pe rol: ${ROLE_ORDER.map((role) => `${role} ${f(report.mvpRoleShare[role], 1)}%`).join(", ")}`);
 console.log(`etichete: ${Object.entries(report.notes).map(([note, value]) => `${note} ${f(value, 1)}%`).join(", ")}`);
 if (named.json) writeFileSync(named.json, JSON.stringify(report, null, 2));

@@ -752,7 +752,9 @@ function finalizePlayerRatings(playerScores: PlayerGameScore[], winnerSide: "blu
     const flags = meta.get(`${entry.side}:${entry.playerId}`);
     const isWinner = entry.side === winnerSide;
     const statline = computeStatlineScore(entry, teamKills[entry.side], isWinner);
-    let score = R.performanceWeight * entry.score + R.statlineWeight * statline;
+    // §11: offset-ul pe rol al notei de performanță (doar aici, nu la KDA).
+    const performance = entry.score - (R.rolePerformanceOffset[entry.role as Role] ?? 0);
+    let score = R.performanceWeight * performance + R.statlineWeight * statline;
     if (score > R.compressionStart) score = R.compressionStart + Math.log(1 + (score - R.compressionStart)) * R.compressionFactor;
     if (score < 2.2) score = 2.2 - Math.log(1 + (2.2 - score)) * 0.55;
     score = round1(clamp(score, 1, 10));

@@ -92,6 +92,8 @@ export type PlayerGameScore = {
   deaths: number;
   assists: number;
   kda: number;
+  /** PLAYTEST_1_FIXES §11: kill-uri din evenimente 1v1 (solo kill). */
+  soloKills?: number;
 };
 
 export type MatchFlowLabel =
