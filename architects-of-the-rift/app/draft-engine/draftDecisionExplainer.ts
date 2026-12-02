@@ -106,7 +106,9 @@ function explainMatchups(breakdown: DraftCandidateBreakdown): string[] {
       const relations = role ? getMatchupRelations(breakdown.championId, role, detail.enemyId, detail.enemyRole) : {};
       const note = (detail.kind === "good" ? relations.good : relations.weak)?.note;
       const { label, reason } = describeMatchupDetailed({ championId: detail.enemyId, level: detail.level, phase: detail.phase, note }, detail.kind, role);
-      return `${label}: ${reason}`;
+      // PLAYTEST_1_FIXES §3.2: un inamic flex (mai multe roluri) e evaluat pe rolul proiectat; linia o spune.
+      const projected = detail.enemyRole && (championsById[detail.enemyId]?.roles.length ?? 1) > 1 ? ` (projected ${detail.enemyRole})` : "";
+      return `${label}${projected}: ${reason}`;
     });
 }
 

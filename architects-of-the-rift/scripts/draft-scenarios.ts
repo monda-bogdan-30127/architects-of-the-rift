@@ -30,6 +30,7 @@ import { setTeamSeasonStoreOverride, type TeamSeasonStore } from "@/app/draft-en
 import { getSeasonChampionThreat, getSeasonCounters } from "@/app/draft-engine/seasonThreatSystem";
 import { getSeriesAwareBanBonus } from "@/app/draft-engine/draftSeriesMemory";
 import { buildDraftPillarReport } from "@/app/draft-engine/draftPillarReport";
+import { getChampionMatchupsVs } from "@/app/draft-engine/draftInsights";
 import { getMetaPriorityScore } from "@/app/draft-engine/draftEvaluator";
 import type {
   ActiveDraftSeries,
@@ -44,7 +45,7 @@ import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { getMatchupValue } from "@/app/draft-engine/matchupScoring";
 import { getWeaknessCoverage } from "@/app/draft-engine/matchupGrades";
 import { matchupPowerAgainst } from "@/app/draft-engine/matchSimulationUtils";
-import { getRoleMatchups } from "@/app/draft-engine/championMatchups";
+import { getMatchupRelations, getRoleMatchups } from "@/app/draft-engine/championMatchups";
 import { champions } from "@/app/data/champions";
 import { simulateAiVsAiSeries } from "@/app/draft-engine/aiSeriesSimulator";
 import { getBotPairTier } from "@/app/draft-engine/mustWithPriority";
@@ -2253,6 +2254,24 @@ function withTestData<T>(
     "M3. Team Fit: shotcalling-two, shotcalling-none (tip cu un slot gol, warning cu roster complet), topside jungler cu ADC hog",
     adviceIds(fitTwo).includes("shotcalling-two") && noneLevel(fitNone) === "warning" && noneLevel(fitNoneOpen) === "tip" && adviceIds(fitSide).includes("resources-jungle-neglects-adc"),
     `2: [${adviceIds(fitTwo).join(", ")}]; 0 complet: ${noneLevel(fitNone)}; 0 cu un slot gol: ${noneLevel(fitNoneOpen)}; side: „${fitSide.warnings.join("; ")}”`,
+  );
+}
+
+// ─── PLAYTEST_1_FIXES §3.2: counter de linie doar pe rolul pe care îl joci ───────
+{
+  // Inamicul are Rumble top; la tine Galio e proiectat mid → hover-ul nu arată nicio relație de linie Galio–Rumble
+  // (relația există doar pe Galio top). Cu ambele roluri posibile, ea apare, dar cu eticheta rolului („as top: …”).
+  const galio = champions.find((c) => c.id === "galio")!;
+  const enemy = { top: "rumble" } as Partial<Record<Role, string>>;
+  const asMid = getChampionMatchupsVs(galio, enemy, ["mid"]);
+  const topRelation = getMatchupRelations("galio", "top", "rumble", "top");
+  const asFlex = getChampionMatchupsVs(galio, enemy, ["mid", "top"]);
+  const projected = getChampionMatchupsVs(galio, enemy, ["top"], (id) => id !== "rumble");
+  check(
+    "X1. Galio proiectat mid vs Rumble top: fără relație de linie; flex: cu eticheta rolului",
+    Boolean(topRelation.good || topRelation.weak) && asMid.length === 0 && asFlex.length > 0 && asFlex.every((line) => line.label.startsWith("as top: ")) &&
+      projected.every((line) => line.label.endsWith("(if Rumble goes top)")),
+    `relația Galio top–Rumble: ${topRelation.good ? `good L${topRelation.good.level}` : topRelation.weak ? `weak L${topRelation.weak.level}` : "—"}; ca mid: ${asMid.length} linii; flex: ${asFlex.map((line) => line.label).join(" | ")}; proiectat: ${projected.map((line) => line.label).join(" | ")}`,
   );
 }
 

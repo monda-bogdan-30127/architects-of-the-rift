@@ -8,7 +8,7 @@ import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import { useDraftEngine } from "@/app/hooks/useDraftEngine";
 import { initializeSwapStageAssignments } from "@/app/draft-engine/draftEngine";
-import { mapPicksToRoleOrder, resolveRoleAssignments } from "@/app/draft-engine/draftRoleResolver";
+import { getOpenRolesForPickedChampions, getPreferredRolesForChampion, mapPicksToRoleOrder, resolveRoleAssignments } from "@/app/draft-engine/draftRoleResolver";
 import { isCurrentPillarReport } from "@/app/draft-engine/draftPillarReport";
 import {
   getChampionMatchupsVs,
@@ -519,12 +519,32 @@ export default function DraftPage() {
   const contextChampion = contextMenu ? getChampionById(contextMenu.championId) ?? null : null;
   const userTeam = userSide === "blue" ? blueTeam : redTeam;
   const enemyTeam = userSide === "blue" ? redTeam : blueTeam;
+  // PLAYTEST_1_FIXES §3.2: matchup-urile de linie doar pe rolurile pe care campionul le poate juca în echipa lui
+  // (deja ales → rolul din sloturi; candidat → rolurile lui încă libere, primul cel proiectat). Rolul inamicului e
+  // sigur în etapa de swap sau dacă are un singur rol; altfel linia spune „(if Rumble goes top)”.
+  const matchupRolesFor = (championId: string, side: Side): Role[] => {
+    const champion = getChampionById(championId);
+    if (!champion) return [];
+    const picks = side === "blue" ? currentGame.picksBlue : currentGame.picksRed;
+    const analysis = side === "blue" ? analysisBlue : analysisRed;
+    const assigned = ROLE_ORDER.find((role) => analysis[role] === championId);
+    if (assigned) return [assigned];
+    const roster = side === "blue" ? rosterBlue : rosterRed;
+    const pickRoles = side === "blue" ? currentGame.pickRolesBlue : currentGame.pickRolesRed;
+    const open = getOpenRolesForPickedChampions(picks, roster, pickRoles);
+    const projected = getPreferredRolesForChampion(picks, championId, roster, pickRoles)[0];
+    const possible = champion.roles.filter((role) => open.includes(role));
+    if (!possible.length) return projected ? [projected] : champion.roles;
+    return projected && possible.includes(projected) ? [projected, ...possible.filter((role) => role !== projected)] : possible;
+  };
+  const isRoleCertain = (championId: string) => swapStage || (getChampionById(championId)?.roles.length ?? 1) <= 1;
+
   const contextMatchups = contextChampion
-    ? getChampionMatchupsVs(contextChampion, userSide === "blue" ? analysisRed : analysisBlue)
+    ? getChampionMatchupsVs(contextChampion, userSide === "blue" ? analysisRed : analysisBlue, matchupRolesFor(contextChampion.id, userSide), isRoleCertain)
     : [];
 
   const hoverMatchups = hoveredChampion && hovered
-    ? getChampionMatchupsVs(hoveredChampion, hovered.side === "blue" ? analysisRed : analysisBlue)
+    ? getChampionMatchupsVs(hoveredChampion, hovered.side === "blue" ? analysisRed : analysisBlue, matchupRolesFor(hoveredChampion.id, hovered.side), isRoleCertain)
     : [];
 
   const activeTeamAbbr = currentStep?.side === "blue" ? blueTeam.abbreviation : redTeam.abbreviation;

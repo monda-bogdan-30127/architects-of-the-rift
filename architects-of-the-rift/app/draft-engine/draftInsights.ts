@@ -101,21 +101,36 @@ export function getTeamAttributes(picks: string[], enemyPicks: string[] = []): T
 export type ChampionMatchupLine = { label: string; reason: string; kind: MatchupKind };
 
 /**
- * Matchup-urile campionului contra pick-urilor adversarului de pe rolurile pe care le poate juca
- * (botlane 2v2), din perspectiva campionului: „Countered in lane vs Fiora” + motivul.
+ * Matchup-urile de linie ale campionului contra pick-urilor adversarului (botlane 2v2), din perspectiva campionului:
+ * „Countered in lane vs Fiora” + motivul.
+ *
+ * PLAYTEST_1_FIXES §3.2: doar pe rolurile pe care campionul le poate juca în echipa ta (`ownRoles`, primul =
+ * proiectat), nu pe toate rolurile lui: Galio pe mid nu mai arată relația Galio top → Rumble top. Cu mai multe roluri
+ * posibile, fiecare linie are eticheta rolului („as top: …”). Dacă rolul inamicului e doar proiectat
+ * (`isEnemyRoleCertain` fals), linia adaugă „(if Rumble goes top)”.
  */
-export function getChampionMatchupsVs(champion: Champion, enemyAssignments: Assignments): ChampionMatchupLine[] {
+export function getChampionMatchupsVs(
+  champion: Champion,
+  enemyAssignments: Assignments,
+  ownRoles: readonly Role[] = champion.roles,
+  isEnemyRoleCertain: (championId: string) => boolean = () => true,
+): ChampionMatchupLine[] {
   const lines: ChampionMatchupLine[] = [];
   const seen = new Set<string>();
-  for (const role of champion.roles) {
+  const roles = ownRoles.length ? ownRoles : champion.roles;
+  for (const role of roles) {
     for (const opponent of getDirectOpponents(role, enemyAssignments)) {
       const key = `${opponent.id}:${role}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const relations = getMatchupRelations(champion.id, role, opponent.id, opponent.role);
+      const prefix = roles.length > 1 ? `as ${role}: ` : "";
+      const suffix = isEnemyRoleCertain(opponent.id) ? "" : ` (if ${championsById[opponent.id]?.name ?? opponent.id} goes ${opponent.role})`;
       for (const kind of ["good", "weak"] as const) {
         const relation = kind === "good" ? relations.good : relations.weak;
-        if (relation) lines.push({ ...describeMatchupDetailed(relation, kind, role), kind });
+        if (!relation) continue;
+        const line = describeMatchupDetailed(relation, kind, role);
+        lines.push({ ...line, label: `${prefix}${line.label}${suffix}`, kind });
       }
     }
   }
