@@ -10,6 +10,24 @@ import type { Player } from "@/app/types/player";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { ACTIVE_TRAIT_FAMILIES, LOW_RESOURCE_TRAITS, isActiveTraitId, type PlayerTraitId } from "@/app/types/playerTraits";
 import { DRAFT_THINKING_CONFIG } from "@/app/draft-engine/draftThinkingConfig";
+import { championsById } from "@/app/data/champions";
+import { getOffers } from "@/app/draft-engine/championRoleAttributes";
+
+/** Offer-urile de setup (engage / reliableCC) de la atât în sus fac dintr-un campion unul de setup. */
+const SETUP_OFFER_MIN = 3;
+
+/**
+ * PLAYTEST_1_FIXES §8 — jucătorul face setup (engage pentru un carry `needs_setup`): trait-ul `enabler`, sau un campion
+ * de bază (best champions) care oferă engage / reliableCC ≥ SETUP_OFFER_MIN pe rolul lui. Înlocuiește vechiul test
+ * pe eticheta de stil (`playstyleIdentity.primary` ∈ setup / playmaker / tank).
+ */
+function playsSetup(player: Player, role: Role): boolean {
+  if (hasTrait(player, "enabler")) return true;
+  return player.bestChampions.some((championId) => {
+    const champion = championsById[championId];
+    return champion ? getOffers(champion, role).some((offer) => (offer.type === "engage" || offer.type === "reliableCC") && offer.strength >= SETUP_OFFER_MIN) : false;
+  });
+}
 
 export * from "./playerTraitDerivation";
 
@@ -111,9 +129,8 @@ export function computeTeamFit(
     if (withTrait("counter_specialist").length >= 2) fit.warnings.push("Two counter-pickers: one of them will have to blind");
     const setupCarries = withTrait("needs_setup");
     if (setupCarries.length >= 2) fit.warnings.push("Two carries need setup: hard to draft for both");
-    const setupStyles = ["setup", "playmaker", "tank"];
     const hasSetupPlayer = members.some(
-      (entry) => (entry.role === "support" || entry.role === "jungle") && setupStyles.includes(entry.player.playstyleIdentity.primary),
+      (entry) => (entry.role === "support" || entry.role === "jungle") && playsSetup(entry.player, entry.role),
     );
     if (setupCarries.length >= 1 && !hasSetupPlayer) {
       fit.warnings.push(`${setupCarries[0].player.name} needs setup, but nobody on the roster plays engage`);
@@ -229,7 +246,7 @@ function buildLiveTeamFit(fit: TeamFit, roster: Partial<Record<Role, string>>, f
     const support = members.find((entry) => entry.role === "support")?.player;
     const carry = setupCarries[0].player.name;
     if (!support) add({ id: "draft-setup-no-engage", dimension: "draft", level: "tip", text: `${carry} needs setup: pick an engage support` });
-    else if (!["setup", "playmaker", "tank"].includes(support.playstyleIdentity.primary)) {
+    else if (!playsSetup(support, "support")) {
       add({ id: "draft-setup-no-engage", dimension: "draft", level: "tip", text: `${carry} needs setup, but your support doesn't engage` });
     }
   }

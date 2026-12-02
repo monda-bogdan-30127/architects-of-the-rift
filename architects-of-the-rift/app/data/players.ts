@@ -6,15 +6,12 @@ import type {
   PlayerPrimaryStats,
   PlayerSeed,
   PlayerStats,
-  PlayerStyleIdentity,
-  PlayerStyleLabel,
   PlayerSubstats,
   PlayerTendencies,
 } from "../types/player";
 import type { Role } from "../types/champion";
 import { calculateRosterPoints } from "../utils/playerUtils";
 import { playerProfileOverrides } from "./playerProfileOverrides";
-import { areStylesIncompatible, getPlayerStyleInfo } from "../utils/playerStyleUtils";
 import { assignPlayerTraits } from "../utils/playerTraitDerivation";
 
 const clamp = (value: number, min = 35, max = 99): number => Math.max(min, Math.min(max, Math.round(value)));
@@ -152,218 +149,6 @@ const deriveHiddenTraits = (role: Role, seed: PlayerSeed, primary: PlayerPrimary
 };
 
 
-const STYLE_LABELS: PlayerStyleLabel[] = [
-  // original 10
-  "carry",
-  "utility",
-  "playmaker",
-  "scaler",
-  "lane_bully",
-  "roamer",
-  "aggressive",
-  "setup",
-  "flex",
-  "weakside",
-  // new 6
-  "brawler",
-  "tank",
-  "assassin",
-  "farmer",
-  "poke_style",
-  "hypercarry",
-];
-
-// ─── Valid internal style labels per role ────────────────────────────────────
-// Prevents absurd combos: tank/jungle, assassin/support, roamer/top, etc.
-const ROLE_VALID_STYLES: Record<Role, PlayerStyleLabel[]> = {
-  top: ["carry", "scaler", "lane_bully", "aggressive", "brawler", "tank", "weakside", "flex", "poke_style"],
-  jungle: ["carry", "playmaker", "setup", "roamer", "aggressive", "assassin", "farmer", "flex"],
-  mid: ["carry", "scaler", "playmaker", "aggressive", "assassin", "poke_style", "roamer", "flex"],
-  adc: ["carry", "scaler", "hypercarry", "lane_bully", "weakside", "aggressive", "flex"],
-  support: ["utility", "setup", "playmaker", "tank", "lane_bully", "roamer", "flex"],
-};
-
-const deriveStyleScores = (
-  playstyle: PlayerPlaystyleProfile,
-  primary: PlayerPrimaryStats,
-): Record<PlayerStyleLabel, number> => ({
-  // ── original 10, rewritten with multi-input formulas ──────────────────────
-  carry: clamp(
-    (playstyle.carryResourceUsage * 0.50) +
-    (primary.mechanics * 0.28) +
-    (primary.teamfighting * 0.22),
-    5, 99,
-  ),
-  utility: clamp(
-    (playstyle.utilityComfort * 0.50) +
-    (primary.mapAwareness * 0.28) +
-    (primary.discipline * 0.22),
-    5, 99,
-  ),
-  playmaker: clamp(
-    (playstyle.playmakingIntent * 0.48) +
-    (primary.aggression * 0.28) +
-    (primary.skirmishing * 0.24),
-    5, 99,
-  ),
-  scaler: clamp(
-    (playstyle.scalingOrientation * 0.50) +
-    (primary.consistency * 0.28) +
-    (primary.teamfighting * 0.22),
-    5, 99,
-  ),
-  lane_bully: clamp(
-    (playstyle.laneControlBias * 0.46) +
-    (primary.laning * 0.32) +
-    (primary.aggression * 0.22),
-    5, 99,
-  ),
-  roamer: clamp(
-    (playstyle.roamBias * 0.50) +
-    (primary.mapAwareness * 0.28) +
-    (primary.rotationTiming * 0.22),
-    5, 99,
-  ),
-  aggressive: clamp(
-    (playstyle.riskAppetite * 0.44) +
-    (primary.aggression * 0.32) +
-    ((100 - primary.riskManagement) * 0.24),
-    5, 99,
-  ),
-  setup: clamp(
-    (playstyle.setupDependence * 0.46) +
-    (primary.discipline * 0.28) +
-    (primary.mapAwareness * 0.26),
-    5, 99,
-  ),
-  flex: clamp(
-    (playstyle.styleFlex * 0.50) +
-    (primary.adaptability * 0.28) +
-    (primary.metaReadiness * 0.22),
-    5, 99,
-  ),
-  weakside: clamp(
-    (playstyle.setupDependence * 0.36) +
-    (playstyle.utilityComfort * 0.22) +
-    ((100 - playstyle.carryResourceUsage) * 0.22) +
-    (primary.consistency * 0.20),
-    5, 99,
-  ),
-
-  // ── new 6 ──────────────────────────────────────────────────────────────────
-  brawler: clamp(
-    (primary.skirmishing * 0.40) +
-    (primary.aggression * 0.28) +
-    (playstyle.riskAppetite * 0.20) +
-    ((100 - primary.teamfighting) * 0.12),
-    5, 99,
-  ),
-  tank: clamp(
-    (primary.discipline * 0.36) +
-    (primary.riskManagement * 0.30) +
-    (playstyle.utilityComfort * 0.20) +
-    ((100 - playstyle.carryResourceUsage) * 0.14),
-    5, 99,
-  ),
-  assassin: clamp(
-    (primary.mechanics * 0.40) +
-    (primary.skirmishing * 0.28) +
-    (primary.aggression * 0.20) +
-    ((100 - primary.riskManagement) * 0.12),
-    5, 99,
-  ),
-  farmer: clamp(
-    (playstyle.scalingOrientation * 0.40) +
-    (primary.consistency * 0.28) +
-    ((100 - primary.aggression) * 0.20) +
-    (primary.riskManagement * 0.12),
-    5, 99,
-  ),
-  poke_style: clamp(
-    (primary.laning * 0.40) +
-    (primary.mechanics * 0.28) +
-    (primary.mapAwareness * 0.20) +
-    (primary.riskManagement * 0.12),
-    5, 99,
-  ),
-  hypercarry: clamp(
-    (playstyle.scalingOrientation * 0.36) +
-    (playstyle.carryResourceUsage * 0.30) +
-    (primary.teamfighting * 0.22) +
-    (primary.mechanics * 0.12),
-    5, 99,
-  ),
-});
-
-const pickDistinctSecondaryStyle = (
-  sortedStyles: Array<[PlayerStyleLabel, number]>,
-  primaryLabel: PlayerStyleLabel,
-): PlayerStyleLabel => {
-  const MIN_GAP = 18;
-  const primaryScore = sortedStyles.find(([s]) => s === primaryLabel)?.[1] ?? 0;
-
-  const redundancyGroups: PlayerStyleLabel[][] = [
-    ["carry", "aggressive", "hypercarry"],
-    ["utility", "weakside", "setup", "tank"],
-    ["playmaker", "roamer", "assassin"],
-    ["lane_bully", "aggressive", "brawler"],
-    ["scaler", "farmer", "hypercarry"],
-    ["poke_style", "lane_bully"],
-  ];
-
-  const primaryGroup = redundancyGroups.find((group) => group.includes(primaryLabel)) ?? [];
-
-  // Requires meaningful gap — if no candidate clears it, return "flex"
-  // PLAYER_TRAITS §3.1: fără perechi contradictorii (carry / tank, weakside / carry, farmer / roamer).
-  const withGap = sortedStyles.find(
-    ([style, score]) =>
-      style !== primaryLabel &&
-      !primaryGroup.includes(style) &&
-      !areStylesIncompatible(primaryLabel, style) &&
-      primaryScore - score >= MIN_GAP,
-  );
-  if (withGap) return withGap[0];
-
-  return "flex";
-};
-
-const derivePlaystyleIdentity = (
-  playstyle: PlayerPlaystyleProfile,
-  primaryStats: PlayerPrimaryStats,
-  role: Role,
-  secondaryOverride?: PlayerStyleLabel,
-  primaryOverride?: PlayerStyleLabel,
-  /** PLAYER_TRAITS §3.1 — primary-ul afișat (primaryDisplayOverride), față de care se verifică override-ul de secondary. */
-  displayPrimary?: string,
-): PlayerStyleIdentity => {
-  const scores = deriveStyleScores(playstyle, primaryStats);
-
-  // Filter to role-valid labels only — prevents tank/jungle, assassin/support etc.
-  const validLabels = ROLE_VALID_STYLES[role] ?? STYLE_LABELS;
-  const sorted = validLabels
-    .map((label) => [label, scores[label]] as [PlayerStyleLabel, number])
-    .sort((a, b) => b[1] - a[1]);
-
-  const computedPrimary = sorted[0]?.[0] ?? "flex";
-  const resolvedPrimary = primaryOverride ?? computedPrimary;
-
-  // Un override contradictoriu (ex. primary carry + secondaryStyle tank) se ignoră; validatorul dă warning.
-  const secondary =
-    secondaryOverride && secondaryOverride !== resolvedPrimary && !areStylesIncompatible(displayPrimary ?? resolvedPrimary, secondaryOverride)
-      ? secondaryOverride
-      : pickDistinctSecondaryStyle(sorted, resolvedPrimary);
-
-  return {
-    primary: resolvedPrimary,
-    secondary,
-    scores,
-    // Placeholder display values — overwritten immediately in createPlayer
-    // after getPlayerStyleInfo is called. Never use these directly.
-    displayPrimary: "",
-    displaySecondary: "",
-  };
-};
-
 const deriveLegacyStats = (profile: PlayerAdvancedProfile): PlayerStats => ({
   mec: clampStat100(profile.primary.mechanics * 0.50 + profile.primary.laning * 0.15 + profile.primary.positioning * 0.15 + profile.primary.skirmishing * 0.20),
   mac: clampStat100(profile.primary.mapAwareness * 0.34 + profile.primary.objectiveControl * 0.24 + profile.primary.rotationTiming * 0.24 + profile.primary.riskManagement * 0.18),
@@ -391,7 +176,7 @@ const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: stri
 };
 
 const createPlayer = (
-  base: Omit<Player, "rosterPoints" | "comfortChampions" | "championPool" | "stats" | "advancedProfile" | "playstyleIdentity" | "traits"> & {
+  base: Omit<Player, "rosterPoints" | "comfortChampions" | "championPool" | "stats" | "advancedProfile" | "traits"> & {
     seed: PlayerSeed;
     comfortChampions?: string[];
     championPool?: string[];
@@ -406,15 +191,6 @@ const createPlayer = (
   const stats = deriveLegacyStats(advancedProfile);
   const overrides = playerProfileOverrides[base.id];
 
-  const internalIdentity = derivePlaystyleIdentity(
-    advancedProfile.playstyle,
-    advancedProfile.primary,
-    base.role,
-    overrides?.secondaryStyle,
-    overrides?.primaryStyle,
-    overrides?.primaryDisplayOverride,
-  );
-
   const archetypeAffinity = overrides?.archetypeAffinity
     ? { engage: 0, enchanter: 0, carry: 0, tank: 0, poke: 0, setup: 0, utility: 0, dive: 0, frontToBack: 0, ...overrides.archetypeAffinity }
     : undefined;
@@ -422,24 +198,6 @@ const createPlayer = (
   const adaptationProfile = overrides?.adaptationProfile
     ? { draftFlex: 0, creativity: 0, composure: 0, matchupLearning: 0, ...overrides.adaptationProfile }
     : undefined;
-
-  // Build a shell player so getPlayerStyleInfo can read archetypeAffinity
-  // and adaptationProfile overrides when computing display values.
-  const shellPlayer = {
-    ...base,
-    advancedProfile,
-    playstyleIdentity: { ...internalIdentity, displayPrimary: "", displaySecondary: "" },
-    archetypeAffinity,
-    adaptationProfile,
-  } as unknown as Player;
-
-  const styleInfo = getPlayerStyleInfo(shellPlayer);
-
-  const playstyleIdentity = {
-    ...internalIdentity,
-    displayPrimary: styleInfo.primary,
-    displaySecondary: styleInfo.secondary,
-  };
 
   return {
     id: base.id,
@@ -454,7 +212,6 @@ const createPlayer = (
     comfortChampions,
     championPool,
     advancedProfile,
-    playstyleIdentity,
     // PLAYER_TRAITS §1.3: se atribuie după ce toată liga există (pragurile sunt percentile pe rol), mai jos.
     traits: [],
     stats,

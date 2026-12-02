@@ -13,9 +13,10 @@ import type { Role } from "@/app/types/champion";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
-import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
+import { isActiveTrait } from "@/app/types/playerTraits";
 import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo, getCommsLevel, previewTeamFitChange, type TeamFitChange } from "@/app/utils/playerTraitUtils";
 import TraitChip from "@/components/ui/TraitChip";
+import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import "flag-icons/css/flag-icons.min.css";
@@ -54,14 +55,6 @@ function TeamFitPreview({ change, removing }: { change: TeamFitChange; removing:
 /** PLAYER_TRAITS §3.1: „Comms: Good” (shotcaller apare cu celelalte trait-uri). */
 function formatCommsLine(player: Player): string {
   return `Comms: ${getCommsInfo(player).level}`;
-}
-
-/** „Resource Hog (Strong), …”: trait-urile active ale jucătorului, pe un rând. */
-function formatTraitLine(player: Player): string {
-  return (player.traits ?? [])
-    .filter(isActiveTrait)
-    .map((trait) => `${PLAYER_TRAIT_INFO[trait.id].label}${trait.intensity === 2 ? " (Strong)" : ""}`)
-    .join(", ");
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -262,15 +255,6 @@ function ChampionMasteryPopup({
       });
   }, [player, role]);
 
-  const playstyleLine = [
-    player.playstyleIdentity?.displayPrimary,
-    player.playstyleIdentity?.displaySecondary,
-  ]
-    .filter(Boolean)
-    .join(" - ");
-
-  // PLAYER_TRAITS §3: trait-urile (familiile cu efecte implementate) în locul tag-urilor de playstyle.
-  const tagsLine = formatTraitLine(player);
 
   if (typeof document === "undefined") return null;
 
@@ -382,30 +366,8 @@ function ChampionMasteryPopup({
               {role.toUpperCase()}
             </span>
 
-            {playstyleLine && (
-              <span
-                style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  letterSpacing: "0.02em",
-                }}
-              >
-                {playstyleLine.toUpperCase()}
-              </span>
-            )}
-
-            {tagsLine && (
-              <span
-                style={{
-                  fontSize: 11,
-                  color: "var(--text-secondary)",
-                  letterSpacing: "0.02em",
-                }}
-              >
-                {tagsLine.toUpperCase()}
-              </span>
-            )}
+            {/* PLAYTEST_1_FIXES §8: trait-urile care definesc jucătorul (în locul stilului vechi). */}
+            <PlayerTraitList player={player} size="small" />
 
             <span title={COMMS_TOOLTIP} style={{ fontSize: 11, color: "var(--text-secondary)", letterSpacing: "0.02em", cursor: "help" }}>
               {formatCommsLine(player).toUpperCase()}
@@ -910,20 +872,10 @@ export default function DraftPage() {
                     )}
                   </span>
 
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                    {hoveredPlayer.playstyleIdentity.displayPrimary}
-                    {hoveredPlayer.playstyleIdentity.displaySecondary
-                      ? ` · ${hoveredPlayer.playstyleIdentity.displaySecondary}`
-                      : ""}
-                  </span>
-
-                  {(hoveredPlayer.traits ?? []).some(isActiveTrait) && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 3 }}>
-                      {(hoveredPlayer.traits ?? []).filter(isActiveTrait).map((trait) => (
-                        <TraitChip key={trait.id} trait={trait} size="small" />
-                      ))}
-                    </div>
-                  )}
+                  {/* PLAYTEST_1_FIXES §8: trait-urile care definesc jucătorul (în locul stilului vechi). */}
+                  <div style={{ marginTop: 3 }}>
+                    <PlayerTraitList player={hoveredPlayer} size="small" />
+                  </div>
 
                   <span
                     title={COMMS_TOOLTIP}

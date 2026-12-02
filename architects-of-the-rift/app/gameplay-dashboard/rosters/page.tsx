@@ -8,8 +8,7 @@ import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
-import { isActiveTrait } from "@/app/types/playerTraits";
-import TraitChip from "@/components/ui/TraitChip";
+import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo } from "@/app/utils/playerTraitUtils";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import { getRegisteredChampionById } from "@/app/draft-engine/championRegistry";
@@ -665,15 +664,6 @@ function PlayerCard({
   const gameMvpCount   = mvpEntry?.gameMvps   ?? 0;
   const seriesMvpCount = mvpEntry?.seriesMvps ?? 0;
 
-  const playstylePrimary = player?.playstyleIdentity?.displayPrimary?.toUpperCase() ?? "";
-  const playstyleSecondary = player?.playstyleIdentity?.displaySecondary?.toUpperCase() ?? "";
-  // PLAYER_TRAITS §3: trait-urile (familiile cu efecte implementate) în locul tag-urilor de playstyle.
-  const playerTraits = (player?.traits ?? []).filter(isActiveTrait);
-
-  const playstyleLine = [playstylePrimary, playstyleSecondary]
-    .filter(Boolean)
-    .join(" - ");
-
   const [selectedTab, setActiveTab] = useState<PlayerTab>("stats");
   const [masterySort, setMasterySort] = useState<MasterySort>("grade");
 
@@ -750,29 +740,8 @@ function PlayerCard({
             />
           )}
 
-          {playstyleLine ? (
-            <p
-              className="uppercase text-[var(--text-primary)]"
-              style={{
-                fontSize: 13,
-                lineHeight: "16px",
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                textAlign: "center",
-              }}
-            >
-              {playstyleLine}
-            </p>
-          ) : null}
-
-          {/* PLAYER_TRAITS §3.1: trait-urile (chip-uri, tooltip cu descrierea) */}
-          {playerTraits.length > 0 ? (
-            <div className="flex flex-wrap justify-center gap-[6px]">
-              {playerTraits.map((trait) => (
-                <TraitChip key={trait.id} trait={trait} />
-              ))}
-            </div>
-          ) : null}
+          {/* PLAYTEST_1_FIXES §8: trait-urile care definesc jucătorul (în locul stilului vechi). */}
+          {player ? <PlayerTraitList player={player} align="center" /> : null}
 
           {/* PLAYER_TRAITS §3.1: comunicarea, ca nivel (shotcaller apare cu celelalte trait-uri) */}
           {player ? (

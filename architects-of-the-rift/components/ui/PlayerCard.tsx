@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Player } from "@/app/types/player";
 import { teams } from "@/app/data/teams";
 import { champions } from "@/app/data/champions";
-import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
+import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import PlayerCardTooltip from "@/components/ui/PlayerCardTooltip";
 
 type Props = {
@@ -41,9 +41,6 @@ export default function PlayerCard({
       (champion): champion is NonNullable<(typeof champions)[number]> => Boolean(champion)
     )
     .slice(0, 4);
-
-  // PLAYER_TRAITS §3.1: stilul calculat o singură dată în createPlayer (nu se recalculează la runtime).
-  const { displayPrimary, displaySecondary } = player.playstyleIdentity;
 
   const clearHoverTimer = () => {
     if (hoverTimerRef.current !== null) {
@@ -204,16 +201,6 @@ export default function PlayerCard({
             >
               {teamName} - {player.role.toUpperCase()}
             </div>
-            <div
-              className="player-card__playstyle button"
-              style={{
-                fontSize: 12,
-                lineHeight: 1.2,
-                textAlign: "left",
-              }}
-            >
-              {displayPrimary} - {displaySecondary}
-            </div>
           </div>
 
           <div
@@ -227,26 +214,8 @@ export default function PlayerCard({
               alignContent: "flex-start",
             }}
           >
-            {/* PLAYER_TRAITS §3: trait-urile active în locul tag-urilor de playstyle. */}
-            {(player.traits ?? []).filter(isActiveTrait).map((trait) => (
-              <span
-                key={trait.id}
-                title={PLAYER_TRAIT_INFO[trait.id].description}
-                className="player-card__tag button"
-                style={{
-                  fontSize: 10,
-                  lineHeight: 1,
-                  padding: "4px 6px",
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  borderRadius: 999,
-                  display: "inline-flex",
-                  alignItems: "center",
-                }}
-              >
-                {PLAYER_TRAIT_INFO[trait.id].label}
-                {trait.intensity === 2 ? " ●" : ""}
-              </span>
-            ))}
+            {/* PLAYTEST_1_FIXES §8: trait-urile care definesc jucătorul (în locul stilului vechi). */}
+            <PlayerTraitList player={player} size="small" />
           </div>
 
           <div
