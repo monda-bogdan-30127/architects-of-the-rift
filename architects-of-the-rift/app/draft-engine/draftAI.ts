@@ -101,7 +101,7 @@ import { getContestabilityPenalty } from "./draftContestability";
 import { getLookaheadValue, getScarcity, getWaitPenalty, isScarcePoolChampion } from "./draftIntents";
 import { getComboPartners, getGamesRemainingPossible, getPairFactor, isPartnerOnlyBannedThisGame } from "./pairPriority";
 import { contextualNeedLabel, evaluateContextualNeedStatuses, getContextualNeedFill } from "./contextualNeeds";
-import { describeResourceConflict, getHighDemandPicks, getResourceDemand } from "./championResource";
+import { describeResourceConflict, getHighDemandPicks, getResourceDemand, weightedCarryCount } from "./championResource";
 import { getActiveTrait, getLowResourceTrait, getTrait } from "@/app/utils/playerTraitUtils";
 import { championSetup, teamSetupFor } from "./traitEffects";
 import type { PriorityValue } from "./priorityValue";
@@ -2074,7 +2074,8 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
   const high = demand >= ATTRS.highDemandMin;
   if (high) {
     const carries = [...getHighDemandPicks(ctx.own.assignments).filter((entry) => entry.championId !== candidate.id), { championId: candidate.id, role }];
-    const excess = carries.length - ATTRS.maxHighDemand;
+    // PLAYTEST_1_FIXES §3.1: junglerul contează × jungleConflictWeight (are camp-urile lui).
+    const excess = weightedCarryCount(carries) - ATTRS.maxHighDemand;
     if (excess > 0) {
       result.bonus -= ATTRS.resourceConflictPenalty * excess;
       result.lines.push(describeResourceConflict(carries));
@@ -2097,6 +2098,22 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
     result.bonus += TRAITS.weaksideFitBonus * lowResource.intensity;
     result.lines.push(lowResource.id === "enabler" ? `${player.name} is happy to enable` : `${player.name} is fine on weakside`);
     result.tags.push("trait-fit");
+  }
+  // PLAYTEST_1_FIXES §3.1: un jungler de farm ia atenția de la lanerii care vor resurse: echipa preferă laneri care
+  // se descurcă singuri (și invers: un jungler de farm lângă carry-uri de pe linie).
+  if (high) {
+    const ownJungler = ctx.own.assignments.jungle;
+    const farmJungler = role !== "jungle" && ownJungler && getResourceDemand(ownJungler, "jungle") >= ATTRS.highDemandMin ? ownJungler : null;
+    const laneCarries = role === "jungle" ? getHighDemandPicks(ctx.own.assignments).filter((entry) => entry.role !== "jungle") : [];
+    if (farmJungler) {
+      result.bonus -= ATTRS.farmJunglerCarryPenalty;
+      result.lines.push(`${getChampionById(farmJungler)?.name ?? "The jungler"} farms: ${candidate.name} gets less jungle help`);
+      result.tags.push("farm-jungler");
+    } else if (laneCarries.length) {
+      result.bonus -= ATTRS.farmJunglerCarryPenalty * laneCarries.length;
+      result.lines.push(`${candidate.name} farms: ${laneCarries.map((entry) => getChampionById(entry.championId)?.name ?? entry.championId).join(", ")} get less jungle help`);
+      result.tags.push("farm-jungler");
+    }
   }
   const bot = role === "adc" || role === "support";
   const weakside = demand <= ATTRS.weaksideMax;

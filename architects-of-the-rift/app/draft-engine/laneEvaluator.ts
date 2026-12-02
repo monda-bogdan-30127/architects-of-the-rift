@@ -18,7 +18,7 @@ import { getChampionStatsForRole } from "./championRoleStatsSystem";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import type { LaneOrder } from "./laneOrder";
 import { getActiveTrait } from "@/app/utils/playerTraitUtils";
-import { getResourceDemand } from "./championResource";
+import { getJunglerFocusFactor, getResourceDemand } from "./championResource";
 import { getOffers } from "./championRoleAttributes";
 
 function earlyStatScore(championId: string | null, role: Role) {
@@ -128,7 +128,7 @@ function laneTraitEffect(
  * − jungleSideAwayPenalty pe adc și support; botside_jungler invers. Lanerul ajutat cu resource_hog primește încă
  * + jungleSideHogBonus; un weakside_ready de pe partea opusă nu primește malusul (e obișnuit fără jungler).
  */
-function jungleSideEffect(role: Role, roster: Partial<Record<Role, string>>): { delta: number; note: string | null } {
+function jungleSideEffect(role: Role, roster: Partial<Record<Role, string>>, assignments: Partial<Record<Role, string>>): { delta: number; note: string | null } {
   if (role === "jungle") return { delta: 0, note: null };
   const jungler = getPlayerByIdSafe(roster.jungle ?? null);
   const side = getActiveTrait(jungler, "topside_jungler") ?? getActiveTrait(jungler, "botside_jungler");
@@ -139,7 +139,14 @@ function jungleSideEffect(role: Role, roster: Partial<Record<Role, string>>): { 
   const helped = side.id === "topside_jungler" ? topside : !topside;
   if (helped) {
     const hog = getActiveTrait(laner, "resource_hog") ? T.jungleSideHogBonus : 0;
-    return { delta: T.jungleSideBoost * side.intensity + hog, note: hog ? "jungle plays for the carry" : "jungle help" };
+    // PLAYTEST_1_FIXES §3.1: un jungler de farm ajută mai puțin un laner care vrea resurse (× 0,6), un enabler mai mult.
+    const focus = getJunglerFocusFactor(assignments, role);
+    const delta = (T.jungleSideBoost * side.intensity + hog) * focus;
+    if (focus < 1) {
+      const junglerChampion = getChampionByIdSafe(assignments.jungle ?? null)?.name ?? "The jungler";
+      return { delta, note: `${junglerChampion} farms: ${laner?.name ?? "the laner"} gets less jungle help` };
+    }
+    return { delta, note: hog ? "jungle plays for the carry" : "jungle help" };
   }
   if (getActiveTrait(laner, "weakside_ready")) return { delta: 0, note: "weakside held" };
   return { delta: -T.jungleSideAwayPenalty, note: "jungle away" };
@@ -170,8 +177,8 @@ function buildRoleBreakdown(
   const redMatchup = getLaneMatchupEdge(role, lane.assignmentsRed, lane.assignmentsBlue, lane.redRoster, lane.blueRoster);
   const blueTrait = laneTraitEffect(bluePlayerId, blueMatchup, lane.laneOrder?.blue[role], lane.adapted?.blue[role], blueChampionId, role);
   const redTrait = laneTraitEffect(redPlayerId, redMatchup, lane.laneOrder?.red[role], lane.adapted?.red[role], redChampionId, role);
-  const blueSide = jungleSideEffect(role, lane.blueRoster);
-  const redSide = jungleSideEffect(role, lane.redRoster);
+  const blueSide = jungleSideEffect(role, lane.blueRoster, lane.assignmentsBlue);
+  const redSide = jungleSideEffect(role, lane.redRoster, lane.assignmentsRed);
   const blueScaled = scaleTraitEffect(blueTrait, blueSide);
   const redScaled = scaleTraitEffect(redTrait, redSide);
 

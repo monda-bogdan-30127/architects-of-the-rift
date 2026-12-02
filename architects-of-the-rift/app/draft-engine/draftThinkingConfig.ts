@@ -423,6 +423,19 @@ export const DRAFT_THINKING_CONFIG = {
     /** §2.2 — conflict de resurse: peste atâtea pick-uri cu resourceDemand ≥ highDemandMin, −penalty pentru fiecare. */
     highDemandMin: 4,
     maxHighDemand: 2,
+    /**
+     * PLAYTEST_1_FIXES §3.1 — resursele junglei: junglerul are propriile camp-uri, deci în conflictul de gold un
+     * jungler cu cerere mare contează × atât (3 carry-uri cu junglerul: 2,5 → exces 0,5, jumătate din penalizare).
+     */
+    jungleConflictWeight: 0.5,
+    /**
+     * §3.1 — atenția junglerului: ajutorul de jungle side pentru lanerii cu cerere mare × farmJunglerFocusFactor cu un
+     * jungler de farm (cerere ≥ highDemandMin), × enablerJunglerFocusFactor cu un jungler enabler (cerere ≤ weaksideMax).
+     */
+    farmJunglerFocusFactor: 0.6,
+    enablerJunglerFocusFactor: 1.2,
+    /** §3.1 — draft: carry de pe linie (cerere ≥ highDemandMin) lângă un jungler de farm (și invers): − atât fiecare. */
+    farmJunglerCarryPenalty: 0.5,
     resourceConflictPenalty: 1.5,
     /** §2.2 — focusul pe bot: non-bot cu cerere ≥ highDemandMin −focusCarryPenalty; top/jungle ≤ weaksideMax +focusWeaksideBonus. */
     focusCarryPenalty: 0.75,
