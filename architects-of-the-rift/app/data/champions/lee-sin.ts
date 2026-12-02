@@ -79,6 +79,7 @@ export const leeSin = createChampion({
         { championId: "kindred", level: 2, phase: "lane" },
         { championId: "lillia", level: 2, phase: "lane" },
         { championId: "master-yi", level: 2, phase: "lane" },
+        { championId: "jarvan-iv", level: 2, phase: "lane" },
         { championId: "nasus", level: 2, phase: "lane" },
         { championId: "sejuani", level: 2, phase: "lane" },
         { championId: "shyvana", level: 2, phase: "lane" },
