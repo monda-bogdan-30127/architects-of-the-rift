@@ -114,7 +114,7 @@ import {
   computeDraftSpikeWindows,
   checkComebackReversal,
 } from "./advancedDraftReading";
-import { generatePlayerKDAs, generateGameLength } from "./kdaGenerator";
+import { computeStatlineScore, generatePlayerKDAs, generateGameLength, KDA_CONFIG } from "./kdaGenerator";
 import { recordGameKdas } from "./kdaStorage";
 import { recordPlayerGameMvp, trackSeriesGame } from "./mvpStorage";
 import {
@@ -737,6 +737,44 @@ function buildReason(args: {
 }
 
 
+/** PLAYTEST_1_FIXES §2.3 — ce trebuie nota finală din calculul de performanță (evenimente, greșeli de macro). */
+type RatingMeta = { isCarryEvent: boolean; isThrowEvent: boolean; macroMistake: boolean; macroMistakeAffectsTeam: boolean };
+
+/**
+ * PLAYTEST_1_FIXES §2.3 — nota finală, după KDA: performanceWeight × performanceScore + statlineWeight × statlineScore,
+ * cu coada de sus comprimată (peste compressionStart) și cea de jos ca înainte (sub 2,2); apoi eticheta.
+ */
+function finalizePlayerRatings(playerScores: PlayerGameScore[], winnerSide: "blue" | "red", meta: Map<string, RatingMeta>) {
+  const R = KDA_CONFIG.rating;
+  const teamKills = { blue: 0, red: 0 };
+  for (const entry of playerScores) teamKills[entry.side] += entry.kills;
+  for (const entry of playerScores) {
+    const flags = meta.get(`${entry.side}:${entry.playerId}`);
+    const isWinner = entry.side === winnerSide;
+    const statline = computeStatlineScore(entry, teamKills[entry.side], isWinner);
+    let score = R.performanceWeight * entry.score + R.statlineWeight * statline;
+    if (score > R.compressionStart) score = R.compressionStart + Math.log(1 + (score - R.compressionStart)) * R.compressionFactor;
+    if (score < 2.2) score = 2.2 - Math.log(1 + (2.2 - score)) * 0.55;
+    score = round1(clamp(score, 1, 10));
+
+    // Etichetele, cu pragurile mutate pe noua scală (media ~6,5 în loc de ~7,8).
+    let note = "solid game";
+    if (flags?.macroMistakeAffectsTeam) note = "cost the team";
+    else if (flags?.macroMistake) note = "macro mistake";
+    else if (flags?.isCarryEvent && score >= 8.6) note = "hard carry";
+    else if (flags?.isThrowEvent && score <= 4.2) note = "threw the game";
+    else if (score >= 8.6) note = "exceptional";
+    else if (score >= 7.8) note = "high impact";
+    else if (score >= 7.0) note = "strong performance";
+    else if (score >= 6.2) note = "stable";
+    else if (score >= 5.4) note = "quiet game";
+    else if (score >= 4.5) note = "struggled";
+    else note = "major liability";
+    entry.score = score;
+    entry.note = note;
+  }
+}
+
 function buildPlayerScores(args: {
   winnerSide: "blue" | "red";
   blueRoster: Partial<Record<Role, string>>;
@@ -759,6 +797,8 @@ function buildPlayerScores(args: {
   blueTeamSlug: string;
   redTeamSlug: string;
   controlledTeamSlug: string;
+  /** PLAYTEST_1_FIXES §2.3: ce trebuie nota finală (după KDA): evenimentele și greșelile de macro, pe `side:playerId`. */
+  ratingMeta: Map<string, RatingMeta>;
 }): PlayerGameScore[] {
   const result: PlayerGameScore[] = [];
 
@@ -841,7 +881,9 @@ function buildPlayerScores(args: {
       //
       // Here permanent talent is measured against a pro-level baseline while
       // lane performance + individual match variance carry more weight.
-      const proBaseline = 7.0;
+      // PLAYTEST_1_FIXES §2.3 (pas A): scorurile de jucător sunt relative la ligă, cu 10 = jucătorul median
+      // (skillAtLegacyBaseline), deci și baza e 10. Cu 7 (scala veche), jucătorul median primea gratuit ~+1 la notă.
+      const proBaseline = 10.0;
 
       // Every player gets an independent "game-day" roll.
       const personalRng = seededNoise(
@@ -998,35 +1040,8 @@ function buildPlayerScores(args: {
         traitModifier +
         rng;
 
-      const isWinner = entry.side === args.winnerSide;
-      let finalScore = rawScore;
-
-      // Only the extreme tails are compressed. The normal 4.5–8.5 range is
-      // intentionally left wide so teammates do not all finish 0.2 apart.
-      if (isWinner) {
-        if (rawScore > 9.1 && !isCarryEvent) {
-          const excess = rawScore - 9.1;
-          finalScore = 9.1 + Math.log(1 + excess) * 0.45;
-        } else if (rawScore > 9.5 && isCarryEvent) {
-          const excess = rawScore - 9.5;
-          finalScore = 9.5 + Math.log(1 + excess) * 0.30;
-        }
-      } else {
-        if (rawScore > 8.2 && !isCarryEvent) {
-          const excess = rawScore - 8.2;
-          finalScore = 8.2 + Math.log(1 + excess) * 0.40;
-        } else if (rawScore > 8.8 && isCarryEvent) {
-          const excess = rawScore - 8.8;
-          finalScore = 8.8 + Math.log(1 + excess) * 0.32;
-        }
-      }
-
-      if (rawScore < 2.2) {
-        const deficit = 2.2 - rawScore;
-        finalScore = 2.2 - Math.log(1 + deficit) * 0.55;
-      }
-
       // ── SPIRIT: score modifier (controlled team only, returns 0 for AI)
+      // PLAYTEST_1_FIXES §2.3: se adună înainte de compresie (compresia e pe nota finală, după KDA).
       const spiritMod = getSpiritScoreModifier(
         entry.playerId,
         entry.side,
@@ -1034,23 +1049,17 @@ function buildPlayerScores(args: {
         args.redTeamSlug,
         args.controlledTeamSlug,
       );
-      finalScore += spiritMod;
 
-      const score = clamp(finalScore, 1, 10);
-
-      // ─── Note thresholds — calibrated for tight distribution ────────
-      let note: string = "solid game";
-      if (macroMistake.occurred && macroMistake.affectsTeam) note = "cost the team";
-      else if (macroMistake.occurred) note = "macro mistake";
-      else if (isCarryEvent && score >= 9.0) note = "hard carry";
-      else if (isThrowEvent && score <= 4.2) note = "threw the game";
-      else if (score >= 9.0) note = "exceptional";
-      else if (score >= 8.0) note = "high impact";
-      else if (score >= 7.0) note = "strong performance";
-      else if (score >= 6.0) note = "stable";
-      else if (score >= 5.0) note = "quiet game";
-      else if (score >= 4.0) note = "struggled";
-      else note = "major liability";
+      // PLAYTEST_1_FIXES §2.3: performanceScore = nota de dinainte de KDA; intră în generatorul de KDA. Nota afișată,
+      // eticheta și MVP-ul se calculează după KDA (finalizePlayerRatings).
+      const score = clamp(rawScore + spiritMod, 1, 10);
+      args.ratingMeta.set(`${entry.side}:${entry.playerId}`, {
+        isCarryEvent,
+        isThrowEvent,
+        macroMistake: macroMistake.occurred,
+        macroMistakeAffectsTeam: macroMistake.occurred && macroMistake.affectsTeam,
+      });
+      const note = "";
 
       result.push({
         side: entry.side,
@@ -1496,6 +1505,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
 
 
 
+  const ratingMeta = new Map<string, RatingMeta>();
   const playerScores = buildPlayerScores({
     winnerSide: finalWinnerSide,
     blueRoster,
@@ -1515,17 +1525,10 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     blueTeamSlug: gameTeamSlugs.blueTeamSlug,
     redTeamSlug: gameTeamSlugs.redTeamSlug,
     controlledTeamSlug,
+    ratingMeta,
   });
 
-  // MVP-ul unui game trebuie sa vina intotdeauna din echipa castigatoare.
-  // Inainte sortam toti cei 10 jucatori, ceea ce permitea unui jucator din
-  // echipa invinsa sa fie trimis catre Series MVP tracking.
-  const winningPlayerScores = playerScores.filter(
-    (playerScore) => playerScore.side === finalWinnerSide
-  );
-  const mvp = [...winningPlayerScores].sort((a, b) => b.score - a.score)[0] ?? null;
-
-  // Generate realistic KDAs for each player
+  // Generate realistic KDAs for each player (din performanceScore, nota de dinainte de KDA)
   generatePlayerKDAs({
     playerScores,
     winnerSide: finalWinnerSide,
@@ -1535,6 +1538,17 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     seriesId: input.series.seriesId,
     gameNumber: input.game.number,
   });
+
+  // PLAYTEST_1_FIXES §2.3: nota finală (performance + statistica vizibilă), eticheta și MVP-ul, după KDA.
+  finalizePlayerRatings(playerScores, finalWinnerSide, ratingMeta);
+
+  // MVP-ul unui game trebuie sa vina intotdeauna din echipa castigatoare.
+  // Inainte sortam toti cei 10 jucatori, ceea ce permitea unui jucator din
+  // echipa invinsa sa fie trimis catre Series MVP tracking.
+  const winningPlayerScores = playerScores.filter(
+    (playerScore) => playerScore.side === finalWinnerSide
+  );
+  const mvp = [...winningPlayerScores].sort((a, b) => b.score - a.score)[0] ?? null;
 
   // Generate game length
   const gameLength = generateGameLength({

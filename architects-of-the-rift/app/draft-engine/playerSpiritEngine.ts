@@ -58,9 +58,9 @@ const DELTA_LOSS_STREAK_3       = -5;
 
 // New deltas for added mechanics:
 const DELTA_UNDERPERFORM_SIGNATURE = -2;  // ≥1 game with score ≤4.5 on SS/S/A champ
-const DELTA_OVERPERFORM_OFF_COMFORT = +2; // ≥1 game with score ≥7.5 on C/D champ
+const DELTA_OVERPERFORM_OFF_COMFORT = +2; // ≥1 game with score ≥ HIGH_SCORE_THRESHOLD on C/D champ
 const DELTA_CLOSE_LOSS_CUSHION = +2;      // applied on close losses (1-2 in Bo3, 2-3 in Bo5)
-const DELTA_CARRIED_ALONE_LOST = -3;      // personal ≥7 avg in loss, teammates avg ≤5.5
+const DELTA_CARRIED_ALONE_LOST = -3;      // personal ≥ CARRIED_ALONE_PERSONAL_THRESHOLD avg in loss, teammates ≤ CARRIED_ALONE_TEAMMATES_THRESHOLD
 const DELTA_MVP_LOSS_CUSHION   = +3;      // Series MVP in a lost series — soften the loss
 // PLAYER_TRAITS §5.2 — trait-urile de resurse (resourceDemand pe campion și rol; cu 3 peste tot nu se activează)
 const DELTA_STARVED            = -4;      // resource_hog, ≥ 2 jocuri pe cerere ≤ 2
@@ -80,11 +80,14 @@ const SHOTCALL_IGNORED_COMM    = 45;
 const DELTA_WELL_SUPPORTED     = +2;      // resource_hog de pe partea junglerului, serie câștigată
 const DELTA_NEGLECTED          = -2;      // resource_hog de pe partea opusă junglerului, serie pierdută
 
-const HIGH_SCORE_THRESHOLD = 7.5;
-const LOW_SCORE_THRESHOLD  = 4.5;
+// PLAYTEST_1_FIXES §2.5: pragurile pe percentile ale noii note (media ~6,5): notă mare = top ~15% (p85),
+// notă mică = ultimele ~15% (p15). Erau 7,5 / 4,5 pe nota veche (media 7,84): 64% / 0,1% din note.
+const HIGH_SCORE_THRESHOLD = 7.7;
+const LOW_SCORE_THRESHOLD  = 5.3;
 const HIGH_LOW_GAMES_NEEDED = 2;
-const CARRIED_ALONE_PERSONAL_THRESHOLD = 7.0;
-const CARRIED_ALONE_TEAMMATES_THRESHOLD = 5.5;
+// §2.5: aceleași percentile pe notele învinșilor ca pe nota veche (7,0 ≈ p35, 5,5 ≈ p2).
+const CARRIED_ALONE_PERSONAL_THRESHOLD = 5.4;
+const CARRIED_ALONE_TEAMMATES_THRESHOLD = 4.4;
 
 const COMFORT_GAMES_NEEDED = 2;       // games on SS/S/A or C/D within a series
 const OFF_COMFORT_STREAK_LIMIT = 3;   // consecutive C/D games (cross-series)
@@ -420,7 +423,7 @@ function applyComfortTriggers(
     ));
   }
 
-  // Overperformance on off-comfort — score ≥7.5 on C/D champion feels great
+  // Overperformance on off-comfort — score ≥ HIGH_SCORE_THRESHOLD on C/D champion feels great
   // because the player exceeded expectations on a stretch champion.
   const overperformOffComfort = rows.filter(
     (r) => isOffComfortGrade(r.grade) && r.score >= HIGH_SCORE_THRESHOLD,
@@ -742,7 +745,7 @@ function applyStreakBonus(
 
 // ─── Trigger: carried alone, lost ──────────────────────────────────────────
 //
-// If this player averaged ≥7 in a lost series while teammates averaged ≤5.5,
+// If this player averaged ≥ CARRIED_ALONE_PERSONAL_THRESHOLD in a lost series while teammates averaged ≤ CARRIED_ALONE_TEAMMATES_THRESHOLD,
 // the player carried but the team failed.  Distinct frustration profile.
 
 function applyCarriedAloneTrigger(

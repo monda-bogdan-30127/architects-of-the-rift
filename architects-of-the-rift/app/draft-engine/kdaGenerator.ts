@@ -43,6 +43,35 @@ export const KDA_CONFIG = {
   shrinkPicks: 15,
   factorMin: 0.7,
   factorMax: 1.4,
+  /**
+   * PLAYTEST_1_FIXES §2.3 — nota care intră în generator e performanceScore (înainte de KDA): scoreNorm =
+   * (nota − scoreFloor) / 6. Era 4 pe nota veche (media 7,84); coborât cu cât a scăzut media după baza corectată,
+   * ca participarea și împărțirea pe jucători să rămână ca înainte (KDA-ul pe rol în ±10% față de Worlds).
+   */
+  scoreFloor: 2.9,
+  /**
+   * PLAYTEST_1_FIXES §2.3 — nota finală = performanceWeight × performanceScore + statlineWeight × statlineScore,
+   * cu statlineScore (0–10) relativ la rol din ce vede userul: KDA, KP și (la carry-uri) cota de kill-uri.
+   */
+  rating: {
+    /** Worlds 2026 Main Event: KDA cumulat și KP pe rol (KDA_WORLDS_2026 §1.1). */
+    roleKda: { top: 2.63, jungle: 3.57, mid: 3.94, adc: 3.55, support: 3.5 } as Record<Role, number>,
+    roleKp: { top: 0.53, jungle: 0.74, mid: 0.68, adc: 0.68, support: 0.77 } as Record<Role, number>,
+    /** statline = base + kdaWeight × kdaTerm + kpWeight × kpTerm + killShareWeight × killShareTerm ± winSwing. */
+    base: 6,
+    kdaWeight: 0.8,
+    kpWeight: 0.5,
+    kpScale: 0.15,
+    /** Doar la carry-uri (top, mid, adc): cota de kill-uri față de cota tipică a rolului (killWeight normalizat). */
+    killShareWeight: 0.3,
+    killShareScale: 0.15,
+    winSwing: 0,
+    performanceWeight: 0.55,
+    statlineWeight: 0.45,
+    /** Coada de sus a notei finale: peste compressionStart, start + ln(1 + exces) × compressionFactor. */
+    compressionStart: 8.5,
+    compressionFactor: 0.45,
+  },
 };
 
 const ROLE_PROFILE = KDA_CONFIG.roleProfile;
@@ -221,7 +250,7 @@ export function generatePlayerKDAs(args: {
     // automatically absorb the whole team's kill budget.
     const killWeights = sidePlayers.map((player) => {
       const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - 4) / 6, 0, 1);
+      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
 
       // §3.2: factorul de campion (KDA de pro / tip), înlocuiește vechiul multiplicator doar pe kill-uri.
       const championMultiplier = Math.pow(getChampionKdaFactor(player.championId, player.role), KDA_CONFIG.killExponent);
@@ -263,7 +292,7 @@ export function generatePlayerKDAs(args: {
     // the budget after allocation.
     const deathWeights = sidePlayers.map((player) => {
       const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - 4) / 6, 0, 1);
+      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
       const inverseScore = 1 - scoreNorm;
 
       const playerVariance =
@@ -307,7 +336,7 @@ export function generatePlayerKDAs(args: {
     // therefore 0.x KDAs can occur in legitimately poor games.
     for (const player of sidePlayers) {
       const roleProfile = ROLE_PROFILE[player.role] ?? ROLE_PROFILE.mid;
-      const scoreNorm = clamp((player.score - 4) / 6, 0, 1);
+      const scoreNorm = clamp((player.score - KDA_CONFIG.scoreFloor) / 6, 0, 1);
 
       const participationVariance = seededNoise(
         `${seedBase}:${side}:${player.role}:${player.playerId}:assists`,
@@ -395,4 +424,32 @@ export function generateGameLength(args: {
   const minutes = Math.floor(totalMinutes);
   const seconds = Math.floor((totalMinutes - minutes) * 60);
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+// ─── PLAYTEST_1_FIXES §2.3: nota din statistica vizibilă ─────────────────────
+/** Cota tipică de kill-uri a rolului (killWeight normalizat pe cele 5 roluri). */
+const ROLE_KILL_SHARE = (() => {
+  const total = Object.values(ROLE_PROFILE).reduce((sum, profile) => sum + profile.killWeight, 0);
+  return Object.fromEntries(Object.entries(ROLE_PROFILE).map(([role, profile]) => [role, profile.killWeight / total])) as Record<Role, number>;
+})();
+const CARRY_ROLES: ReadonlySet<Role> = new Set<Role>(["top", "mid", "adc"]);
+
+/**
+ * statlineScore pe 0–10, relativ la rol, din K / D / A-ul generat: KDA față de KDA-ul tipic al rolului (log2),
+ * KP față de KP-ul tipic, la carry-uri cota de kill-uri, plus ± câștigul.
+ */
+export function computeStatlineScore(player: Pick<PlayerGameScore, "role" | "kills" | "deaths" | "assists">, teamKills: number, isWinner: boolean): number {
+  const R = KDA_CONFIG.rating;
+  const role = player.role as Role;
+  const kda = (player.kills + player.assists) / Math.max(1, player.deaths);
+  const kdaTerm = clamp(Math.log2(Math.max(0.01, kda) / R.roleKda[role]), -2, 2);
+  const kp = teamKills > 0 ? (player.kills + player.assists) / teamKills : R.roleKp[role];
+  const kpTerm = clamp((kp - R.roleKp[role]) / R.kpScale, -1, 1);
+  const killShare = teamKills > 0 ? player.kills / teamKills : ROLE_KILL_SHARE[role];
+  const killShareTerm = CARRY_ROLES.has(role) ? clamp((killShare - ROLE_KILL_SHARE[role]) / R.killShareScale, -1, 1) : 0;
+  return clamp(
+    R.base + R.kdaWeight * kdaTerm + R.kpWeight * kpTerm + R.killShareWeight * killShareTerm + (isWinner ? R.winSwing : -R.winSwing),
+    0,
+    10,
+  );
 }

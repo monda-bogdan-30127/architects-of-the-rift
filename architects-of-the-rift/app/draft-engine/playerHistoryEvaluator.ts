@@ -45,7 +45,9 @@ function buildMetrics(line: PlayerHistoryStatLine): PlayerHistoryMetrics {
 
 function scoreEdge(score: number) {
   if (!Number.isFinite(score) || score <= 0) return 0;
-  return clamp((score - 6.8) / 2.2, -1, 1.2);
+  // PLAYTEST_1_FIXES §2.5: 6,8 era ~percentila 16 a notei vechi (media 7,84); pe noua notă (media ~6,5) aceeași
+  // percentilă e ~5,4. Împrăștierea p15–p85 e aproape aceeași (2,3 → 2,35), deci divizorul rămâne.
+  return clamp((score - 5.4) / 2.2, -1, 1.2);
 }
 
 export function getPlayerChampionHistoryMetrics(
