@@ -4,13 +4,13 @@
 import { championsById } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import { COMP_ATTRIBUTE_INFO, type CompAttribute } from "@/app/types/compAttributes";
-import { getMatchupRelations } from "./championMatchups";
+import { getCrossRoleRelations, getMatchupRelations } from "./championMatchups";
 import { isCompatible, readCompIdentity, type CompIdentity } from "./compIdentity";
 import { getDirectOpponents } from "./compCounter";
 import { buildCompVector } from "./draftEvaluator";
 import { contextualNeedLabel, evaluateContextualNeedStatuses } from "./contextualNeeds";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
-import { describeMatchupDetailed, type MatchupKind } from "./matchupGrades";
+import { describeCrossRoleMatchup, describeMatchupDetailed, type MatchupKind } from "./matchupGrades";
 
 type Assignments = Partial<Record<Role, string>>;
 
@@ -131,6 +131,19 @@ export function getChampionMatchupsVs(
         if (!relation) continue;
         const line = describeMatchupDetailed(relation, kind, role);
         lines.push({ ...line, label: `${prefix}${line.label}${suffix}`, kind });
+      }
+    }
+  }
+  // PLAYTEST_1_FIXES §3.3: relațiile de luptă contra inamicilor de pe alte roluri, separat de cele de linie, pe rolul
+  // proiectat.
+  const ownRole = roles[0];
+  if (ownRole) {
+    for (const [enemyRole, enemyId] of Object.entries(enemyAssignments) as [Role, string | undefined][]) {
+      if (!enemyId) continue;
+      const relations = getCrossRoleRelations(champion.id, ownRole, enemyId, enemyRole);
+      for (const kind of ["good", "weak"] as const) {
+        const relation = relations[kind];
+        if (relation) lines.push({ ...describeCrossRoleMatchup(relation, kind, enemyRole), kind });
       }
     }
   }

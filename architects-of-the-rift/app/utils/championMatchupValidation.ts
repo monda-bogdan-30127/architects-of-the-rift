@@ -216,6 +216,10 @@ export function validateChampionRoleMatchups(champions: Champion[] = defaultCham
         if (!byId.has(relation.championId)) error(key, `${label}: campion inexistent`);
         if (relation.championId === owner.id) error(key, `${label}: self-reference`);
         if (isRomanianNote(relation.note)) warning(key, `${label}: \`note\` în română (se afișează în joc: scrie-o în engleză)`);
+        // PLAYTEST_1_FIXES §3.3: `scope: "team"` doar pe relațiile care contează în lupte (phase all / late).
+        const scope: unknown = (relation as { scope?: unknown }).scope;
+        if (scope !== undefined && scope !== "team") error(key, `${label}: scope "${String(scope)}" invalid (doar "team")`);
+        if (scope === "team" && phase === "lane") error(key, `${label}: scope "team" doar cu phase all / late (nu lane)`);
         if (relation.vsRole !== undefined && !isRole(relation.vsRole)) {
           error(key, `${label}: vsRole invalid "${String(relation.vsRole)}"`);
         }

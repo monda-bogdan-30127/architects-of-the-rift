@@ -663,6 +663,15 @@ export const DRAFT_THINKING_CONFIG = {
     macroMistakeTeamMultiplier: 2,
   },
 
+  /** PLAYTEST_1_FIXES §3.3 — matchup-urile în afara liniei. */
+  matchups: {
+    /**
+     * În mid / late, o relație de nivel 2–3 cu fază „all” / „late” se aplică și contra unui inamic de pe alt rol, × atât
+     * (relațiile cu `scope: "team"`, din utilitatea de echipă: × 1). Lane phase: doar același rol / botlane.
+     */
+    crossRoleFactor: 0.4,
+  },
+
   /** NEXT_STEPS 8 — Spirit (doar echipa controlată; la AI modificatorul e 0 și variația 1,0). */
   spirit: {
     /**

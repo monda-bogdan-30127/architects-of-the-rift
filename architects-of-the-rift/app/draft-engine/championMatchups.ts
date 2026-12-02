@@ -150,6 +150,7 @@ function buildIndex(): MatchupIndex {
         phase: relation.phase,
         vsRole: sourceRole,
         ...(relation.note ? { note: relation.note } : {}),
+        ...(relation.scope ? { scope: relation.scope } : {}),
       });
     }
   }
@@ -200,6 +201,32 @@ export function getMatchupRelations(
     ...(good ? { good } : {}),
     ...(weak ? { weak } : {}),
   };
+}
+
+/**
+ * PLAYTEST_1_FIXES §3.3 — relațiile care contează în lupte (mid / late) contra unui inamic de pe ALT rol: level ≥ 2,
+ * phase "all" / "late", neaplicabile pe linie (`relationAppliesToEnemyRole` fals). Pe linie nu se schimbă nimic.
+ */
+export function getCrossRoleRelations(
+  championId: string,
+  role: Role,
+  enemyId: string,
+  enemyRole: Role | null | undefined,
+): { good?: MatchupRelation; weak?: MatchupRelation } {
+  if (!enemyRole) return {};
+  const matchups = getRoleMatchups(championId, role);
+  const pick = (relations: readonly MatchupRelation[]) => {
+    let best: MatchupRelation | undefined;
+    for (const relation of relations) {
+      if (relation.championId !== enemyId || relation.level < 2 || relation.phase === "lane") continue;
+      if (relationAppliesToEnemyRole(relation, role, enemyRole)) continue;
+      if (!best || getRelationStrength(relation) > getRelationStrength(best)) best = relation;
+    }
+    return best;
+  };
+  const good = pick(matchups.goodVs);
+  const weak = pick(matchups.weakVs);
+  return { ...(good ? { good } : {}), ...(weak ? { weak } : {}) };
 }
 
 export function getMustWith(championId: string, role: Role): string[] {

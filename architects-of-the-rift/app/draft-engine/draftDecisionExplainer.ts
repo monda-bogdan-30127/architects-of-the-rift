@@ -2,8 +2,8 @@ import { championsById } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import type { DraftCandidateBreakdown, DraftPillarReport, TeamDraftEvaluation } from "./draftTypes";
-import { describeMatchupDetailed } from "./matchupGrades";
-import { getMatchupRelations } from "./championMatchups";
+import { describeCrossRoleMatchup, describeMatchupDetailed } from "./matchupGrades";
+import { getCrossRoleRelations, getMatchupRelations } from "./championMatchups";
 
 function championName(championId: string) {
   return championsById[championId]?.name ?? championId;
@@ -103,6 +103,12 @@ function explainMatchups(breakdown: DraftCandidateBreakdown): string[] {
     .slice(0, 2)
     .map((detail) => {
       const role = breakdown.projectedRole ?? null;
+      // PLAYTEST_1_FIXES §3.3: relație de luptă contra unui inamic de pe alt rol.
+      if (detail.crossRole && role && detail.enemyRole) {
+        const cross = getCrossRoleRelations(breakdown.championId, role, detail.enemyId, detail.enemyRole)[detail.kind];
+        const text = describeCrossRoleMatchup({ championId: detail.enemyId, level: detail.level, scope: cross?.scope, note: cross?.note }, detail.kind, detail.enemyRole);
+        return `${text.label}: ${text.reason}`;
+      }
       const relations = role ? getMatchupRelations(breakdown.championId, role, detail.enemyId, detail.enemyRole) : {};
       const note = (detail.kind === "good" ? relations.good : relations.weak)?.note;
       const { label, reason } = describeMatchupDetailed({ championId: detail.enemyId, level: detail.level, phase: detail.phase, note }, detail.kind, role);

@@ -70,6 +70,12 @@ export type MatchupRelation = {
   vsRole?: Role;
   /** Motiv scurt, recomandat la notele 4 și 5. */
   note?: string;
+  /**
+   * PLAYTEST_1_FIXES §3.3 — "team": counter din utilitatea de echipă (scuturi, cleanse, anti-heal, peel), nu din
+   * duelul de linie. În mid / late se aplică și contra inamicului de pe alt rol, la valoare întreagă (fără `scope`,
+   * × crossRoleFactor). Doar cu `phase` "all" sau "late".
+   */
+  scope?: "team";
 };
 
 export type ChampionRoleMatchups = {

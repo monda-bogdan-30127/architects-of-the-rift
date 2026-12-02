@@ -216,6 +216,8 @@ export type DraftCandidateBreakdown = {
     phase: MatchupPhase;
     kind: "good" | "weak";
     value: number;
+    /** PLAYTEST_1_FIXES §3.3: relație de luptă contra unui inamic de pe alt rol. */
+    crossRole?: boolean;
   }[];
   /** Pick forțat de regula mustWith (botlane override sau lock non-bot). */
   mustWithLock?: { anchorId: string; partnerId: string; grade: string | null };

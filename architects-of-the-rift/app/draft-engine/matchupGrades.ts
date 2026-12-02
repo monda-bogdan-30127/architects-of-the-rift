@@ -175,6 +175,22 @@ export function describeMatchupDetailed(
   return { label, reason: note ? note : describeMatchupReason(relation.level, relation.phase, kind, role) };
 }
 
+/**
+ * PLAYTEST_1_FIXES §3.3 — o relație de luptă contra unui inamic de pe alt rol: „Counter in teamfights vs Rumble (top)”;
+ * motivul: `note`, altfel „Matters in teamfights (mid / late game), not in lane”.
+ */
+export function describeCrossRoleMatchup(
+  relation: Pick<MatchupRelation, "championId" | "level" | "scope"> & { note?: string },
+  kind: MatchupKind,
+  enemyRole: Role,
+): { label: string; reason: string } {
+  const enemy = championsById[relation.championId]?.name ?? relation.championId;
+  const base = (kind === "good" ? GOOD_VS_LEVEL_INFO : WEAK_VS_LEVEL_INFO)[relation.level].label;
+  const note = relation.note?.trim();
+  const fallback = relation.scope === "team" ? "Team utility that matters in teamfights (mid / late game)" : "Matters in teamfights (mid / late game), not in lane";
+  return { label: `${base} in teamfights vs ${enemy} (${enemyRole})`, reason: note ? note : fallback };
+}
+
 // ─── Level 2: slăbiciuni acoperite (doar pe mid / late) ─────────────────────
 
 export const WEAKNESS_COVER_CONFIG = {

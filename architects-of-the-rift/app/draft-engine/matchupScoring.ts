@@ -11,7 +11,8 @@
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import type { MatchupLevel, MatchupPhase, MatchupRelation, Role } from "@/app/types/champion";
-import { getMatchupRelations, getRoleMatchups, relationAppliesToEnemyRole } from "./championMatchups";
+import { getCrossRoleRelations, getMatchupRelations, getRoleMatchups, relationAppliesToEnemyRole } from "./championMatchups";
+import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { getChampionRoleProfile } from "./championProfileSystem";
 import { resolveRoleAssignments } from "./draftRoleResolver";
 import {
@@ -57,6 +58,8 @@ export type MatchupDetail = {
   phase: MatchupPhase;
   kind: MatchupKind;
   value: number;
+  /** PLAYTEST_1_FIXES §3.3: relație de echipă contra unui inamic de pe alt rol (doar mid / late). */
+  crossRole?: boolean;
 };
 
 const playersById = new Map(players.map((player) => [player.id, player]));
@@ -72,9 +75,16 @@ function getRelationEffectValue(
   championId: string,
   enemyId: string,
   ctx: MatchupContext,
+  /** §3.3: factorul cross-role (fără lane phase: componenta early e 0). Lipsă = relație de linie. */
+  crossRoleFactor?: number,
 ): number {
   const curve = getPhaseCurve(relation.level, relation.phase);
   const components = { ...curve };
+  if (crossRoleFactor !== undefined) {
+    components.early = 0;
+    components.mid *= crossRoleFactor;
+    components.late *= crossRoleFactor;
+  }
 
   if (relation.level === 2) {
     // Slăbiciunile celui countrat, acoperite de aliații lui — contează în teamfight-uri
@@ -126,6 +136,37 @@ export function getMatchupDetails(
   return details;
 }
 
+/**
+ * PLAYTEST_1_FIXES §3.3 — relațiile de luptă contra unui inamic de pe alt rol: doar mid / late, × crossRoleFactor
+ * (scope "team": × 1). Lane phase rămâne neschimbat (doar același rol / botlane).
+ */
+export function getCrossRoleDetails(
+  championId: string,
+  role: Role,
+  enemyId: string,
+  enemyRole: Role | null,
+  ctx: MatchupContext = {},
+): MatchupDetail[] {
+  if (!enemyRole) return [];
+  const relations = getCrossRoleRelations(championId, role, enemyId, enemyRole);
+  const details: MatchupDetail[] = [];
+  for (const kind of ["good", "weak"] as const) {
+    const relation = relations[kind];
+    if (!relation) continue;
+    const factor = relation.scope === "team" ? 1 : DRAFT_THINKING_CONFIG.matchups.crossRoleFactor;
+    details.push({
+      enemyId,
+      enemyRole,
+      level: relation.level,
+      phase: relation.phase,
+      kind,
+      value: getRelationEffectValue(relation, kind, championId, enemyId, ctx, factor),
+      crossRole: true,
+    });
+  }
+  return details;
+}
+
 export function getMatchupValue(
   championId: string,
   role: Role,
@@ -169,13 +210,14 @@ export function getMatchupValueVsTeam(
 
   for (const enemyId of enemyPicks) {
     const enemyRole = enemyRoles.get(enemyId) ?? null;
-    details.push(
-      ...getMatchupDetails(championId, role, enemyId, enemyRole, {
-        ...ctx,
-        enemyAllyIds,
-        enemyPlayerId: enemyRole && ctx.enemyRoster ? ctx.enemyRoster[enemyRole] ?? null : ctx.enemyPlayerId,
-      }),
-    );
+    const enemyCtx = {
+      ...ctx,
+      enemyAllyIds,
+      enemyPlayerId: enemyRole && ctx.enemyRoster ? ctx.enemyRoster[enemyRole] ?? null : ctx.enemyPlayerId,
+    };
+    details.push(...getMatchupDetails(championId, role, enemyId, enemyRole, enemyCtx));
+    // §3.3: și relațiile de luptă contra inamicilor de pe alte roluri (mid / late).
+    details.push(...getCrossRoleDetails(championId, role, enemyId, enemyRole, enemyCtx));
   }
 
   return { total: details.reduce((sum, detail) => sum + detail.value, 0), details };
