@@ -65,7 +65,7 @@ export const jhin = createChampion({
 
   roleData: {
     adc: {
-      resourceDemand: 4,
+      resourceDemand: 3,
       goodVs: [],
       stats: {
         picks: 18,

@@ -88,6 +88,7 @@ export const sivir = createChampion({
         xpDiffAt15: -241,
         soloqKrChallengerWinRate: null,
       },
+      resourceDemand: 2,
     },
   },
 });

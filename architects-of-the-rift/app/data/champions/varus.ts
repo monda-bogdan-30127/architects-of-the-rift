@@ -91,6 +91,7 @@ export const varus = createChampion({
         xpDiffAt15: 268,
         soloqKrChallengerWinRate: null,
       },
+      resourceDemand: 2,
     },
   },
 });

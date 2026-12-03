@@ -74,6 +74,7 @@ export const senna = createChampion({
         { championId: "kalista", level: 2, phase: "late" },
       ],
       stats: null,
+      resourceDemand: 1,
     },
   },
 });

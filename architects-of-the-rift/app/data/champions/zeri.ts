@@ -65,7 +65,7 @@ export const zeri = createChampion({
 
   roleData: {
     adc: {
-      resourceDemand: 4,
+      resourceDemand: 5,
       goodVs: [],
       mustWith: ["yuumi"],
       stats: {

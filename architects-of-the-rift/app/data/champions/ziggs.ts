@@ -93,6 +93,7 @@ export const ziggs = createChampion({
         xpDiffAt15: 145,
         soloqKrChallengerWinRate: null,
       },
+      resourceDemand: 2,
     },
     mid: {
       goodVs: [],

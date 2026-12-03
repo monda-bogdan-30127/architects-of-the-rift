@@ -91,6 +91,7 @@ export const ezreal = createChampion({
         xpDiffAt15: 102,
         soloqKrChallengerWinRate: null,
       },
+      resourceDemand: 2,
     },
   },
 });
