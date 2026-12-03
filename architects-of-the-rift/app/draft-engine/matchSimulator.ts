@@ -1663,6 +1663,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
         winnerSide: finalWinnerSide,
         controlledSide,
         bans,
+        botFocus: controlledSide === "blue" ? input.game.botFocusBlue : input.game.botFocusRed,
         playerEntries: playerScores.map((p) => ({
           playerId: p.playerId ?? "",
           score: p.score,

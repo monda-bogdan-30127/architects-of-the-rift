@@ -163,6 +163,8 @@ export type SpiritGameSnapshot = {
   controlledSide: "blue" | "red";
   /** Bans across both sides — needed for pool pressure check. */
   bans: string[];
+  /** PLAYTEST_1_FIXES §4.3 — botFocus-ul echipei controlate din draft (lipsește în jocurile salvate înainte). */
+  botFocus?: "bot" | "neutral" | "elsewhere";
   /** Per-player score result for this game. */
   playerEntries: Array<{
     playerId: string;
@@ -445,6 +447,21 @@ const RESOURCE = DRAFT_THINKING_CONFIG.attributes;
 const demandOf = (row: PlayerGameRow) => (row.championId ? getResourceDemand(row.championId, row.role) : 3);
 const carryGames = (rows: PlayerGameRow[]) => rows.filter((row) => demandOf(row) >= RESOURCE.highDemandMin);
 const weaksideGames = (rows: PlayerGameRow[]) => rows.filter((row) => demandOf(row) <= RESOURCE.weaksideMax);
+/**
+ * §4.3: în jocul rândului, echipa nu a jucat pentru bot — aceeași regulă ca în draft (botFocus ≠ "bot"). Fallback pentru
+ * jocurile salvate fără botFocus: un coechipier de pe top / jungle / mid a jucat un campion cu cerere ≥ highDemandMin.
+ */
+function resourcesWentElsewhere(ctx: SpiritSeriesContext, row: PlayerGameRow): boolean {
+  const game = ctx.games.find((entry) => entry.gameNumber === row.gameNumber);
+  if (game?.botFocus) return game.botFocus !== "bot";
+  const own = game?.playerEntries.find((entry) => entry.role === row.role && entry.championId === row.championId);
+  if (!game || !own) return true;
+  return game.playerEntries.some(
+    (entry) => entry.side === own.side && (entry.role === "top" || entry.role === "jungle" || entry.role === "mid") &&
+      Boolean(entry.championId) && getResourceDemand(entry.championId!, entry.role) >= RESOURCE.highDemandMin,
+  );
+}
+
 const championNames = (rows: PlayerGameRow[]) => {
   const names = [...new Set(rows.map((row) => championsById[row.championId ?? ""]?.name ?? row.championId ?? "?"))];
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "";
@@ -467,11 +484,13 @@ function applyTraitTriggers(
   const weakside = getLowResourceTrait(player); // weakside_ready sau enabler
   const starvedRows = weaksideGames(rows);
   const carryRows = carryGames(rows);
+  // PLAYTEST_1_FIXES §4.3: un hog de pe bot nu e „starved” în jocurile în care echipa a jucat pentru bot (botFocus din draft).
+  const hogStarvedRows = starvedRows.filter((row) => (row.role !== "adc" && row.role !== "support") || resourcesWentElsewhere(ctx, row));
 
-  if (hog && starvedRows.length >= TRAIT_GAMES_NEEDED) {
+  if (hog && hogStarvedRows.length >= TRAIT_GAMES_NEEDED) {
     events.push(buildEvent(
       playerId, hog.intensity === 2 ? DELTA_STARVED_STRONG : DELTA_STARVED, "starved_of_resources",
-      `Played ${championNames(starvedRows)}: starved of resources`,
+      `Played ${championNames(hogStarvedRows)}: starved of resources`,
       ctx.seriesId,
     ));
   }

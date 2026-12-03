@@ -66,7 +66,7 @@ function rosterGrade(roster: Partial<Record<Role, string>>, role: Role, champion
 const isPlayableGrade = (grade: ChampionMasteryGrade | null) =>
   grade === null || GRADE_RANK[grade] >= MUSTWITH_CONFIG.minPartnerGradeRank;
 
-function bothBotRolesOpen(ctx: MustWithTeamContext): boolean {
+export function bothBotRolesOpen(ctx: MustWithTeamContext): boolean {
   const open = getOpenRolesForPickedChampions([...ctx.ownPicks], ctx.roster, ctx.lockedRoles);
   return open.includes("adc") && open.includes("support");
 }

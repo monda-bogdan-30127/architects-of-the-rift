@@ -2090,7 +2090,8 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
     result.bonus += TRAITS.hogFitBonus * hog.intensity;
     result.lines.push(`${player.name} wants resources: ${candidate.name} fits`);
     result.tags.push("trait-fit");
-  } else if (player && hog && demand <= ATTRS.weaksideMax) {
+  } else if (player && hog && demand <= ATTRS.weaksideMax && !(ctx.botFocus === "bot" && (role === "adc" || role === "support"))) {
+    // PLAYTEST_1_FIXES §4.3: „starved” doar când echipa chiar nu joacă pentru el (pe bot: botFocus ≠ "bot").
     result.bonus -= TRAITS.hogStarvedPenalty * hog.intensity;
     result.lines.push(`${player.name} will be starved on ${candidate.name}`);
     result.tags.push("trait-starved");
@@ -2122,7 +2123,7 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
     else if (weakside && (role === "top" || role === "jungle")) result.bonus += ATTRS.focusWeaksideBonus;
   } else if (ctx.botFocus === "elsewhere" && bot) {
     if (high) result.bonus -= ATTRS.focusCarryPenalty;
-    else if (weakside) result.bonus += ATTRS.focusWeaksideBonus;
+    else if (weakside) result.bonus += ATTRS.focusWeaksideBonusBot;
   }
   // NEXT_STEPS 3b: toate efectele de resurse din draft, × resourceDraftScale (aliniat cu ce răsplătește simularea).
   result.bonus *= ATTRS.resourceDraftScale;

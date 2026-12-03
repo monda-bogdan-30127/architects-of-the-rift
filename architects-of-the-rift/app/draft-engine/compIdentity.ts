@@ -114,6 +114,8 @@ function profileTags(champion: Champion, role: Role | null): Set<string> {
   const tags = new Set<string>(profile?.tags ?? []);
   const vector = buildCompVector([champion.id], role ? { [role]: champion.id } : undefined) as unknown as Record<string, number>;
   for (const attribute of DESIRED_ATTRIBUTES) {
+    // PLAYTEST_1_FIXES §4.3: roam-ul supportului ține de trait-ul roaming_support, nu de identitatea compoziției.
+    if (attribute === "roamPressure" && role === "support") continue;
     if (vectorValue(vector, attribute) >= CONFIG.desiredAttributeMin) tags.add(attribute);
   }
   return tags;
@@ -182,12 +184,17 @@ export function readCompIdentity(championIds: string[], roles?: Partial<Record<R
   const tagSets = champions.map((champion) => profileTags(champion, roleOf.get(champion.id) ?? null));
   const hasHardProtectCarry = champions.some((champion) => getCarryArchetype(champion.id) === "hard-protect");
   const hasSideLaner = champions.some((champion) => isSideLaner(champion, roleOf.get(champion.id) ?? null));
+  const supportChampion = assignments.support ? getChampionById(assignments.support) : null;
+  const supportRoam = supportChampion ? getOffers(supportChampion, "support").filter((offer) => offer.type === "roamPressure").reduce((sum, offer) => sum + offer.strength, 0) : 0;
 
   const signals = { ...empty };
   for (const identity of COMP_IDENTITIES) {
     if (identity === "side-lane" && !hasSideLaner) continue;
     const { offers, offerWeights } = IDENTITY_TABLE[identity];
     let raw = offers.reduce((sum, key) => sum + vectorValue(vector, key) * (offerWeights?.[key] ?? 1), 0);
+    // §4.3: roamPressure-ul supportului nu intră în semnalele de identitate („pick”, „dive”): îl acoperă trait-ul
+    // roaming_support, iar Nautilus / Alistar / Rell rămân compoziții de teamfight.
+    if (supportRoam > 0 && offers.includes("roamPressure")) raw -= supportRoam * (offerWeights?.roamPressure ?? 1);
     raw += CONFIG.tagWeight * tagSets.reduce((sum, tags) => sum + tagScore(tags, identity), 0);
     if (identity === "protect-carry" && hasHardProtectCarry) raw += CONFIG.hardProtectCarryBonus;
     signals[identity] = Math.max(0, Math.min(10, (raw * 5) / ids.length / CONFIG.signalScale));

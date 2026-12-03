@@ -440,6 +440,11 @@ export const DRAFT_THINKING_CONFIG = {
     /** §2.2 — focusul pe bot: non-bot cu cerere ≥ highDemandMin −focusCarryPenalty; top/jungle ≤ weaksideMax +focusWeaksideBonus. */
     focusCarryPenalty: 0.75,
     focusWeaksideBonus: 0.5,
+    /**
+     * PLAYTEST_1_FIXES §4.3 — pe bot (ADC / support) când planul e „elsewhere”: bonusul pentru cerere ≤ weaksideMax e
+     * 1 × resourceDraftScale (era focusWeaksideBonus, 0,5), ca weak side-ul să fie un plan, nu doar Ezreal din meta.
+     */
+    focusWeaksideBonusBot: 1,
     weaksideMax: 2,
     /** §2.2 — win condition: doar un campion cu cerere ≥ atât. */
     winConditionMinDemand: 3,

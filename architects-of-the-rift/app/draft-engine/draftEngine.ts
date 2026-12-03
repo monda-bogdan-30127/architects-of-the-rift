@@ -21,6 +21,8 @@ import {
   REQUIRED_PICKS_PER_SIDE,
 } from "./draftTypes";
 import { chooseAiAction } from "./draftDecision";
+import { bothBotRolesOpen } from "./botDuoPlan";
+import { buildDraftContext } from "./draftContext";
 import { buildDraftPillarReport } from "./draftPillarReport";
 import { evaluateTeamDraft } from "./draftEvaluator";
 import { assignmentsCoverPicks, mapPicksToRoleOrder, resolveRoleAssignments } from "./draftRoleResolver";
@@ -306,6 +308,23 @@ export function commitActionToGame(
 
   nextGame.phaseIndex = Math.min(game.phaseIndex + 1, DRAFT_SEQUENCE.length);
   return nextGame;
+}
+
+/**
+ * PLAYTEST_1_FIXES §4.3 — înainte de un pick: salvează botFocus-ul echipei care alege, cât timp ambele roluri bot sunt
+ * libere (după primul pick de bot rămâne ultima valoare, adică planul cu care s-a ales bot lane-ul). Nu schimbă draftul.
+ */
+export function recordBotFocus(
+  game: DraftGameState,
+  series: ActiveDraftSeries,
+  save: DraftSave | null,
+  step: DraftStep
+): DraftGameState {
+  if (step.action !== "pick") return game;
+  const ctx = buildDraftContext(step, game, series, save, DEFAULT_AI_CONFIG);
+  if (!bothBotRolesOpen(ctx.mustWith.own)) return game;
+  const key = step.side === "blue" ? "botFocusBlue" : "botFocusRed";
+  return game[key] === ctx.botFocus ? game : { ...game, [key]: ctx.botFocus };
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   swapAssignedRoles,
   writeJson,
   getRequiredWins,
+  recordBotFocus,
 } from "@/app/draft-engine/draftEngine";
 
 export function useDraftEngine(seriesId: string) {
@@ -121,7 +122,9 @@ export function useDraftEngine(seriesId: string) {
 
       // FEEDBACK_FIXES §1: pick-ul userului nu se blochează pe slotul din ordinea pick-urilor
       // (ordinea de pick nu e o asignare). Rolul userului se scrie doar când îl alege el (swap).
-      const nextGame = commitActionToGame(game, championId, side, action, null);
+      const step = getCurrentStep(game);
+      const withFocus = step && step.side === side && step.action === action ? recordBotFocus(game, prev, draftSave, step) : game;
+      const nextGame = commitActionToGame(withFocus, championId, side, action, null);
       return {
         ...prev,
         games: prev.games.map((entry) => (entry.number === game.number ? nextGame : entry)),
@@ -177,7 +180,7 @@ export function useDraftEngine(seriesId: string) {
         if (!game) return prev;
 
         let nextGame = commitActionToGame(
-          game,
+          recordBotFocus(game, prev, draftSave, currentStep),
           choice.championId,
           currentStep.side,
           currentStep.action,

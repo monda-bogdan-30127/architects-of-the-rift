@@ -7,6 +7,7 @@ import {
   getCurrentGame,
   getCurrentStep,
   resolveSeriesResult,
+  recordBotFocus,
   seriesIsFinished,
 } from "./draftEngine";
 import { beginPlayerHistoryBatch, flushPlayerHistoryBatch } from "./playerHistoryStorage";
@@ -42,7 +43,7 @@ export function simulateAiVsAiSeries(
         if (!aiChoice) break;
 
         currentGame = commitActionToGame(
-          currentGame,
+          recordBotFocus(currentGame, workingSeries, save, step),
           aiChoice.championId,
           step.side,
           step.action,

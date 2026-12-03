@@ -63,6 +63,13 @@ export type DraftGameState = {
    */
   pickRolesBlue: Partial<Record<string, Role>>;
   pickRolesRed: Partial<Record<string, Role>>;
+  /**
+   * PLAYTEST_1_FIXES §4.3 — botFocus-ul fiecărei echipe, salvat la fiecare pick cât timp ambele roluri bot sunt libere
+   * (rămâne planul de la primul pick de bot). Citit de Spirit („starved” pe bot doar când ≠ "bot"); opțional: salvările
+   * vechi nu-l au.
+   */
+  botFocusBlue?: "bot" | "neutral" | "elsewhere";
+  botFocusRed?: "bot" | "neutral" | "elsewhere";
   /** §8 — calculat la încheierea jocului (opțional: salvările vechi nu-l au). */
   pillarReportBlue?: DraftPillarReport;
   pillarReportRed?: DraftPillarReport;
