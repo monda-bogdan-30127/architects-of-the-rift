@@ -23,7 +23,8 @@ export const thresh = createChampion({
     { type: "pick", strength: 5 },
     { type: "peel", strength: 3 },
     { type: "reliableCC", strength: 4 },
-    { type: "disengage", strength: 2 }
+    { type: "disengage", strength: 2 },
+    { type: "roamPressure", strength: 3 }
   ],
 
   needs: [

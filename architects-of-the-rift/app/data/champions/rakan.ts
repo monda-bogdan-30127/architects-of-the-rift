@@ -21,7 +21,8 @@ export const rakan = createChampion({
     { type: "engage", strength: 5 },
     { type: "followUp", strength: 4 },
     { type: "disengage", strength: 3 },
-    { type: "reliableCC", strength: 3 }
+    { type: "reliableCC", strength: 3 },
+    { type: "roamPressure", strength: 4 }
   ],
 
   needs: [

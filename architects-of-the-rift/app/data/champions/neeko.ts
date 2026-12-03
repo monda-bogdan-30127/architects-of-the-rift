@@ -22,7 +22,8 @@ export const neeko = createChampion({
     { type: "engage", strength: 4 },
     { type: "reliableCC", strength: 5 },
     { type: "followUp", strength: 4 },
-    { type: "burstDamage", strength: 3 }
+    { type: "burstDamage", strength: 3 },
+    { type: "roamPressure", strength: 3 }
   ],
 
   needs: [

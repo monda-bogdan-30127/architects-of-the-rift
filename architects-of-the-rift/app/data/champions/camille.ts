@@ -129,6 +129,7 @@ export const camille = createChampion({
         { type: "dive", strength: 4 },
         { type: "backlineAccess", strength: 4 },
         { type: "antiTank", strength: 3 },
+        { type: "roamPressure", strength: 3 },
       ],
       needs: [
         { type: "followUp", priority: 2 },

@@ -23,7 +23,8 @@ export const alistar = createChampion({
     { type: "engage", strength: 5 },
     { type: "frontline", strength: 4 },
     { type: "peel", strength: 3 },
-    { type: "disengage", strength: 3 }
+    { type: "disengage", strength: 3 },
+    { type: "roamPressure", strength: 4 }
   ],
 
   needs: [

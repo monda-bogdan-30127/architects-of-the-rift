@@ -24,7 +24,8 @@ export const taric = createChampion({
     { type: "antiDive", strength: 5 },
     { type: "peel", strength: 4 },
     { type: "frontline", strength: 3 },
-    { type: "followUp", strength: 2 }
+    { type: "followUp", strength: 2 },
+    { type: "roamPressure", strength: 3 }
   ],
 
   needs: [
