@@ -635,6 +635,20 @@ export const DRAFT_THINKING_CONFIG = {
     jungleSideAwayPenalty: 0.15,
     /** Lane: lanerul ajutat e resource_hog → + atât în plus. */
     jungleSideHogBonus: 0.2,
+
+    // ─── PLAYTEST_1_FIXES §4.4: roaming_support ────────────────────────────────
+    /** Efectele roaming_support cer un campion de support cu roamPressure ≥ atât. */
+    roamSupportMin: 3,
+    /** Draft: ADC cu cerere ≤ atât lângă un support care roamează → + roamAdcFitBonus × intensity. */
+    roamAdcFitMax: 3,
+    roamAdcFitBonus: 0.4,
+    /** Draft: ADC de lane 2v2 (cerere ≥ atât) lângă un support care roamează → − roamAdcAlonePenalty × intensity. */
+    roamAdcAloneMin: 4,
+    roamAdcAlonePenalty: 0.6,
+    /** Lane (early): mid și jungle → + atât × intensity (ajutor la skirmish-uri). */
+    roamSkirmishBoost: 0.2,
+    /** Lane: ADC și support → − atât × intensity, anulat de un ADC weakside_ready sau cu cerere ≤ weaksideMax. */
+    roamBotCost: 0.2,
   },
 
   // Scala stats-urilor vechi (legacyStats.ts): scorurile de jucător (player*Score, star power, fit-ul jucător–campion)

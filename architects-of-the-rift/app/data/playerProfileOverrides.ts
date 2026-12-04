@@ -38,7 +38,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Scaling", "Teamfight"] },
   },
   "kellin": {
-    tagOverrides: { add: ["Vision", "Roaming", "Flexible"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -48,10 +48,10 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic", "Teamfight"] },
   },
   "pyosik": {
-    tagOverrides: { add: ["Early Game", "Snowball", "Roaming"] },
+    tagOverrides: { add: ["Early Game", "Snowball"] },
   },
   "clozer": {
-    tagOverrides: { add: ["Lane Dominant", "Scaling", "Roaming"] },
+    tagOverrides: { add: ["Lane Dominant", "Scaling"] },
   },
   "deokdam": {
     traits: [{ id: "weakside_ready" }],
@@ -59,7 +59,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "peter": {
-    tagOverrides: { add: ["Vision", "Roaming", "Stable"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -74,13 +74,13 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Objective", "Systematic", "Pathing"] },
   },
   "ucal": {
-    tagOverrides: { add: ["Flexible", "Scaling", "Roaming"] },
+    tagOverrides: { add: ["Flexible", "Scaling"] },
   },
   "jiwoo": {
     tagOverrides: { add: ["Scaling", "Late Game", "Teamfight"] },
   },
   "andil": {
-    tagOverrides: { add: ["Roaming", "Vision", "Flexible"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -146,7 +146,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Late Game", "Systematic", "Stable", "Teamfight"] },
   },
   "duro": {
-    tagOverrides: { add: ["Vision", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -165,7 +165,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight", "Scaling"] },
   },
   "namgung": {
-    tagOverrides: { add: ["Flexible", "Roaming"] },
+    tagOverrides: { add: ["Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -193,7 +193,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight", "Scaling"] },
   },
   "delight": {
-    tagOverrides: { add: ["Vision", "Roaming", "Flexible"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -216,7 +216,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Stable", "Teamfight"] },
   },
   "effort": {
-    tagOverrides: { add: ["Vision", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -236,7 +236,9 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "lehends": {
-    tagOverrides: { add: ["Vision", "Roaming", "High Risk"] },
+    // PLAYTEST_1_FIXES §4.4: cunoscut pentru roam și Bard; nu iese din derivare.
+    traits: [{ id: "roaming_support" }],
+    tagOverrides: { add: ["Vision", "High Risk"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -279,6 +281,8 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   "keria": {
     // Keria: most creative support in the world. Unorthodox picks, high-variance
     // plays, roaming impact. NOT a passive utility support.
+    // PLAYTEST_1_FIXES §4.4: exemplul clasic de support care roamează (Bard, Rakan).
+    traits: [{ id: "roaming_support", intensity: 2 }],
     phaseProfile: {
       early: { laneControl: 9.2, skirmish: 8.8, stability: 8.4, mapPlay: 9.0, teamfight: 8.5, clutch: 8.2 },
       mid: { laneControl: 8.7, skirmish: 8.6, stability: 8.4, mapPlay: 9.5, teamfight: 8.9, clutch: 8.6 },
@@ -301,13 +305,13 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Volatile", "Selfless", "Coinflip"] }
   },
   "peanut": {
-    tagOverrides: { add: ["Early Game", "Snowball", "Roaming"] },
+    tagOverrides: { add: ["Early Game", "Snowball"] },
   },
   "clid": {
     tagOverrides: { add: ["Objective", "Stable"] },
   },
   "doinb": {
-    tagOverrides: { add: ["Creative", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Creative", "Flexible"] },
   },
   "rookie": {
     traits: [{ id: "resource_hog" }],
@@ -330,7 +334,9 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "beryl": {
-    tagOverrides: { add: ["Vision", "Roaming", "Flexible"] },
+    // PLAYTEST_1_FIXES §4.4: cunoscut pentru roam și Bard; nu iese din derivare.
+    traits: [{ id: "roaming_support" }],
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
   "rekkles": {
     tagOverrides: {
@@ -359,7 +365,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "lospa": {
-    tagOverrides: { add: ["Vision", "Roaming", "Stable"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -412,7 +418,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "jun": {
-    tagOverrides: { add: ["Vision", "Roaming", "Stable"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -426,7 +432,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Early Game", "Snowball", "Dive"] },
   },
   "kyeahoo": {
-    tagOverrides: { add: ["Scaling", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Scaling", "Flexible"] },
   },
   "caliste": {
     // Caliste: best LEC ADC. Aggressive, NOT weakside. Very strong laner.
@@ -449,7 +455,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   "jojopyun": {
     traits: [{ id: "resource_hog" }],
     noDerivedTraits: ["weakside_ready", "enabler"],
-    tagOverrides: { add: ["Lane Dominant", "Scaling", "Roaming"] },
+    tagOverrides: { add: ["Lane Dominant", "Scaling"] },
   },
   "supa": {
     traits: [{ id: "resource_hog" }],
@@ -457,7 +463,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight", "Scaling"] },
   },
   "alvaro": {
-    tagOverrides: { add: ["Vision", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -516,7 +522,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight", "Snowball"] },
   },
   "mikyx": {
-    tagOverrides: { add: ["Vision", "Flexible", "Roaming"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -583,7 +589,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Teamfight", "Snowball"] },
   },
   "kael": {
-    tagOverrides: { add: ["Vision", "Roaming", "Teamfight"] },
+    tagOverrides: { add: ["Vision", "Teamfight"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -650,7 +656,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "parukia": {
-    tagOverrides: { add: ["Vision", "Roaming", "Flexible"] },
+    tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -663,7 +669,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   },
   "wei": {
     // Wei: 3x POTM at iG Spring. Active jungler with good game reads.
-    tagOverrides: { add: ["Objective", "Early Game", "Roaming"] },
+    tagOverrides: { add: ["Objective", "Early Game"] },
   },
   "renard": {
     tagOverrides: { add: ["Scaling", "Flexible"] },
@@ -733,7 +739,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Teamfight", "Stable"] },
   },
   "missing": {
-    tagOverrides: { add: ["Vision", "Roaming", "Teamfight"] },
+    tagOverrides: { add: ["Vision", "Teamfight"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -754,7 +760,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Scaling", "Late Game", "Teamfight"] },
   },
   "zhuo": {
-    tagOverrides: { add: ["Vision", "Roaming", "Stable"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -797,7 +803,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Snowball", "Early Game", "Teamfight"] },
   },
   "fengyue": {
-    tagOverrides: { add: ["Vision", "Roaming", "Stable"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -845,7 +851,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic"] },
   },
   "monki": {
-    tagOverrides: { add: ["Early Game", "Roaming"] },
+    tagOverrides: { add: ["Early Game"] },
   },
   "karis": {
     tagOverrides: { add: ["Scaling", "Flexible"] },
@@ -877,7 +883,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Early Game", "Teamfight", "Snowball"] },
   },
   "hang": {
-    tagOverrides: { add: ["Vision", "Stable", "Roaming"] },
+    tagOverrides: { add: ["Vision", "Stable"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -898,7 +904,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic", "Late Game", "Teamfight"] },
   },
   "vulcan": {
-    tagOverrides: { add: ["Vision", "Roaming", "Systematic"] },
+    tagOverrides: { add: ["Vision", "Systematic"] },
   },
 
   // ══════════════════════════════════════════════════════════════════
@@ -908,7 +914,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic", "Teamfight"] },
   },
   "josedeodo": {
-    tagOverrides: { add: ["Early Game", "Dive", "Roaming"] },
+    tagOverrides: { add: ["Early Game", "Dive"] },
   },
   "quid": {
     // Quid: best LCS mid. Scaling playmaker.
@@ -964,7 +970,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   },
   "huhi": {
     // Huhi: 3x MVP at SEN. Best SEN player.
-    tagOverrides: { add: ["Vision", "Roaming", "Creative"] },
+    tagOverrides: { add: ["Vision", "Creative"] },
   },
 
   // ══════════════════════════════════════════════════════════════════

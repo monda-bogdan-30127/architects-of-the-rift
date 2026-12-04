@@ -103,7 +103,7 @@ import { getComboPartners, getGamesRemainingPossible, getPairFactor, isPartnerOn
 import { contextualNeedLabel, evaluateContextualNeedStatuses, getContextualNeedFill } from "./contextualNeeds";
 import { describeResourceConflict, getHighDemandPicks, getResourceDemand, weightedCarryCount } from "./championResource";
 import { getActiveTrait, getLowResourceTrait, getTrait } from "@/app/utils/playerTraitUtils";
-import { championSetup, teamSetupFor } from "./traitEffects";
+import { championSetup, getRoamingSupport, teamSetupFor } from "./traitEffects";
 import type { PriorityValue } from "./priorityValue";
 import { getSeriesAwareBanBonus, getSeriesComfortRepeatThreat } from "./draftSeriesMemory";
 import { inferCarryNeedPenalty, getBotLaneArchetypeFit } from "./draftCarryNeeds";
@@ -2124,6 +2124,26 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
   } else if (ctx.botFocus === "elsewhere" && bot) {
     if (high) result.bonus -= ATTRS.focusCarryPenalty;
     else if (weakside) result.bonus += ATTRS.focusWeaksideBonusBot;
+  }
+  // PLAYTEST_1_FIXES §4.4: un roaming_support pe un campion cu roamPressure ≥ roamSupportMin lasă ADC-ul singur.
+  //   ADC cu cerere ≤ roamAdcFitMax → +; ADC de lane 2v2 (cerere ≥ roamAdcAloneMin) → − („Kalista left alone”).
+  //   Pe support, doar penalizarea (nu-l trimitem la roam lângă un ADC de 2v2 deja ales).
+  const roamSupportId = role === "adc" ? ctx.own.assignments.support : role === "support" ? candidate.id : null;
+  const roamAdcId = role === "adc" ? candidate.id : role === "support" ? ctx.own.assignments.adc : null;
+  const roam = roamSupportId && roamAdcId ? getRoamingSupport(ctx.own.roster, roamSupportId) : null;
+  if (roam && roamAdcId) {
+    const adcDemand = getResourceDemand(roamAdcId, "adc");
+    const adcName = getChampionById(roamAdcId)?.name ?? roamAdcId;
+    const supportName = getChampionById(roam.championId)?.name ?? roam.championId;
+    if (adcDemand >= TRAITS.roamAdcAloneMin) {
+      result.bonus -= TRAITS.roamAdcAlonePenalty * roam.intensity;
+      result.lines.push(`${adcName} left alone: ${roam.player.name} roams on ${supportName}`);
+      result.tags.push("roam-alone");
+    } else if (role === "adc" && adcDemand <= TRAITS.roamAdcFitMax) {
+      result.bonus += TRAITS.roamAdcFitBonus * roam.intensity;
+      result.lines.push(`${roam.player.name} roams on ${supportName}: ${adcName} can hold bot alone`);
+      result.tags.push("roam-fit");
+    }
   }
   // NEXT_STEPS 3b: toate efectele de resurse din draft, × resourceDraftScale (aliniat cu ce răsplătește simularea).
   result.bonus *= ATTRS.resourceDraftScale;

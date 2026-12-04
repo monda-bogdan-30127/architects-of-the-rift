@@ -20,6 +20,7 @@ import type { LaneOrder } from "./laneOrder";
 import { getActiveTrait } from "@/app/utils/playerTraitUtils";
 import { getJunglerFocusFactor, getResourceDemand } from "./championResource";
 import { getOffers } from "./championRoleAttributes";
+import { getRoamingSupport } from "./traitEffects";
 
 function earlyStatScore(championId: string | null, role: Role) {
   const champion = getChampionByIdSafe(championId);
@@ -153,6 +154,38 @@ function jungleSideEffect(role: Role, roster: Partial<Record<Role, string>>, ass
 }
 
 /**
+ * PLAYTEST_1_FIXES §4.4 — supportul care roamează (roaming_support pe un campion cu roamPressure ≥ roamSupportMin):
+ * mid și jungle + roamSkirmishBoost × intensity (ajutor la skirmish-uri în early); ADC și support − roamBotCost ×
+ * intensity, anulat de un ADC weakside_ready sau cu cerere ≤ weaksideMax (se descurcă singur). Cu un ADC de lane 2v2
+ * (cerere ≥ roamAdcAloneMin) supportul nu roamează deloc: fără efect, nota „<support> stays with <ADC>” pe bot.
+ */
+function roamSupportEffect(role: Role, roster: Partial<Record<Role, string>>, assignments: Partial<Record<Role, string>>): { delta: number; note: string | null } {
+  if (role === "top") return { delta: 0, note: null };
+  const roam = getRoamingSupport(roster, assignments.support);
+  if (!roam) return { delta: 0, note: null };
+  const T = DRAFT_THINKING_CONFIG.traits;
+  const adcId = assignments.adc ?? null;
+  if (adcId && getResourceDemand(adcId, "adc") >= T.roamAdcAloneMin) {
+    const adcName = getChampionByIdSafe(adcId)?.name ?? adcId;
+    return { delta: 0, note: role === "adc" || role === "support" ? `${roam.player.name} stays with ${adcName}` : null };
+  }
+  if (role === "mid" || role === "jungle") return { delta: T.roamSkirmishBoost * roam.intensity, note: "support roams" };
+  const adcPlayer = getPlayerByIdSafe(roster.adc ?? null);
+  if (getActiveTrait(adcPlayer, "weakside_ready") || (adcId && getResourceDemand(adcId, "adc") <= DRAFT_THINKING_CONFIG.attributes.weaksideMax)) {
+    return { delta: 0, note: "bot holds alone" };
+  }
+  return { delta: -T.roamBotCost * roam.intensity, note: "bot left alone" };
+}
+
+/** Efectele de hartă pe lane (junglerul pe o parte, supportul care roamează), adunate. */
+function mapSideEffect(role: Role, roster: Partial<Record<Role, string>>, assignments: Partial<Record<Role, string>>): { delta: number; note: string | null } {
+  const jungle = jungleSideEffect(role, roster, assignments);
+  const roam = roamSupportEffect(role, roster, assignments);
+  const notes = [jungle.note, roam.note].filter(Boolean);
+  return { delta: jungle.delta + roam.delta, note: notes.length ? notes.join(", ") : null };
+}
+
+/**
  * NEXT_STEPS B6 — termenul de trait din lane × traits.phaseEffectScale: abaterea factorului de matchup față de 1,
  * penalizarea și efectul junglerului pe o parte a hărții. 3a+: factorul scalat rămâne în [laneShieldFloor,
  * matchupBoostCap] (un scut reduce un matchup pierdut cu cel mult 60%; o amplificare îl crește cu cel mult 50%).
@@ -177,8 +210,8 @@ function buildRoleBreakdown(
   const redMatchup = getLaneMatchupEdge(role, lane.assignmentsRed, lane.assignmentsBlue, lane.redRoster, lane.blueRoster);
   const blueTrait = laneTraitEffect(bluePlayerId, blueMatchup, lane.laneOrder?.blue[role], lane.adapted?.blue[role], blueChampionId, role);
   const redTrait = laneTraitEffect(redPlayerId, redMatchup, lane.laneOrder?.red[role], lane.adapted?.red[role], redChampionId, role);
-  const blueSide = jungleSideEffect(role, lane.blueRoster, lane.assignmentsBlue);
-  const redSide = jungleSideEffect(role, lane.redRoster, lane.assignmentsRed);
+  const blueSide = mapSideEffect(role, lane.blueRoster, lane.assignmentsBlue);
+  const redSide = mapSideEffect(role, lane.redRoster, lane.assignmentsRed);
   const blueScaled = scaleTraitEffect(blueTrait, blueSide);
   const redScaled = scaleTraitEffect(redTrait, redSide);
 

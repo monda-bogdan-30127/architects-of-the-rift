@@ -6,7 +6,7 @@ import type { Role } from "./champion";
 
 export const PLAYER_TRAIT_IDS = [
   // faza 1: Resources
-  "resource_hog", "weakside_ready", "enabler",
+  "resource_hog", "weakside_ready", "enabler", "roaming_support",
   // faza 2: Draft & Series
   "blind_safe", "counter_specialist", "signature_player", "needs_setup", "self_sufficient",
   "series_adapter", "fast_starter", "matchup_resilient", "lane_dominator",
@@ -61,6 +61,14 @@ export const PLAYER_TRAIT_INFO: Record<
     description: "Happy on low-resource picks that set up others: tanks, engage, utility.",
     excludes: ["resource_hog", "needs_setup"],
     roles: ["jungle", "mid"],
+  },
+  // PLAYTEST_1_FIXES §4.4 — supportul care pleacă de pe linie (mid / jungle) și lasă ADC-ul singur.
+  roaming_support: {
+    family: "resources",
+    label: "Roaming Support",
+    description: "Leaves lane to roam mid and jungle; the ADC has to hold bot alone.",
+    excludes: [],
+    roles: ["support"],
   },
 
   // ─── Faza 2: Draft & Series (ordinea de pick, dependența de echipă, evoluția în serie, matchup-ul) ───

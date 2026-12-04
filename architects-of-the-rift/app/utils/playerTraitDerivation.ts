@@ -168,6 +168,29 @@ export const DRAFT_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRul
   },
 };
 
+// ─── PLAYTEST_1_FIXES §4.4: roaming_support (familia Resources, doar support) ─────────────
+
+/** Nivelul general: media statisticilor primare (roam-ul brut se corelează 0,88 cu el). */
+const primaryLevel = (player: Player) => {
+  const values = Object.values(primaryOf(player)) as number[];
+  return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+};
+
+/**
+ * Rezidual față de nivel (ca needs_setup): media percentilelor playmakingIntent și roamBias în rol minus percentila
+ * nivelului general. Fără rezidual, trait-ul ajungea practic la cei mai buni supporți. mapPlay nu se folosește:
+ * phaseProfile există doar la câțiva jucători.
+ */
+export const ROAM_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRule>> = {
+  roaming_support: {
+    share: { support: 0.25 },
+    metric: (player, { pct }) =>
+      (pct(player, (entry) => playstyleOf(entry).playmakingIntent) + pct(player, (entry) => playstyleOf(entry).roamBias)) / 2 -
+      pct(player, primaryLevel),
+    label: "media percentilelor playmakingIntent + roamBias minus percentila nivelului general (media primary), în rol",
+  },
+};
+
 // ─── Faza 3: Macro (§8.2) ────────────────────────────────────────────────────
 
 const hiddenOf = (player: Player) => player.advancedProfile.hiddenTraits;
@@ -404,6 +427,7 @@ export function assignPlayerTraits(list: Player[], overrides: Record<string, Tra
     list.map((player) => ({ id: player.id, role: player.role, playstyle: player.advancedProfile.playstyle, hiddenTraits: player.advancedProfile.hiddenTraits })),
     manual,
   );
+  deriveGreedyTraits(ROAM_TRAIT_DERIVATION, list, manual, derived);
   deriveGreedyTraits(DRAFT_TRAIT_DERIVATION, list, manual, derived);
   deriveTeamShotcallers(list, overrides, derived);
   deriveGreedyTraits(MACRO_TRAIT_DERIVATION, list, manual, derived);

@@ -8,8 +8,11 @@ import type { Player } from "@/app/types/player";
 import { getActiveTrait } from "@/app/utils/playerTraitUtils";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import type { ActiveDraftSeries, DraftGameState } from "./draftTypes";
+import { getOffers } from "./championRoleAttributes";
+import { players } from "@/app/data/players";
 
 const T = DRAFT_THINKING_CONFIG.traits;
+const playersById = new Map(players.map((player) => [player.id, player]));
 export const SETUP_ATTRIBUTES = ["engage", "followUp", "peel", "reliableCC"];
 
 /** Setup-ul unui campion: suma ofertelor engage / followUp / peel / reliableCC. */
@@ -21,6 +24,27 @@ export function championSetup(championId: string | null | undefined): number {
 /** Setup-ul echipei fără campionul jucătorului (ceilalți 4). */
 export function teamSetupFor(picks: readonly (string | null | undefined)[], ownChampionId: string | null | undefined): number {
   return picks.filter((id) => id && id !== ownChampionId).reduce((sum, id) => sum + championSetup(id), 0);
+}
+
+/** PLAYTEST_1_FIXES §4.4 — roamPressure-ul unui campion pe support (0 fără campion). */
+export function supportRoamPressure(championId: string | null | undefined): number {
+  const champion = championId ? championsById[championId] : undefined;
+  if (!champion) return 0;
+  return getOffers(champion, "support").filter((offer) => offer.type === "roamPressure").reduce((sum, offer) => sum + offer.strength, 0);
+}
+
+/**
+ * §4.4 — supportul echipei roamează: jucătorul are roaming_support (activ) și campionul de support are
+ * roamPressure ≥ roamSupportMin. Altfel null.
+ */
+export function getRoamingSupport(
+  roster: Partial<Record<Role, string>>,
+  supportChampionId: string | null | undefined,
+): { player: Player; intensity: 1 | 2; championId: string } | null {
+  const player = roster.support ? playersById.get(roster.support) : undefined;
+  const trait = getActiveTrait(player, "roaming_support");
+  if (!player || !trait || !supportChampionId || supportRoamPressure(supportChampionId) < T.roamSupportMin) return null;
+  return { player, intensity: trait.intensity, championId: supportChampionId };
 }
 
 export type SetupLevel = "low" | "high" | "normal";
