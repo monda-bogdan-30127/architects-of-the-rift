@@ -275,8 +275,11 @@ export function chooseFinal(ranked: DraftCandidateBreakdown[], ctx: DraftContext
   // varianța echipelor creative: scenariul §15.9).
   const STYLE = DRAFT_THINKING_CONFIG.style;
   const windowAtFive = STYLE.windowBase + STYLE.windowStep * 5;
-  const banWindow = CHOICE.banWindow * (ctx.style.variance.window / windowAtFive);
-  return withChoiceRank(chooseSoftmax(ranked, banWindow, ctx.style.variance.temperature * CHOICE.banTemperatureFactor, banSeed), ranked);
+  // PLAYTEST_1_FIXES §5.4: în faza 1 de ban, fereastra și temperatura proprii.
+  const ban1 = ctx.phase === "ban1";
+  const banWindow = (ban1 ? CHOICE.ban1Window : CHOICE.banWindow) * (ctx.style.variance.window / windowAtFive);
+  const banTemperature = ctx.style.variance.temperature * (ban1 ? CHOICE.ban1TemperatureFactor : CHOICE.banTemperatureFactor);
+  return withChoiceRank(chooseSoftmax(ranked, banWindow, banTemperature, banSeed), ranked);
 }
 
 // ─── Pipeline ────────────────────────────────────────────────────────────────

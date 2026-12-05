@@ -179,6 +179,11 @@ export const DRAFT_THINKING_CONFIG = {
     banWeight: 2.0,
     /** REALISM §6: cu priority value în `power` la ban 1, 1.4 / 8 lăsa Olaf 6–1 sub ban-urile de meta (scenariul 23). */
     banCap: 11,
+    /**
+     * PLAYTEST_1_FIXES §5: în faza 1, weight și cap × atât. Termenul relativ (dependencyWeight 7) + 0,5 din cei vechi
+     * ridică ban-urile țintite peste 11, iar Olaf 6–1 cădea pe locul 4–8 (scenariul 23; trece de la 1,3).
+     */
+    ban1Scale: 1.3,
     /** Pick: counter pregătit (campionul lor e liber) / pedepsit (l-au luat). */
     counterReadyBonus: 1.0,
     counterPunishBonus: 2.0,
@@ -245,6 +250,12 @@ export const DRAFT_THINKING_CONFIG = {
     /** La ban: fereastra fixă și temperatura × banTemperatureFactor. */
     banWindow: 1.5,
     banTemperatureFactor: 0.7,
+    /**
+     * PLAYTEST_1_FIXES §5.4 pct. 4 — în faza 1 de ban, fereastra și factorul de temperatură (în locul celor de mai
+     * sus): alegerea mai puțin deterministă, primul loc rămâne cel mai probabil.
+     */
+    ban1Window: 3,
+    ban1TemperatureFactor: 1.4,
   },
 
   // DUO_PRIORITY_AND_FEARLESS §2–§3 — priority în funcție de partener (pairPriority.ts).
@@ -284,6 +295,22 @@ export const DRAFT_THINKING_CONFIG = {
     enemyDuoBan2: 2,
     /** §9.2 — ban 2: ban pe un rol deja completat de ei × atât. */
     roleCoveredBan2Factor: 1.5,
+    /**
+     * PLAYTEST_1_FIXES §5.4 — termenul specific adversarului, relativ la rol: cel mai mare (gradul jucătorului advers
+     * pe campion − gradul mediu al jucătorilor de pe rolul lui), × atât × meta dampening. Nocturne, jucat de toți
+     * junglerii, primește ~0; campionul de signature al unui jucător primește mult. Înlocuiește signature / mastery /
+     * target ban, care urmăreau meta-ul (pool-urile conțin campionii de meta).
+     */
+    dependencyWeight: 7,
+    /** … + atât × intensity, dacă jucătorul are signature_player și campionul e în bestChampions. */
+    signatureDependencyBonus: 1.5,
+    /**
+     * Faza 1: termenii vechi (signature × 1,4, mastery + target ban) × atât, peste termenul relativ (ban 2: × 1).
+     * Fără ei, blue câștiga 54,7% (red nu-i mai bana lui blue campionii de meta pe care îi joacă bine, iar blue,
+     * care alege primul, își construia compoziția nestingherit). Sweep pe 3 seed-uri: 0 → 54,7%, 0,3 → 53,1%,
+     * 0,5 → 51,7%, 1 → 50,3%; varietatea rămâne (25–28 de campioni distincți la toate).
+     */
+    legacyBan1Mix: 0.5,
   },
 
   // DRAFT_REALISM §6 — priority value (priorityValue.ts): cât e de contestat un campion.
@@ -568,7 +595,7 @@ export const DRAFT_THINKING_CONFIG = {
     laneShieldFloor: 0.4,
     /** Mastery: signature_player, distanța multiplicatorului față de 1 × (1 + atât × intensity). */
     signatureMasteryScale: 0.25,
-    /** Ban AI: bonusul pe bestChampions ale unui signature_player × atât. */
+    /** Ban AI, în afara fazei 1: bonusul pe bestChampions ale unui signature_player × atât (faza 1: bans.signatureDependencyBonus). */
     signatureBanScale: 1.3,
     /** Spirit: pool_pressure și off_comfort × atât pentru un signature_player. */
     signatureSpiritScale: 1.5,

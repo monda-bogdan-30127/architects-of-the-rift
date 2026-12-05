@@ -1,9 +1,10 @@
 import type { ChampionTag } from "@/app/types/championTags";
 import { teams } from "@/app/data/teams";
 import { players } from "@/app/data/players";
+import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
-import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
+import { GRADE_RANK, getChampionGrade, getMetaDampeningFactor } from "@/app/utils/championMasteryUtils";
 import type {
   ActiveDraftSeries,
   DraftCandidateBreakdown,
@@ -130,8 +131,8 @@ import {
   getCachedAdvancedContext,
   getPredictiveCounterBonus,
   getClutchAmplifierForSide,
-  getTargetBanningBonus,
   getPredictiveBanBonus,
+  getTargetBanningBonus,
 } from "./championMasteryAdvanced";
 import { getOffers, getWeaknesses, roleIn } from "./championRoleAttributes";
 
@@ -1572,30 +1573,64 @@ function getEnemySynergyCompletionBonus(
   return clamp(bonus, 0, 4.2);
 }
 
-// ─── FIX #4: ban signature pentru AI vs AI ───────────────────────────────────
-// In contextul original, getUserBanTargetBias functioneaza doar pentru
-// jucatorul uman. Aceasta functie aplica aceeasi logica pentru orice echipa,
-// uitandu-se la bestChampions/comfortChampions ale jucatorilor inamici.
-function getAiSignatureBanBonus(
-  candidate: Champion,
-  enemyTeamSlug: string,
-  save: DraftSave | null
-): number {
-  const enemyRoster = getTeamRosterFromSources({ teamSlug: enemyTeamSlug, save });
+/**
+ * Termenii vechi „jucătorii lor” (bestChampions / comfort / pool), folosiți doar în ban 2: §5.4 schimbă doar
+ * faza 1. În ban 2 contează rolurile lor încă libere, iar pool-ul pe acele roluri e ce vrem să lovim.
+ */
+function getAiSignatureBanBonus(candidate: Champion, enemyRoster: Partial<Record<Role, string>>): number {
   let bonus = 0;
-
   for (const playerId of Object.values(enemyRoster)) {
-    if (!playerId) continue;
-    const player = playersById.get(playerId);
+    const player = playerId ? playersById.get(playerId) : undefined;
     if (!player) continue;
-
     // PLAYER_TRAITS §7.4: un signature_player e lovit mai tare de banul pe campionii lui de bază.
     if (player.bestChampions?.includes(candidate.id)) bonus += 2.8 * (getActiveTrait(player, "signature_player") ? DRAFT_THINKING_CONFIG.traits.signatureBanScale : 1);
     else if (player.comfortChampions?.includes(candidate.id)) bonus += 1.5;
     else if (player.championPool?.includes(candidate.id)) bonus += 0.65;
   }
-
   return clamp(bonus, 0, 5.0);
+}
+
+// ─── PLAYTEST_1_FIXES §5.4: dependența adversarului de campion, relativ la rol ─────────────
+
+/** Gradul mediu (GRADE_RANK) pe campion al jucătorilor de pe fiecare rol, calculat o dată. */
+const roleGradeMeans = new Map<Role, Map<string, number>>();
+function roleGradeMean(role: Role, championId: string): number {
+  let byChampion = roleGradeMeans.get(role);
+  if (!byChampion) {
+    byChampion = new Map();
+    roleGradeMeans.set(role, byChampion);
+  }
+  const cached = byChampion.get(championId);
+  if (cached !== undefined) return cached;
+  const inRole = players.filter((player) => player.role === role);
+  const mean = inRole.reduce((sum, player) => sum + GRADE_RANK[getChampionGrade(player, championId)], 0) / Math.max(1, inRole.length);
+  byChampion.set(championId, mean);
+  return mean;
+}
+
+/**
+ * Cât de mult depinde un jucător advers de campion peste ce e normal pe rolul lui: max(0, grad − media rolului),
+ * cel mai mare pe roster, × dependencyWeight × meta dampening; plus signatureDependencyBonus pe campionii de bază
+ * ai unui signature_player.
+ */
+function getRelativeDependencyBan(candidate: Champion, enemyRoster: Partial<Record<Role, string>>): { bonus: number; playerId: string | null } {
+  const BANS = DRAFT_THINKING_CONFIG.bans;
+  let best = 0;
+  let bestPlayerId: string | null = null;
+  let signature = 0;
+  for (const [role, playerId] of Object.entries(enemyRoster) as [Role, string | undefined][]) {
+    const player = playerId ? playersById.get(playerId) : undefined;
+    if (!player) continue;
+    const dependency = GRADE_RANK[getChampionGrade(player, candidate.id)] - roleGradeMean(role, candidate.id);
+    if (dependency > best) {
+      best = dependency;
+      bestPlayerId = player.id;
+    }
+    const trait = getActiveTrait(player, "signature_player");
+    if (trait && player.bestChampions?.includes(candidate.id)) signature = Math.max(signature, BANS.signatureDependencyBonus * trait.intensity);
+  }
+  const dampening = getMetaDampeningFactor(clamp(getMetaPriorityScore(candidate), 0, 10));
+  return { bonus: best * BANS.dependencyWeight * dampening + signature, playerId: bestPlayerId };
 }
 
 function getBanRepeatPenalty(
@@ -1707,10 +1742,9 @@ export function scoreBanCandidate(
   ctx: DraftContext,
   weights: BucketWeights = UNIT_BAN_WEIGHTS
 ): DraftCandidateBreakdown {
-  const { step, game, series, save } = ctx;
+  const { step, game, series } = ctx;
   const ownState = { picks: ctx.own.picks };
   const enemyState = { picks: ctx.enemy.picks };
-  const enemyTeamSlug = ctx.enemy.teamSlug;
   // ── MASTERY: enemy roster for ban pressure ──────────────────────────────
   const enemyRoster = ctx.enemy.roster;
   const ownRoster = ctx.own.roster;
@@ -1725,7 +1759,8 @@ export function scoreBanCandidate(
   const seasonBanResponse =
     seasonResponse?.kind === "ban" || (seasonResponse?.kind === "plan" && ctx.style.seasonResponse === "ban");
   const seasonBan = seasonBanResponse && seasonResponse
-    ? Math.min(seasonResponse.threat * DRAFT_THINKING_CONFIG.season.banWeight, DRAFT_THINKING_CONFIG.season.banCap)
+    ? Math.min(seasonResponse.threat * DRAFT_THINKING_CONFIG.season.banWeight, DRAFT_THINKING_CONFIG.season.banCap) *
+      (ctx.phase === "ban1" ? DRAFT_THINKING_CONFIG.season.ban1Scale : 1)
     : 0;
   const seasonBanLine =
     seasonBanResponse && seasonResponse
@@ -1733,11 +1768,6 @@ export function scoreBanCandidate(
       : seasonResponse?.kind === "plan"
         ? describeSeasonPlan(candidate.id, seasonResponse.counterIds[0], seasonResponse.counterGrades[seasonResponse.counterIds[0]])
         : null;
-
-  const enemyMasteryBan = getEnemyMasteryBanBonus({
-    candidate,
-    enemyRoster,
-  });
 
   // Own team wants to pick this → don't ban it
   const ownMasteryProtect = getOwnMasteryBanPenalty({
@@ -1751,13 +1781,6 @@ export function scoreBanCandidate(
     side: step.side,
     series,
     enemyRoster,
-  });
-
-  const targetBan = getTargetBanningBonus({
-    candidate,
-    enemyRoster,
-    currentBans: new Set([...game.bansBlue, ...game.bansRed]),
-    currentPicks: new Set([...game.picksBlue, ...game.picksRed]),
   });
 
   const predictiveBan = getPredictiveBanBonus({
@@ -1796,8 +1819,23 @@ export function scoreBanCandidate(
       ? getEnemySynergyCompletionBonus(candidate, enemyState.picks)
       : 0;
 
-  // FIX #4: bonus pentru ban-uri signature pe campionii "best" ai inamicului
-  const signatureBonus = getAiSignatureBanBonus(candidate, enemyTeamSlug, save);
+  // PLAYTEST_1_FIXES §5.4: în faza 1, termenul specific adversarului e relativ la rol (+ o fracție din cei vechi).
+  const dependencyBan = getRelativeDependencyBan(candidate, enemyRoster);
+  // Ban 2 (și restul în afara fazei 1): termenii de pe main, neschimbați.
+  const isBan1 = ctx.phase === "ban1";
+  // Faza 1: o fracție (legacyBan1Mix) din termenii vechi de signature / mastery / target, peste termenul relativ.
+  const legacyScale = isBan1 ? DRAFT_THINKING_CONFIG.bans.legacyBan1Mix : 1;
+  const signatureBonus = getAiSignatureBanBonus(candidate, enemyRoster);
+  const legacyAdd =
+    (isBan1 ? 0 : enemyComfortPressure * 1.1) + legacyScale * signatureBonus * 1.4;
+  const legacyMax = legacyScale * (
+    getEnemyMasteryBanBonus({ candidate, enemyRoster }).bonus +
+      getTargetBanningBonus({
+        candidate,
+        enemyRoster,
+        currentBans: new Set([...game.bansBlue, ...game.bansRed]),
+        currentPicks: new Set([...game.picksBlue, ...game.picksRed]),
+      }).bonus);
   // PLAYER_TRAITS §7.4: de la game 3, campionii de bază ai unui series_adapter advers („He is figuring us out”).
   const adapterBan = getAdapterBanBonus(candidate, ctx, game);
 
@@ -1921,12 +1959,14 @@ export function scoreBanCandidate(
 
   // DRAFT_REALISM §4.2: termenii existenți, grupați pe bucket-uri; `hygiene` e mereu × 1.
   const buckets: Record<BanBucketId, number> = {
-    power: metaPriority * 0.95 + (candidate.roles.length >= 2 ? 0.8 : 0) + priorityBan,
+    // §5.4: comfort-ul global (prioScore) e un semnal de meta, nu al adversarului: stă aici, cu aceeași valoare.
+    power: metaPriority * 0.95 + (candidate.roles.length >= 2 ? 0.8 : 0) + priorityBan + (isBan1 ? enemyComfortPressure * 1.1 : 0),
     // Jucătorii lor. §7.4: banul de sezon nu se adună peste mastery / target ban: se ia maximul.
     target: targetScale * (
-      enemyComfortPressure * 1.1 +
-      signatureBonus * 1.4 +
-      Math.max(enemyMasteryBan.bonus + targetBan.bonus, seasonBan) +
+      legacyAdd +
+      // §7.4: banul de sezon înlocuiește termenii vechi (mastery / target), nu și termenul relativ din faza 1.
+      (isBan1 ? dependencyBan.bonus : 0) +
+      Math.max(legacyMax, seasonBan) +
       userFavoriteBan +
       userBias +
       seriesAwareBan +
@@ -1992,7 +2032,7 @@ export function scoreBanCandidate(
       ...(adapterBan.bonus > 0 ? ["trait-adapter-ban"] : []),
       ...(identityCompletion > 0 ? ["identity-deny"] : []),
       ...(seasonBan > 0 ? ["season-ban"] : []),
-      userBias > 1 || signatureBonus > 2 ? "user-pattern" : "meta-ban",
+      userBias > 1 || (isBan1 ? dependencyBan.bonus : signatureBonus) > 2 ? "user-pattern" : "meta-ban",
       candidate.roles.length >= 2 ? "flex" : "single-role",
       ...(mustWithBanBonus > 0 ? ["mustwith-deny"] : []),
       ...(ownMustWithBanBlock < 0 ? ["mustwith-protected"] : []),
