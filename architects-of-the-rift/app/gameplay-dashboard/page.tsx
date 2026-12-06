@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
 import PageContainer from "@/components/ui/PageContainer";
 import DashboardSidebar from "@/components/ui/DashboardSidebar";
@@ -13,10 +13,14 @@ import type { Role } from "@/app/types/champion";
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
 import {
   addSplitHistory,
+  formatSplitLabel,
   getCurrentSplit,
+  getCurrentSplitInfo,
   incrementSplit,
   isSplitArchived,
 } from "@/app/utils/splitHistoryStorage";
+import { describeLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
+import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
@@ -33,7 +37,9 @@ type DraftSave = {
 
 const DEFAULT_PLAYOFF_DIALOG: PlayoffDialogState = {
   open: false,
-  round: "quarters",
+  round: 0,
+  roundLabel: "",
+  isFinal: false,
   results: [],
 };
 
@@ -57,13 +63,28 @@ export default function GameplayDashboardPage() {
   const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";
   const controlledTeamSlug = save?.controlledTeamSlug ?? "";
 
+  // PLAYTEST_1_FIXES §7: split-ul curent („Winter 2027”) și formatul lui (programul îl hotărăște la prima deschidere;
+  // efectele copiilor rulează înaintea celui de aici, deci marcajul e deja scris).
+  const [splitLabel, setSplitLabel] = useState("");
+  const [formatMode, setFormatMode] = useState<SplitFormatMode>("current");
+  useEffect(() => {
+    const syncSplit = () => {
+      setSplitLabel(formatSplitLabel(getCurrentSplitInfo()));
+      setFormatMode(readSplitFormatMode(getCurrentSplit()));
+    };
+    syncSplit();
+    window.addEventListener("rift-series-state-updated", syncSplit);
+    return () => window.removeEventListener("rift-series-state-updated", syncSplit);
+  }, []);
+  const formatLines = useMemo(() => describeLeagueFormat(standingsRegion, formatMode), [formatMode, standingsRegion]);
+
   const dashboardLabel =
     controlledTeam?.name != null
       ? `${controlledTeam.name} Dashboard`
       : "Gameplay Dashboard";
 
   function handlePlayoffContinue() {
-    if (playoffDialog.round === "finals" && playoffDialog.finalsMvp) {
+    if (playoffDialog.isFinal && playoffDialog.finalsMvp) {
       if (startingNextSplit.current) return;
       startingNextSplit.current = true;
       const split = getCurrentSplit();
@@ -86,8 +107,8 @@ export default function GameplayDashboardPage() {
       return;
     }
 
-    // §1: sferturile / semifinalele confirmate nu mai apar (nici după reload).
-    setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round === "quarters" ? 1 : 2);
+    // §1 / §7: rundele confirmate nu mai apar (nici după reload).
+    setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round);
     setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
     setPlayoffAckVersion((version) => version + 1);
   }
@@ -106,25 +127,15 @@ export default function GameplayDashboardPage() {
                 </p>
 
                 <h1 className="h1 text-[var(--text-primary)]">
-                  Games Schedule
+                  Games Schedule{splitLabel ? ` · ${splitLabel}` : ""}
                 </h1>
 
                 <div className="flex flex-col gap-0">
-                  <p className="body-small text-[var(--text-secondary)]">
-                    All regular season matches are Best of 3 series, and the top
-                    8 teams will qualify for the Playoffs.
-                  </p>
-                  <p className="body-small text-[var(--text-secondary)]">
-                    The Playoff series are Best of 5.
-                  </p>
-                  <p className="body-small text-[var(--text-secondary)]">
-                    All series are played in a Fearless format (once a champion
-                    is played in a game, it is blocked for the rest of the
-                    series).
-                  </p>
-                  <p className="body-small text-[var(--text-secondary)]">
-                    Good luck and create your dynasty!
-                  </p>
+                  {formatLines.map((line) => (
+                    <p key={line} className="body-small text-[var(--text-secondary)]">
+                      {line}
+                    </p>
+                  ))}
                 </div>
               </div>
             </div>
@@ -145,7 +156,8 @@ export default function GameplayDashboardPage() {
 
       <PlayoffResultsDialog
         open={playoffDialog.open}
-        round={playoffDialog.round}
+        roundLabel={playoffDialog.roundLabel}
+        isFinal={playoffDialog.isFinal}
         results={playoffDialog.results}
         finalsMvp={playoffDialog.finalsMvp}
         onContinue={handlePlayoffContinue}

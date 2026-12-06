@@ -13,8 +13,9 @@ export function saveFinalsMvp(finalsMvp: FinalsMvpResult) {
   window.localStorage.setItem(PLAYOFF_MVP_KEY, JSON.stringify(finalsMvp));
 }
 
-// PLAYTEST_1_FIXES §1 — ultima rundă de playoff confirmată (Continue în dialog), pe regiune și split:
-// 0 = niciuna, 1 = sferturile, 2 = semifinalele. Finala se confirmă prin arhivarea split-ului (rift-split-history).
+// PLAYTEST_1_FIXES §1 / §7 — ultima rundă de playoff confirmată (Continue în dialog), pe regiune și split (indexul):
+// 0 = niciuna, apoi numărul rundei din bracket (formatul vechi: 1 = sferturile, 2 = semifinalele). Finala se confirmă
+// prin arhivarea split-ului (rift-split-history).
 const playoffAckKey = (region: string, split: number) => `rift-playoff-ack-${region}-${split}`;
 
 export function getPlayoffAck(region: string, split: number): number {

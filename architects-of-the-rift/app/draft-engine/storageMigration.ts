@@ -208,3 +208,25 @@ export function resetSpiritStorage() {
 export function makeSafeStatLine(line?: Partial<PlayerHistoryStatLine> | null): PlayerHistoryStatLine {
   return normalizeStatLine(line ?? emptyStatLine());
 }
+// PLAYTEST_1_FIXES §7.3 pct. 2 — formatul ligii pe split. Un split început înainte de §7 (double round robin + top 8
+// single elimination) se termină cu formatul vechi; următorul pornește cu formatul nou. Marcajul se scrie prima dată
+// când programul split-ului e deschis: fără serii jucate → formatul nou; cu serii deja jucate și fără marcaj →
+// split-ul a început înainte de §7, deci formatul vechi.
+const SPLIT_FORMAT_KEY_PREFIX = "rift-split-format-";
+
+export function resolveSplitFormatMode(splitIndex: number, seriesState: Record<string, unknown>): "current" | "legacy" {
+  const storage = localStorageSafe();
+  if (!storage) return "current";
+  const key = `${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`;
+  const stored = storage.getItem(key);
+  if (stored === "current" || stored === "legacy") return stored;
+  const mode = Object.keys(seriesState).length > 0 ? "legacy" : "current";
+  storage.setItem(key, mode);
+  return mode;
+}
+
+/** Fără scriere: formatul deja hotărât pentru split (sau „current”, dacă programul nu a fost încă deschis). */
+export function readSplitFormatMode(splitIndex: number): "current" | "legacy" {
+  const storage = localStorageSafe();
+  return storage?.getItem(`${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`) === "legacy" ? "legacy" : "current";
+}

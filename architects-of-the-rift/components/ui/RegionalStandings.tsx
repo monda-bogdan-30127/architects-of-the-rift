@@ -2,35 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { teams } from "@/app/data/teams";
+import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
+import { buildRoundRobinSchedule, buildStandings, type SeriesState } from "@/app/utils/leagueBracket";
+import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
+import { resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { useEntranceAnimation } from "@/app/hooks/useEntranceAnimation";
 
 type Props = {
   region: string;
 };
-
-type StandingRow = {
-  id: string;
-  abbreviation: string;
-  logo: string;
-  /** Series wins / losses */
-  wins: number;
-  losses: number;
-  /** Individual game wins / losses inside played series */
-  gameWins: number;
-  gameLosses: number;
-  sortOrder: number;
-};
-
-type SeriesResult = {
-  winnerTeamSlug: string;
-  leftWins: number;
-  rightWins: number;
-  completedAt: number;
-  resolution: "played" | "simulated";
-};
-
-type SeriesState = Record<string, SeriesResult>;
 
 const STORAGE_KEY = "rift-series-state";
 
@@ -46,23 +26,6 @@ function readSeriesState(): SeriesState {
   }
 }
 
-function getTeamSlugFromSeriesId(seriesId: string) {
-  const parts = seriesId.split("-");
-
-  if (parts.length < 2) {
-    return { leftTeamSlug: "", rightTeamSlug: "" };
-  }
-
-  return {
-    leftTeamSlug: parts[parts.length - 2] ?? "",
-    rightTeamSlug: parts[parts.length - 1] ?? "",
-  };
-}
-
-function isPlayoffSeriesId(seriesId: string) {
-  return seriesId.toLowerCase().includes("playoff");
-}
-
 // ── Top-3 colour palette (gold / silver / bronze) ─────────────────────────
 function getRankAccent(rank: number): { color: string; glow: string } | null {
   if (rank === 1) return { color: "#FFD466", glow: "rgba(255, 212, 102, 0.35)" };
@@ -73,10 +36,15 @@ function getRankAccent(rank: number): { color: string; glow: string } | null {
 
 export default function RegionalStandings({ region }: Props) {
   const [seriesState, setSeriesState] = useState<SeriesState>({});
+  const [formatMode, setFormatMode] = useState<SplitFormatMode>("current");
   const mounted = useEntranceAnimation("standings");
 
   useEffect(() => {
-    const syncStandings = () => setSeriesState(readSeriesState());
+    const syncStandings = () => {
+      const state = readSeriesState();
+      setSeriesState(state);
+      setFormatMode(resolveSplitFormatMode(getCurrentSplit(), state));
+    };
     syncStandings();
 
     window.addEventListener("storage", syncStandings);
@@ -88,65 +56,21 @@ export default function RegionalStandings({ region }: Props) {
     };
   }, []);
 
+  // PLAYTEST_1_FIXES §7: același clasament (și aceeași departajare) ca seeding-ul de playoff din program.
+  const format = useMemo(() => getLeagueFormat(region, formatMode), [formatMode, region]);
   const standings = useMemo(() => {
-    const regionTeams = teams
-      .filter((team) => team.region.toLowerCase() === region.toLowerCase())
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-
-    const rows: StandingRow[] = regionTeams.map((team) => ({
-      id: team.id,
-      abbreviation: team.abbreviation,
-      logo: team.logo,
-      wins: 0,
-      losses: 0,
-      gameWins: 0,
-      gameLosses: 0,
-      sortOrder: team.sortOrder,
+    const schedule = buildRoundRobinSchedule(region, format.regularSeason.legs);
+    return buildStandings(region, schedule, seriesState, formatMode).map((row) => ({
+      id: row.team.id,
+      abbreviation: row.team.abbreviation,
+      logo: row.team.logo,
+      wins: row.wins,
+      losses: row.losses,
+      gameWins: row.gameWins,
+      gameLosses: row.gameLosses,
     }));
-
-    const rowsBySlug = regionTeams.reduce<Record<string, StandingRow>>(
-      (acc, team) => {
-        acc[team.slug] = rows.find((row) => row.id === team.id)!;
-        return acc;
-      },
-      {}
-    );
-
-    for (const [seriesId, result] of Object.entries(seriesState)) {
-      if (isPlayoffSeriesId(seriesId)) continue;
-
-      const { leftTeamSlug, rightTeamSlug } = getTeamSlugFromSeriesId(seriesId);
-
-      const leftTeamRow = rowsBySlug[leftTeamSlug];
-      const rightTeamRow = rowsBySlug[rightTeamSlug];
-
-      if (!leftTeamRow || !rightTeamRow) continue;
-
-      // Series W-L
-      if (result.winnerTeamSlug === leftTeamSlug) {
-        leftTeamRow.wins += 1;
-        rightTeamRow.losses += 1;
-      } else if (result.winnerTeamSlug === rightTeamSlug) {
-        rightTeamRow.wins += 1;
-        leftTeamRow.losses += 1;
-      }
-
-      // Game W-L (each individual map inside the series)
-      const leftGameWins  = Math.max(0, Number(result.leftWins  ?? 0));
-      const rightGameWins = Math.max(0, Number(result.rightWins ?? 0));
-      leftTeamRow.gameWins   += leftGameWins;
-      leftTeamRow.gameLosses += rightGameWins;
-      rightTeamRow.gameWins   += rightGameWins;
-      rightTeamRow.gameLosses += leftGameWins;
-    }
-
-    return [...rows].sort((a, b) => {
-      if (b.wins !== a.wins) return b.wins - a.wins;
-      if (a.losses !== b.losses) return a.losses - b.losses;
-      if (b.gameWins !== a.gameWins) return b.gameWins - a.gameWins;
-      return a.sortOrder - b.sortOrder;
-    });
-  }, [region, seriesState]);
+  }, [format, formatMode, region, seriesState]);
+  const playoffSpots = format.bracket.teams;
 
   return (
     <>
@@ -197,8 +121,16 @@ export default function RegionalStandings({ region }: Props) {
               const animDelay = `${0.04 + index * 0.025}s`;
 
               return (
+                <div key={team.id} className="flex flex-col gap-[6px]">
+                {/* §7: linia de după ultimul loc de playoff. */}
+                {index === playoffSpots && (
+                  <div
+                    className="h-px self-stretch"
+                    style={{ backgroundColor: "var(--border-strong)" }}
+                    aria-label="Playoff line"
+                  />
+                )}
                 <div
-                  key={team.id}
                   className={`standings-row flex items-center gap-[8px] ${
                     mounted ? "standings-anim" : ""
                   }`}
@@ -280,6 +212,7 @@ export default function RegionalStandings({ region }: Props) {
                       ({team.gameWins}-{team.gameLosses})
                     </div>
                   </div>
+                </div>
                 </div>
               );
             })}

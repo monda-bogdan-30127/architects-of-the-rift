@@ -3,25 +3,21 @@
 import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import Button from "@/components/ui/Button";
-import type { FinalsMvpResult, PlayoffRound } from "@/app/utils/playoffTypes";
+import type { FinalsMvpResult } from "@/app/utils/playoffTypes";
 
 type Props = {
   open: boolean;
-  round: PlayoffRound;
+  roundLabel: string;
+  isFinal: boolean;
   results: string[];
   finalsMvp?: FinalsMvpResult;
   onContinue: () => void;
 };
 
-function getRoundLabel(round: PlayoffRound) {
-  if (round === "quarters") return "Quarters:";
-  if (round === "semis") return "Semis:";
-  return "Finals:";
-}
-
 export default function PlayoffResultsDialog({
   open,
-  round,
+  roundLabel,
+  isFinal,
   results,
   finalsMvp,
   onContinue,
@@ -42,7 +38,7 @@ export default function PlayoffResultsDialog({
   }
 
   const buttonLabel =
-    round === "finals" ? "MOVE TO THE NEXT SPLIT" : "MOVE TO NEXT ROUND";
+    isFinal ? "MOVE TO THE NEXT SPLIT" : "MOVE TO NEXT ROUND";
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(11,11,15,0.40)] backdrop-blur-[4px] px-[16px]">
@@ -51,7 +47,7 @@ export default function PlayoffResultsDialog({
 
         <div className="flex flex-col gap-[4px]">
           <p className="body-large text-[var(--text-primary)]">
-            {getRoundLabel(round)}
+            {roundLabel}:
           </p>
 
           {results.map((result, index) => (
@@ -63,7 +59,7 @@ export default function PlayoffResultsDialog({
             </p>
           ))}
 
-          {round === "finals" && finalsMvp ? (
+          {isFinal && finalsMvp ? (
             <>
               <p className="body-large mt-[8px] text-[var(--text-primary)]">
                 Finals MVP:

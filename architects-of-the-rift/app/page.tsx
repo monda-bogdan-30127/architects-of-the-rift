@@ -41,6 +41,15 @@ export default function HomePage() {
     localStorage.removeItem("rift-player-mvp-stats");
     localStorage.removeItem("rift-series-mvp-progress");
     localStorage.removeItem("rift-team-season-champions"); // DRAFT_THINKING §7: favoriții de sezon pe echipă
+    // PLAYTEST_1_FIXES §7: calendarul o ia de la Winter 2027 (split-ul curent, istoricul, confirmările de rundă,
+    // formatul pe split, campioana și Finals MVP ale ultimului split, dialogul de premii).
+    localStorage.removeItem("rift-current-split");
+    localStorage.removeItem("rift-split-history");
+    localStorage.removeItem("rift-playoff-champion");
+    localStorage.removeItem("rift-finals-mvp");
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-regular-season-awards-shown"))
+      .forEach((key) => localStorage.removeItem(key));
 
     router.push("/select-region");
   };

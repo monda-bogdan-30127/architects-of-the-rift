@@ -24,6 +24,21 @@ import {
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
 import { getPlayoffAck, saveFinalsMvp, savePlayoffChampion } from "@/app/utils/playoffStorage";
 import { getCurrentSplit, isSplitArchived } from "@/app/utils/splitHistoryStorage";
+import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
+import {
+  buildRoundRobinSchedule,
+  buildStandings,
+  describeRoundResults,
+  getCurrentPlayoffRound,
+  getPlayoffChampionSlug,
+  getRoundCount,
+  isRoundComplete,
+  resolveBracket,
+  type SeriesDefinition,
+  type SeriesResult,
+  type SeriesState,
+} from "@/app/utils/leagueBracket";
+import { resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { getTeamFinalsMvpCandidate } from "@/app/utils/playoffUtils";
 import BeAwareDialog, {
   BE_AWARE_THRESHOLD,
@@ -40,33 +55,6 @@ type SeriesScheduleProps = {
   onOpenPlayoffResults?: (dialogState: PlayoffDialogState) => void;
   /** PLAYTEST_1_FIXES §1: crește la fiecare confirmare de rundă, ca efectul să deschidă runda următoare. */
   playoffAckVersion?: number;
-};
-
-type SeriesDefinition = {
-  id: string;
-  region: string;
-  bestOf: 3 | 5;
-  stageLabel: string;
-  leftTeamSlug: string;
-  rightTeamSlug: string;
-  round: number;
-  leg: number;
-};
-
-type SeriesResult = {
-  winnerTeamSlug: string;
-  leftWins: number;
-  rightWins: number;
-  completedAt: number;
-  resolution: "played" | "simulated";
-};
-
-type SeriesState = Record<string, SeriesResult>;
-
-type StandingRow = {
-  team: Team;
-  wins: number;
-  losses: number;
 };
 
 type AwardPlayer = {
@@ -98,85 +86,12 @@ function getWinsNeeded(bestOf: 3 | 5) {
   return Math.ceil(bestOf / 2);
 }
 
-function isPlayoffSeriesId(seriesId: string) {
-  return seriesId.toLowerCase().includes("playoff");
-}
-
 function getAwardsShownStorageKey(region: string) {
   return `${REGULAR_SEASON_AWARDS_SHOWN_KEY_PREFIX}-${region.toLowerCase()}`;
 }
 
 function getAwardWinnerName(players: AwardPlayer[] | undefined) {
   return players?.[0]?.name ?? "Player Name";
-}
-
-function buildDoubleRoundRobinSchedule(region: string): SeriesDefinition[] {
-  const regionTeams = teams
-    .filter((team) => team.region.toLowerCase() === region.toLowerCase())
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-
-  if (regionTeams.length < 2) return [];
-
-  const isOdd = regionTeams.length % 2 !== 0;
-  const rotation = [...regionTeams];
-
-  if (isOdd) {
-    rotation.push({
-      id: "bye",
-      slug: "bye",
-      name: "BYE",
-      abbreviation: "BYE",
-      code: "BYE",
-      region,
-      logo: "",
-      sortOrder: 999,
-    } as (typeof teams)[number]);
-  }
-
-  const roundsPerLeg = rotation.length - 1;
-  const matchesPerRound = rotation.length / 2;
-  const firstLeg: SeriesDefinition[] = [];
-
-  let currentRotation = [...rotation];
-
-  for (let roundIndex = 0; roundIndex < roundsPerLeg; roundIndex += 1) {
-    for (let matchIndex = 0; matchIndex < matchesPerRound; matchIndex += 1) {
-      const left = currentRotation[matchIndex];
-      const right = currentRotation[currentRotation.length - 1 - matchIndex];
-
-      if (left.slug === "bye" || right.slug === "bye") {
-        continue;
-      }
-
-      firstLeg.push({
-        id: `${region}-round-${roundIndex + 1}-match-${matchIndex + 1}-leg-1-${left.slug}-${right.slug}`,
-        region,
-        bestOf: 3,
-        stageLabel: `Round ${roundIndex + 1}`,
-        leftTeamSlug: left.slug,
-        rightTeamSlug: right.slug,
-        round: roundIndex + 1,
-        leg: 1,
-      });
-    }
-
-    const fixed = currentRotation[0];
-    const rest = currentRotation.slice(1);
-    rest.unshift(rest.pop()!);
-    currentRotation = [fixed, ...rest];
-  }
-
-  const secondLeg = firstLeg.map((series, index) => ({
-    ...series,
-    id: `${region}-round-${series.round + roundsPerLeg}-match-${(index % matchesPerRound) + 1}-leg-2-${series.rightTeamSlug}-${series.leftTeamSlug}`,
-    stageLabel: `Round ${series.round + roundsPerLeg}`,
-    leftTeamSlug: series.rightTeamSlug,
-    rightTeamSlug: series.leftTeamSlug,
-    round: series.round + roundsPerLeg,
-    leg: 2 as const,
-  }));
-
-  return [...firstLeg, ...secondLeg];
 }
 
 function readSeriesState(): SeriesState {
@@ -252,176 +167,6 @@ function getDeterministicSeriesResult(
     completedAt: Date.now(),
     resolution,
   };
-}
-
-function buildRegularSeasonStandings(region: string, seriesState: SeriesState) {
-  const regionTeams = teams
-    .filter((team) => team.region.toLowerCase() === region.toLowerCase())
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-
-  const rows: StandingRow[] = regionTeams.map((team) => ({
-    team,
-    wins: 0,
-    losses: 0,
-  }));
-
-  const rowsBySlug = rows.reduce<Record<string, StandingRow>>((acc, row) => {
-    acc[row.team.slug] = row;
-    return acc;
-  }, {});
-
-  for (const [seriesId, result] of Object.entries(seriesState)) {
-    if (isPlayoffSeriesId(seriesId)) continue;
-
-    const parts = seriesId.split("-");
-    const leftTeamSlug = parts[parts.length - 2] ?? "";
-    const rightTeamSlug = parts[parts.length - 1] ?? "";
-    const leftRow = rowsBySlug[leftTeamSlug];
-    const rightRow = rowsBySlug[rightTeamSlug];
-
-    if (!leftRow || !rightRow) continue;
-
-    if (result.winnerTeamSlug === leftTeamSlug) {
-      leftRow.wins += 1;
-      rightRow.losses += 1;
-    } else if (result.winnerTeamSlug === rightTeamSlug) {
-      rightRow.wins += 1;
-      leftRow.losses += 1;
-    }
-  }
-
-  return [...rows].sort((a, b) => {
-    if (b.wins !== a.wins) return b.wins - a.wins;
-    if (a.losses !== b.losses) return a.losses - b.losses;
-    return a.team.sortOrder - b.team.sortOrder;
-  });
-}
-
-function buildQuarterfinals(region: string, topEight: Team[]): SeriesDefinition[] {
-  if (topEight.length < 8) return [];
-
-  return [
-    {
-      id: `${region}-playoff-qf1-${topEight[0].slug}-${topEight[7].slug}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: topEight[0].slug,
-      rightTeamSlug: topEight[7].slug,
-      round: 1,
-      leg: 1,
-    },
-    {
-      id: `${region}-playoff-qf2-${topEight[1].slug}-${topEight[6].slug}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: topEight[1].slug,
-      rightTeamSlug: topEight[6].slug,
-      round: 1,
-      leg: 2,
-    },
-    {
-      id: `${region}-playoff-qf3-${topEight[2].slug}-${topEight[5].slug}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: topEight[2].slug,
-      rightTeamSlug: topEight[5].slug,
-      round: 1,
-      leg: 3,
-    },
-    {
-      id: `${region}-playoff-qf4-${topEight[3].slug}-${topEight[4].slug}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: topEight[3].slug,
-      rightTeamSlug: topEight[4].slug,
-      round: 1,
-      leg: 4,
-    },
-  ];
-}
-
-function buildSemifinals(
-  region: string,
-  quarterfinals: SeriesDefinition[],
-  seriesState: SeriesState
-): SeriesDefinition[] {
-  if (quarterfinals.length !== 4) return [];
-
-  const qf1Winner = seriesState[quarterfinals[0].id]?.winnerTeamSlug;
-  const qf2Winner = seriesState[quarterfinals[1].id]?.winnerTeamSlug;
-  const qf3Winner = seriesState[quarterfinals[2].id]?.winnerTeamSlug;
-  const qf4Winner = seriesState[quarterfinals[3].id]?.winnerTeamSlug;
-
-  if (!qf1Winner || !qf2Winner || !qf3Winner || !qf4Winner) return [];
-
-  return [
-    {
-      id: `${region}-playoff-sf1-${qf1Winner}-${qf3Winner}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: qf1Winner,
-      rightTeamSlug: qf3Winner,
-      round: 2,
-      leg: 1,
-    },
-    {
-      id: `${region}-playoff-sf2-${qf2Winner}-${qf4Winner}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: qf2Winner,
-      rightTeamSlug: qf4Winner,
-      round: 2,
-      leg: 2,
-    },
-  ];
-}
-
-function buildFinal(
-  region: string,
-  semifinals: SeriesDefinition[],
-  seriesState: SeriesState
-): SeriesDefinition[] {
-  if (semifinals.length !== 2) return [];
-
-  const sf1Winner = seriesState[semifinals[0].id]?.winnerTeamSlug;
-  const sf2Winner = seriesState[semifinals[1].id]?.winnerTeamSlug;
-
-  if (!sf1Winner || !sf2Winner) return [];
-
-  return [
-    {
-      id: `${region}-playoff-final-${sf1Winner}-${sf2Winner}`,
-      region,
-      bestOf: 5,
-      stageLabel: "Playoff",
-      leftTeamSlug: sf1Winner,
-      rightTeamSlug: sf2Winner,
-      round: 3,
-      leg: 1,
-    },
-  ];
-}
-
-function formatSeriesResultLine(
-  series: SeriesDefinition,
-  seriesState: SeriesState,
-  teamsBySlug: Record<string, Team>
-) {
-  const result = seriesState[series.id];
-  const leftTeam = teamsBySlug[series.leftTeamSlug];
-  const rightTeam = teamsBySlug[series.rightTeamSlug];
-
-  if (!result || !leftTeam || !rightTeam) {
-    return "";
-  }
-
-  return `${leftTeam.abbreviation} ${result.leftWins} - ${result.rightWins} ${rightTeam.abbreviation}`;
 }
 
 function AwardsDialog({
@@ -652,13 +397,20 @@ export default function SeriesSchedule({
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const hasAutoScrolled = useRef(false);
 
+  // PLAYTEST_1_FIXES §7: formatul split-ului (nou / vechi) se hotărăște la prima deschidere a programului.
+  const [formatMode, setFormatMode] = useState<SplitFormatMode | null>(null);
   useEffect(() => {
-    setSeriesState(readSeriesState());
+    const state = readSeriesState();
+    setSeriesState(state);
+    setFormatMode(resolveSplitFormatMode(getCurrentSplit(), state));
   }, []);
 
+  const format = useMemo(() => getLeagueFormat(region, formatMode ?? "current"), [region, formatMode]);
+
   const regularSeasonSchedule = useMemo(() => {
-    return buildDoubleRoundRobinSchedule(region);
-  }, [region]);
+    if (!formatMode) return [] as SeriesDefinition[];
+    return buildRoundRobinSchedule(region, format.regularSeason.legs);
+  }, [format, formatMode, region]);
 
   const teamsBySlug = useMemo(() => {
     return teams.reduce<Record<string, Team>>((acc, team) => {
@@ -676,47 +428,34 @@ export default function SeriesSchedule({
     regularSeasonCompletedCount === regularSeasonSchedule.length;
 
   const regularStandings = useMemo(() => {
-    return buildRegularSeasonStandings(region, seriesState);
-  }, [region, seriesState]);
+    return buildStandings(region, regularSeasonSchedule, seriesState, formatMode ?? "current");
+  }, [formatMode, region, regularSeasonSchedule, seriesState]);
 
-  const topEight = useMemo(() => {
-    return regularStandings.slice(0, 8).map((row) => row.team);
-  }, [regularStandings]);
-
-  const quarterfinals = useMemo(() => {
+  // §7: bracket-ul din șablonul ligii; seed-urile = primele locuri din clasament.
+  const bracketMatches = useMemo(() => {
     if (!regularSeasonComplete) return [];
-    return buildQuarterfinals(region, topEight);
-  }, [region, regularSeasonComplete, topEight]);
+    const seeds = regularStandings.slice(0, format.bracket.teams).map((row) => row.team.slug);
+    return resolveBracket(region, format, seeds, seriesState);
+  }, [format, region, regularSeasonComplete, regularStandings, seriesState]);
 
-  const semifinals = useMemo(() => {
-    return buildSemifinals(region, quarterfinals, seriesState);
-  }, [region, quarterfinals, seriesState]);
-
-  const finalSeries = useMemo(() => {
-    return buildFinal(region, semifinals, seriesState);
-  }, [region, semifinals, seriesState]);
+  const currentPlayoffRound = useMemo(() => getCurrentPlayoffRound(format, bracketMatches), [bracketMatches, format]);
+  // După finală rămâne afișată ultima rundă (cu rezultatul).
+  const displayedPlayoffRound = currentPlayoffRound ?? getRoundCount(format);
 
   const playoffStageSchedule = useMemo(() => {
     if (!regularSeasonComplete) return [] as SeriesDefinition[];
-
-    const quarterfinalsComplete =
-      quarterfinals.length === 4 &&
-      quarterfinals.every((series) => Boolean(seriesState[series.id]));
-    if (!quarterfinalsComplete) return quarterfinals;
-
-    const semifinalsComplete =
-      semifinals.length === 2 &&
-      semifinals.every((series) => Boolean(seriesState[series.id]));
-    if (!semifinalsComplete) return semifinals;
-
-    return finalSeries;
-  }, [finalSeries, quarterfinals, regularSeasonComplete, semifinals, seriesState]);
+    return bracketMatches
+      .filter((match) => match.template.round === displayedPlayoffRound && match.series)
+      .map((match) => match.series!);
+  }, [bracketMatches, displayedPlayoffRound, regularSeasonComplete]);
 
   const displayedSchedule = regularSeasonComplete
     ? playoffStageSchedule
     : regularSeasonSchedule;
 
-  const sectionLabel = regularSeasonComplete ? "Playoff" : "Regular Season";
+  const sectionLabel = regularSeasonComplete
+    ? `Playoff · ${format.bracket.roundLabels[displayedPlayoffRound - 1] ?? ""}`
+    : "Regular Season";
 
   const activeSeriesIndex = useMemo(() => {
     return displayedSchedule.findIndex((series) => !seriesState[series.id]);
@@ -779,31 +518,33 @@ export default function SeriesSchedule({
   // (rift-playoff-ack) → dialogul ei; finala terminată și split-ul nearhivat → dialogul de final.
   const openedPlayoffDialog = useRef<string | null>(null);
   useEffect(() => {
-    if (!onOpenPlayoffResults || !regularSeasonComplete) return;
+    if (!onOpenPlayoffResults || !regularSeasonComplete || bracketMatches.length === 0) return;
     const split = getCurrentSplit();
     const acked = getPlayoffAck(region, split);
-    const allDone = (list: SeriesDefinition[], size: number) =>
-      list.length === size && list.every((entry) => Boolean(seriesState[entry.id]));
-    const lines = (list: SeriesDefinition[]) =>
-      list.map((entry) => formatSeriesResultLine(entry, seriesState, teamsBySlug)).filter(Boolean);
+    const roundCount = getRoundCount(format);
     const open = (key: string, state: PlayoffDialogState) => {
       if (openedPlayoffDialog.current === key) return;
       openedPlayoffDialog.current = key;
       onOpenPlayoffResults(state);
     };
+    const roundLabel = (round: number) => format.bracket.roundLabels[round - 1] ?? `Round ${round}`;
 
-    if (acked < 1 && allDone(quarterfinals, 4)) {
-      open(`${split}-quarters`, { open: true, round: "quarters", results: lines(quarterfinals) });
-      return;
+    // §7: fiecare rundă terminată și neconfirmată are dialogul ei (cu unde merge fiecare echipă).
+    for (let round = 1; round < roundCount; round += 1) {
+      if (acked < round && isRoundComplete(bracketMatches, round)) {
+        open(`${split}-round-${round}`, {
+          open: true,
+          round,
+          roundLabel: roundLabel(round),
+          isFinal: false,
+          results: describeRoundResults(format, bracketMatches, round, teamsBySlug),
+        });
+        return;
+      }
     }
-    if (acked < 2 && allDone(semifinals, 2)) {
-      open(`${split}-semis`, { open: true, round: "semis", results: lines(semifinals) });
-      return;
-    }
-    const final = finalSeries[0];
-    const result = final ? seriesState[final.id] : undefined;
-    if (!final || !result || isSplitArchived(split)) return;
-    const winnerTeam = teamsBySlug[result.winnerTeamSlug];
+    const championSlug = getPlayoffChampionSlug(format, bracketMatches);
+    if (!championSlug || isSplitArchived(split)) return;
+    const winnerTeam = teamsBySlug[championSlug];
     if (!winnerTeam) return;
     if (openedPlayoffDialog.current === `${split}-finals`) return;
     const finalsMvp =
@@ -814,8 +555,15 @@ export default function SeriesSchedule({
       };
     savePlayoffChampion(winnerTeam.name);
     saveFinalsMvp(finalsMvp);
-    open(`${split}-finals`, { open: true, round: "finals", results: lines([final]), finalsMvp });
-  }, [finalSeries, onOpenPlayoffResults, playoffAckVersion, quarterfinals, region, regularSeasonComplete, semifinals, seriesState, teamsBySlug]);
+    open(`${split}-finals`, {
+      open: true,
+      round: roundCount,
+      roundLabel: roundLabel(roundCount),
+      isFinal: true,
+      results: describeRoundResults(format, bracketMatches, roundCount, teamsBySlug),
+      finalsMvp,
+    });
+  }, [bracketMatches, format, onOpenPlayoffResults, playoffAckVersion, region, regularSeasonComplete, teamsBySlug]);
 
   const handleResolveSeries = async (
     series: SeriesDefinition,
