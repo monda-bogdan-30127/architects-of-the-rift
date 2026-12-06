@@ -12,10 +12,15 @@
 // `rift-player-mvp-stats`) se păstrează o singură dată ca „Legacy” (`rift-legacy-stats`), apoi se șterg.
 //
 // Doar scriere din simulare: nimic de aici nu intră înapoi în draft sau în meci.
+//
+// Formatul compact al jurnalului (v2): rândurile sunt array-uri de numere, iar textele (jucător, echipă, campion,
+// serie, competiție) sunt indecși în dicționarele jurnalului. ~50 de octeți pe rând în loc de ~330. Jurnalul vechi
+// (array de obiecte, 9204ec7) se citește în continuare și se rescrie compact la următorul joc.
 
 import type { Role } from "@/app/types/champion";
 import type { PlayerHistoryStatLine, PlayerHistoryStore } from "./playerHistoryTypes";
 import type { SplitName } from "@/app/utils/splitHistoryStorage";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 export const GAME_LOG_KEY = "rift-game-log";
 export const SPLIT_ARCHIVE_KEY = "rift-split-archive";
@@ -192,8 +197,8 @@ export function migrateLegacyStats() {
     remainingMvp[playerId] = { gameMvps: 0, seriesMvps };
   }
 
-  if (Object.keys(players).length > 0) store.setItem(LEGACY_STATS_KEY, JSON.stringify({ players } satisfies LegacyStats));
-  store.setItem(LEGACY_MVP_KEY, JSON.stringify(remainingMvp));
+  if (Object.keys(players).length > 0 && !safeSetItem(LEGACY_STATS_KEY, JSON.stringify({ players } satisfies LegacyStats))) return;
+  safeSetItem(LEGACY_MVP_KEY, JSON.stringify(remainingMvp));
   store.removeItem(LEGACY_SEASON_STATS_KEY);
   store.removeItem(LEGACY_KDA_KEY);
 }
@@ -222,18 +227,99 @@ function isGameLogRow(row: unknown): row is GameLogRow {
   );
 }
 
+const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
+const SPLITS: SplitName[] = ["winter", "spring", "summer"];
+
+/** Dicționarele jurnalului compact: p = jucători, t = echipe, c = campioni, s = serii, k = competiții („league:lck”). */
+type CompactDict = { p: string[]; t: string[]; c: string[]; s: string[]; k: string[] };
+type CompactLog = { v: 2; d: CompactDict; r: number[][] };
+
+// Rândul compact: [jucător, echipă, rol, campion, adversar, side (0 blue / 1 red), K, D, A, nota × 100, victorie,
+// Game MVP, competiție, stage (0 regular / 1 playoff), serie, jocul, anul, split].
+function encodeRow(row: GameLogRow, dict: CompactDict, index: Record<keyof CompactDict, Map<string, number>>): number[] {
+  const idx = (key: keyof CompactDict, value: string) => {
+    const known = index[key].get(value);
+    if (known !== undefined) return known;
+    dict[key].push(value);
+    index[key].set(value, dict[key].length - 1);
+    return dict[key].length - 1;
+  };
+  return [
+    idx("p", row.playerId),
+    idx("t", row.teamSlug),
+    Math.max(0, ROLES.indexOf(row.role)),
+    idx("c", row.championId),
+    idx("t", row.opponentTeamSlug),
+    row.side === "red" ? 1 : 0,
+    row.kills,
+    row.deaths,
+    row.assists,
+    Math.round(row.score * 100),
+    row.result === "win" ? 1 : 0,
+    row.isGameMvp ? 1 : 0,
+    idx("k", competitionKey(row.competition)),
+    row.stage === "playoff" ? 1 : 0,
+    idx("s", row.seriesId),
+    row.gameNumber,
+    row.year,
+    Math.max(0, SPLITS.indexOf(row.split)),
+  ];
+}
+
+function parseCompetitionKey(key: string): Competition {
+  const [type, ...rest] = key.split(":");
+  return { type: type === "international" ? "international" : "league", id: rest.join(":") };
+}
+
+function decodeRow(r: number[], d: CompactDict): GameLogRow | null {
+  if (!Array.isArray(r) || r.length < 18) return null;
+  const playerId = d.p[r[0]];
+  const championId = d.c[r[3]];
+  const competition = d.k[r[12]];
+  if (!playerId || !championId || !competition) return null;
+  return {
+    playerId,
+    teamSlug: d.t[r[1]] ?? "",
+    role: ROLES[r[2]] ?? "top",
+    championId,
+    opponentTeamSlug: d.t[r[4]] ?? "",
+    side: r[5] === 1 ? "red" : "blue",
+    kills: r[6],
+    deaths: r[7],
+    assists: r[8],
+    score: r[9] / 100,
+    result: r[10] === 1 ? "win" : "loss",
+    isGameMvp: r[11] === 1,
+    competition: parseCompetitionKey(competition),
+    stage: r[13] === 1 ? "playoff" : "regular",
+    seriesId: d.s[r[14]] ?? "",
+    gameNumber: r[15],
+    year: r[16],
+    split: SPLITS[r[17]] ?? "winter",
+  };
+}
+
+function encodeLog(rows: GameLogRow[]): CompactLog {
+  const d: CompactDict = { p: [], t: [], c: [], s: [], k: [] };
+  const index = { p: new Map<string, number>(), t: new Map<string, number>(), c: new Map<string, number>(), s: new Map<string, number>(), k: new Map<string, number>() };
+  return { v: 2, d, r: rows.map((row) => encodeRow(row, d, index)) };
+}
+
 export function readGameLog(): GameLogRow[] {
   migrateLegacyStats();
-  const rows = readJson<unknown>(GAME_LOG_KEY, []);
-  return Array.isArray(rows) ? rows.filter(isGameLogRow) : [];
+  const raw = readJson<unknown>(GAME_LOG_KEY, null);
+  // Formatul vechi (9204ec7): array de obiecte.
+  if (Array.isArray(raw)) return raw.filter(isGameLogRow);
+  const log = raw as Partial<CompactLog> | null;
+  if (!log || log.v !== 2 || !log.d || !Array.isArray(log.r)) return [];
+  return log.r.map((row) => decodeRow(row, log.d!)).filter((row): row is GameLogRow => row !== null);
 }
 
 function appendRows(rows: GameLogRow[]) {
-  const store = storage();
-  if (!store || rows.length === 0) return;
+  if (!storage() || rows.length === 0) return;
   const log = readGameLog();
   log.push(...rows);
-  store.setItem(GAME_LOG_KEY, JSON.stringify(log));
+  safeSetItem(GAME_LOG_KEY, JSON.stringify(encodeLog(log)));
 }
 
 /** Simularea unei serii AI vs AI scrie o singură dată, la final (ca istoricul). */
@@ -311,7 +397,8 @@ export function archiveGameLog() {
     }
   }
 
-  store.setItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive));
+  // Jurnalul se golește doar dacă arhiva s-a scris (altfel userul vede „Save storage is full” și nu pierde jocurile).
+  if (!safeSetItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive))) return;
   store.removeItem(GAME_LOG_KEY);
 }
 

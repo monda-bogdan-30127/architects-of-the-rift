@@ -48,6 +48,7 @@ import BeAwareDialog, {
 import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 type SeriesScheduleProps = {
   region: string;
@@ -109,7 +110,7 @@ function readSeriesState(): SeriesState {
 function saveSeriesState(state: SeriesState) {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  safeSetItem(STORAGE_KEY, JSON.stringify(state));
   window.dispatchEvent(new Event("rift-series-state-updated"));
 }
 

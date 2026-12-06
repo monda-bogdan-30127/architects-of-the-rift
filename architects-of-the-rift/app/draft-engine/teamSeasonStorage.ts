@@ -5,6 +5,7 @@
 import type { Role } from "@/app/types/champion";
 import type { CompIdentity } from "./compIdentity";
 import { normalizeTeamSeasonStore } from "./storageMigration";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 export type TeamChampionLine = {
   games: number;
@@ -68,7 +69,7 @@ export function readTeamSeasonStore(): TeamSeasonStore {
 function saveTeamSeasonStore(store: TeamSeasonStore) {
   if (storeOverride) return;
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(TEAM_SEASON_STORAGE_KEY, JSON.stringify(normalizeTeamSeasonStore(store)));
+  safeSetItem(TEAM_SEASON_STORAGE_KEY, JSON.stringify(normalizeTeamSeasonStore(store)));
 }
 
 function applyGame(store: TeamSeasonStore, game: TeamSeasonGame) {

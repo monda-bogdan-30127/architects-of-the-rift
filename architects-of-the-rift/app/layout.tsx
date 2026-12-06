@@ -3,6 +3,7 @@ import "./globals.css";
 import BackgroundMusic from "@/components/BackgroundMusic";
 import SoundToggle from "@/components/ui/SoundToggle";
 import { AudioProvider } from "@/components/audio/AudioContext";
+import StorageFullBanner from "@/components/ui/StorageFullBanner";
 
 export const metadata: Metadata = {
   title: "Architects of the Rift",
@@ -20,6 +21,7 @@ export default function RootLayout({
         <AudioProvider>
           <BackgroundMusic />
           <SoundToggle />
+          <StorageFullBanner />
 
           <div className="min-h-screen">
             <div className="mx-auto min-h-screen w-[1120px]">

@@ -25,6 +25,7 @@ import {
   readSpiritStore,
   type SpiritDeltaInput,
 } from "./playerSpiritStorage";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 const SPIRIT_ACCUMULATOR_KEY = "rift-spirit-accumulator";
 
@@ -62,7 +63,7 @@ function readAccumulator(): AccumulatorStore {
 function writeAccumulator(store: AccumulatorStore): void {
   const storage = getLocalStorageSafe();
   if (!storage) return;
-  storage.setItem(SPIRIT_ACCUMULATOR_KEY, JSON.stringify(store));
+  safeSetItem(SPIRIT_ACCUMULATOR_KEY, JSON.stringify(store));
 }
 
 function clearSeriesEntry(seriesId: string): void {

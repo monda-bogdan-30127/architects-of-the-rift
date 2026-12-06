@@ -7,6 +7,7 @@ import type {
   ResolvedHistoryGameInput,
 } from "./playerHistoryTypes";
 import { ROLE_ORDER } from "./draftTypes";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 export const PLAYER_HISTORY_STORAGE_KEY = "rift-player-history";
 const RECENT_WINDOW = 6;
@@ -68,7 +69,7 @@ export function writePlayerHistoryStore(store: PlayerHistoryStore) {
   if (!storage) return;
 
   try {
-    storage.setItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(store));
+    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(store));
   } catch {
     // ignore write failures
   }
@@ -98,7 +99,7 @@ export function flushPlayerHistoryBatch() {
   if (!storage) return;
 
   try {
-    storage.setItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(nextStore));
+    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(nextStore));
   } catch {
     // ignore write failures
   }

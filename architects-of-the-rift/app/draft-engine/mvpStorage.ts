@@ -7,6 +7,8 @@
 // FILE: app/draft-engine/mvpStorage.ts
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { safeSetItem } from "@/app/utils/safeStorage";
+
 const MVP_STORAGE_KEY = "rift-player-mvp-stats";
 
 export type MvpRecord = {
@@ -46,7 +48,7 @@ function readStore(): MvpStore {
 
 function writeStore(store: MvpStore): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(MVP_STORAGE_KEY, JSON.stringify(store));
+  safeSetItem(MVP_STORAGE_KEY, JSON.stringify(store));
 }
 
 function ensureRecord(store: MvpStore, playerId: string): MvpRecord {
@@ -237,7 +239,7 @@ function readSeriesProgress(): SeriesProgressStore {
 
 function writeSeriesProgress(store: SeriesProgressStore): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(SERIES_PROGRESS_KEY, JSON.stringify(store));
+  safeSetItem(SERIES_PROGRESS_KEY, JSON.stringify(store));
 }
 
 /**

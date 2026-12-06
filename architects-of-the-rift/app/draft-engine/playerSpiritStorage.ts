@@ -17,6 +17,7 @@ import {
   type SpiritLabel,
   type SpiritLabelConfig,
 } from "@/app/types/spirit";
+import { safeSetItem } from "@/app/utils/safeStorage";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -172,7 +173,7 @@ export function writeSpiritStore(store: PlayerSpiritStore): void {
     lastUpdatedAt: Date.now(),
   });
 
-  storage.setItem(SPIRIT_STORAGE_KEY, JSON.stringify(normalized));
+  safeSetItem(SPIRIT_STORAGE_KEY, JSON.stringify(normalized));
 }
 
 export function resetSpiritStore(): void {
