@@ -11,7 +11,8 @@ import { competitionLabel } from "@/app/draft-engine/gameLogStorage";
 
 type DisplayAward = PlayerAward & { inGame: boolean };
 
-const SPLIT_RANK: Record<string, number> = { winter: 0, spring: 1, summer: 2 };
+// Split-urile din joc și cele reale (LTA 2025: split-1 … split-3), în ordine cronologică în an.
+const SPLIT_RANK: Record<string, number> = { winter: 0, "split-1": 0, spring: 1, "split-2": 1, summer: 2, "split-3": 2 };
 const AWARD_RANK: Record<PlayerAwardKind, number> = {
   champion: 0,
   finals_mvp: 1,
@@ -29,7 +30,7 @@ const capitalize = (value: string) => `${value[0]?.toUpperCase() ?? ""}${value.s
 
 /** „2027 Spring · LCS · All-Pro 1st Team (Cloud9)”. */
 export function formatAward(award: PlayerAward) {
-  const when = award.split ? `${award.year} ${capitalize(award.split)}` : String(award.year);
+  const when = award.split ? `${award.year} ${capitalize(award.split.replace(/-/g, " "))}` : String(award.year);
   return `${when} · ${competitionLabel(award.league)} · ${AWARD_LABELS[award.award] ?? award.award} (${teamLabel(award.team)})`;
 }
 
