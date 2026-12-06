@@ -1,10 +1,13 @@
-import type {
-  PlayerHistoryRecord,
-  PlayerHistoryStatLine,
-  PlayerHistoryStore,
-} from "./playerHistoryTypes";
+import type { PlayerHistoryStatLine } from "./playerHistoryTypes";
+import {
+  emptyHistoryStatLine,
+  normalizeHistoryStatLine,
+  normalizePlayerHistoryStore,
+  serializePlayerHistoryStore,
+} from "./playerHistoryCodec";
 import type { ActiveDraftSeries } from "./draftTypes";
 import { migrateLegacyStats } from "./gameLogStorage";
+import { safeSetItem } from "@/app/utils/safeStorage";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
 export const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
@@ -42,57 +45,8 @@ function localStorageSafe(): Storage | null {
   return window.localStorage ?? null;
 }
 
-function emptyStatLine(): PlayerHistoryStatLine {
-  return {
-    games: 0,
-    wins: 0,
-    scoreSum: 0,
-    recentScores: [],
-    recentResults: [],
-    lastUpdatedAt: 0,
-  };
-}
-
-function normalizeStatLine(line?: Partial<PlayerHistoryStatLine> | null): PlayerHistoryStatLine {
-  return {
-    games: typeof line?.games === "number" && Number.isFinite(line.games) ? line.games : 0,
-    wins: typeof line?.wins === "number" && Number.isFinite(line.wins) ? line.wins : 0,
-    scoreSum: typeof line?.scoreSum === "number" && Number.isFinite(line.scoreSum) ? line.scoreSum : 0,
-    recentScores: Array.isArray(line?.recentScores) ? line.recentScores.filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : [],
-    recentResults: Array.isArray(line?.recentResults) ? line.recentResults.filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : [],
-    lastUpdatedAt: typeof line?.lastUpdatedAt === "number" && Number.isFinite(line.lastUpdatedAt) ? line.lastUpdatedAt : 0,
-  };
-}
-
-function normalizePlayerHistoryRecord(record?: Partial<PlayerHistoryRecord> | null): PlayerHistoryRecord {
-  const champions: Record<string, PlayerHistoryStatLine> = {};
-  const matchups: Record<string, PlayerHistoryStatLine> = {};
-
-  const rawChampions = record?.champions ?? {};
-  if (rawChampions && typeof rawChampions === "object") {
-    for (const [key, value] of Object.entries(rawChampions)) {
-      champions[key] = normalizeStatLine(value as Partial<PlayerHistoryStatLine>);
-    }
-  }
-
-  const rawMatchups = record?.matchups ?? {};
-  if (rawMatchups && typeof rawMatchups === "object") {
-    for (const [key, value] of Object.entries(rawMatchups)) {
-      matchups[key] = normalizeStatLine(value as Partial<PlayerHistoryStatLine>);
-    }
-  }
-
-  return { champions, matchups };
-}
-
-export function normalizePlayerHistoryStore(raw: unknown): PlayerHistoryStore {
-  if (!raw || typeof raw !== "object") return {};
-  const normalized: PlayerHistoryStore = {};
-  for (const [playerId, value] of Object.entries(raw as Record<string, unknown>)) {
-    normalized[playerId] = normalizePlayerHistoryRecord(value as Partial<PlayerHistoryRecord>);
-  }
-  return normalized;
-}
+// Istoricul jucătorului: normalizarea și formatul compact sunt în playerHistoryCodec (fără dependențe circulare).
+export { normalizePlayerHistoryStore };
 
 const finiteCount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 
@@ -153,7 +107,17 @@ export function migrateAllRiftStorage() {
   const storage = localStorageSafe();
   if (!storage) return;
 
-  normalizeJsonAtKey(storage, PLAYER_HISTORY_KEY, normalizePlayerHistoryStore);
+  // Istoricul se rescrie în formatul compact (citește și formatul vechi).
+  {
+    const raw = storage.getItem(PLAYER_HISTORY_KEY);
+    if (raw) {
+      try {
+        safeSetItem(PLAYER_HISTORY_KEY, serializePlayerHistoryStore(normalizePlayerHistoryStore(JSON.parse(raw))));
+      } catch {
+        storage.removeItem(PLAYER_HISTORY_KEY);
+      }
+    }
+  }
   normalizeJsonAtKey(storage, TEAM_SEASON_KEY, normalizeTeamSeasonStore);
 
   // PLAYTEST_1_FIXES §9: store-urile vechi de statistici devin „Legacy” (gameLogStorage), înainte de primul joc nou.
@@ -182,7 +146,7 @@ export function resetSpiritStorage() {
 }
 
 export function makeSafeStatLine(line?: Partial<PlayerHistoryStatLine> | null): PlayerHistoryStatLine {
-  return normalizeStatLine(line ?? emptyStatLine());
+  return normalizeHistoryStatLine(line ?? emptyHistoryStatLine());
 }
 // PLAYTEST_1_FIXES §7.3 pct. 2 — formatul ligii pe split. Un split început înainte de §7 (double round robin + top 8
 // single elimination) se termină cu formatul vechi; următorul pornește cu formatul nou. Marcajul se scrie prima dată

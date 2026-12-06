@@ -1,4 +1,5 @@
-import { makeSafeStatLine, normalizePlayerHistoryStore } from "./storageMigration";
+import { makeSafeStatLine } from "./storageMigration";
+import { normalizePlayerHistoryStore, serializePlayerHistoryStore } from "./playerHistoryCodec";
 import type { Role } from "@/app/types/champion";
 import type {
   PlayerHistoryRecord,
@@ -69,7 +70,7 @@ export function writePlayerHistoryStore(store: PlayerHistoryStore) {
   if (!storage) return;
 
   try {
-    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(store));
+    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, serializePlayerHistoryStore(store));
   } catch {
     // ignore write failures
   }
@@ -99,7 +100,7 @@ export function flushPlayerHistoryBatch() {
   if (!storage) return;
 
   try {
-    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, JSON.stringify(nextStore));
+    safeSetItem(PLAYER_HISTORY_STORAGE_KEY, serializePlayerHistoryStore(nextStore));
   } catch {
     // ignore write failures
   }

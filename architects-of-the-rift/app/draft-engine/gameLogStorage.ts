@@ -18,7 +18,8 @@
 // (array de obiecte, 9204ec7) se citește în continuare și se rescrie compact la următorul joc.
 
 import type { Role } from "@/app/types/champion";
-import type { PlayerHistoryStatLine, PlayerHistoryStore } from "./playerHistoryTypes";
+import type { PlayerHistoryStatLine } from "./playerHistoryTypes";
+import { normalizePlayerHistoryStore } from "./playerHistoryCodec";
 import type { SplitName } from "@/app/utils/splitHistoryStorage";
 import { safeSetItem } from "@/app/utils/safeStorage";
 
@@ -140,7 +141,8 @@ export function migrateLegacyStats() {
     (players[playerId] ??= { games: 0, wins: 0, scoreSum: 0, kda: null, gameMvps: 0, champions: {} });
 
   // Istoricul pe campion (tot de la New Game): jocuri, victorii, note.
-  const history = readJson<PlayerHistoryStore>(PLAYER_HISTORY_KEY, {});
+  // Formatul compact sau cel vechi.
+  const history = normalizePlayerHistoryStore(readJson<unknown>(PLAYER_HISTORY_KEY, {}));
   for (const [playerId, record] of Object.entries(history ?? {})) {
     for (const [championId, line] of Object.entries(record?.champions ?? {}) as [string, PlayerHistoryStatLine][]) {
       const games = finite(line?.games);
