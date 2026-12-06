@@ -13,17 +13,10 @@ import {
 } from "@/app/draft-engine/draftEngine";
 import { simulateAiVsAiSeries } from "@/app/draft-engine/aiSeriesSimulator";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
-import {
-  getMvpRace,
-  getBestTop,
-  getBestJungle,
-  getBestMid,
-  getBestAdc,
-  getBestSupport,
-} from "@/app/draft-engine/awardsUtils";
+import { getRegularSeasonAwards, recordRegularSeasonAwards, recordSplitEndAwards } from "@/app/draft-engine/awardsStorage";
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
 import { getPlayoffAck, saveFinalsMvp, savePlayoffChampion } from "@/app/utils/playoffStorage";
-import { getCurrentSplit, isSplitArchived } from "@/app/utils/splitHistoryStorage";
+import { getCurrentSplit, getCurrentSplitInfo, isSplitArchived } from "@/app/utils/splitHistoryStorage";
 import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import {
   buildRoundRobinSchedule,
@@ -58,24 +51,11 @@ type SeriesScheduleProps = {
   playoffAckVersion?: number;
 };
 
-type AwardPlayer = {
-  playerId: string;
-  name: string;
-  team: string;
-  role: string;
-  avgScore: number;
-  record: string;
-};
-
 type AwardsDialogProps = {
   open: boolean;
   mvpName: string;
-  topName: string;
-  jungleName: string;
-  midName: string;
-  adcName: string;
-  supportName: string;
-  bestStaffLabel: string;
+  allProFirst: string[];
+  mostPotmName: string;
   onClose: () => void;
 };
 
@@ -89,10 +69,6 @@ function getWinsNeeded(bestOf: 3 | 5) {
 
 function getAwardsShownStorageKey(region: string) {
   return `${REGULAR_SEASON_AWARDS_SHOWN_KEY_PREFIX}-${region.toLowerCase()}`;
-}
-
-function getAwardWinnerName(players: AwardPlayer[] | undefined) {
-  return players?.[0]?.name ?? "Player Name";
 }
 
 function readSeriesState(): SeriesState {
@@ -173,12 +149,8 @@ function getDeterministicSeriesResult(
 function AwardsDialog({
   open,
   mvpName,
-  topName,
-  jungleName,
-  midName,
-  adcName,
-  supportName,
-  bestStaffLabel,
+  allProFirst,
+  mostPotmName,
   onClose,
 }: AwardsDialogProps) {
   useEffect(() => {
@@ -232,12 +204,11 @@ function AwardsDialog({
                 </p>
 
                 <p className="body-large text-[var(--text-primary)]">
-                  All-Pro Team: {topName}, {jungleName}, {midName}, {adcName},{" "}
-                  {supportName}
+                  All-Pro 1st Team: {allProFirst.length > 0 ? allProFirst.join(", ") : "—"}
                 </p>
 
                 <p className="body-large text-[var(--text-primary)]">
-                  Best Staff: {bestStaffLabel}
+                  Most Player of the Match: {mostPotmName}
                 </p>
               </div>
             </div>
@@ -466,33 +437,25 @@ export default function SeriesSchedule({
     return getAwardsShownStorageKey(region);
   }, [region]);
 
-  const mvpWinnerName = useMemo(() => getAwardWinnerName(getMvpRace()), []);
-  const bestTopName = useMemo(() => getAwardWinnerName(getBestTop()), []);
-  const bestJungleName = useMemo(() => getAwardWinnerName(getBestJungle()), []);
-  const bestMidName = useMemo(() => getAwardWinnerName(getBestMid()), []);
-  const bestAdcName = useMemo(() => getAwardWinnerName(getBestAdc()), []);
-  const bestSupportName = useMemo(() => getAwardWinnerName(getBestSupport()), []);
-
-  const bestStaffLabel = useMemo(() => {
-    const bestTeam = regularStandings[0]?.team;
-
-    if (!bestTeam) {
-      return "Team with Best Record";
-    }
-
-    return `${bestTeam.name} (${regularStandings[0].wins}-${regularStandings[0].losses})`;
-  }, [regularStandings]);
+  // PLAYTEST_1_FIXES §10.1: premiile de sezon se scriu în rift-awards când sezonul regulat se termină; dialogul le
+  // citește de acolo (înainte, numele se calculau o dată la montare și puteau fi vechi).
+  const league = useMemo(() => ({ type: "league" as const, id: region.toLowerCase() }), [region]);
+  const [seasonAwards, setSeasonAwards] = useState<ReturnType<typeof getRegularSeasonAwards> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!regularSeasonComplete) return;
 
+    const { year, split } = getCurrentSplitInfo();
+    recordRegularSeasonAwards(league, year, split);
+
     const alreadyShown = window.localStorage.getItem(awardsShownStorageKey) === "true";
     if (alreadyShown) return;
 
     window.localStorage.setItem(awardsShownStorageKey, "true");
+    setSeasonAwards(getRegularSeasonAwards(league, year, split));
     setIsAwardsDialogOpen(true);
-  }, [awardsShownStorageKey, regularSeasonComplete]);
+  }, [awardsShownStorageKey, league, regularSeasonComplete]);
 
   useEffect(() => {
     if (isAwardsDialogOpen) return;
@@ -548,14 +511,27 @@ export default function SeriesSchedule({
     const winnerTeam = teamsBySlug[championSlug];
     if (!winnerTeam) return;
     if (openedPlayoffDialog.current === `${split}-finals`) return;
+    const finalSeriesId = bracketMatches.find((match) => match.template.key === format.bracket.finalKey)?.series?.id;
     const finalsMvp =
-      getTeamFinalsMvpCandidate(winnerTeam.slug, winnerTeam.name) ?? {
+      getTeamFinalsMvpCandidate(winnerTeam.slug, winnerTeam.name, finalSeriesId) ?? {
         playerName: `${winnerTeam.abbreviation} Player`,
         team: winnerTeam.name,
         grade: 8.5,
       };
     savePlayoffChampion(winnerTeam.name);
     saveFinalsMvp(finalsMvp);
+    // §10.1: titlul pe fiecare jucător al echipei campioane și Finals MVP (idempotent, deci și după reload).
+    const { year, split: splitName } = getCurrentSplitInfo();
+    recordRegularSeasonAwards(league, year, splitName);
+    const save = readJson<DraftSave>(SAVE_KEY);
+    recordSplitEndAwards({
+      league,
+      year,
+      split: splitName,
+      championTeamSlug: winnerTeam.slug,
+      rosterPlayerIds: Object.values(save?.updatedTeamRosters?.[winnerTeam.id] ?? {}),
+      finalsMvpPlayerId: finalsMvp.playerId ?? null,
+    });
     open(`${split}-finals`, {
       open: true,
       round: roundCount,
@@ -564,7 +540,7 @@ export default function SeriesSchedule({
       results: describeRoundResults(format, bracketMatches, roundCount, teamsBySlug),
       finalsMvp,
     });
-  }, [bracketMatches, format, onOpenPlayoffResults, playoffAckVersion, region, regularSeasonComplete, teamsBySlug]);
+  }, [bracketMatches, format, league, onOpenPlayoffResults, playoffAckVersion, region, regularSeasonComplete, teamsBySlug]);
 
   const handleResolveSeries = async (
     series: SeriesDefinition,
@@ -690,13 +666,9 @@ export default function SeriesSchedule({
     <>
       <AwardsDialog
         open={isAwardsDialogOpen}
-        mvpName={mvpWinnerName}
-        topName={bestTopName}
-        jungleName={bestJungleName}
-        midName={bestMidName}
-        adcName={bestAdcName}
-        supportName={bestSupportName}
-        bestStaffLabel={bestStaffLabel}
+        mvpName={seasonAwards?.mvp ?? "—"}
+        allProFirst={seasonAwards?.allProFirst ?? []}
+        mostPotmName={seasonAwards?.mostPotm ?? "—"}
         onClose={() => setIsAwardsDialogOpen(false)}
       />
 

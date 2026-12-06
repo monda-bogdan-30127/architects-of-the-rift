@@ -20,6 +20,8 @@ import {
 } from "@/app/draft-engine/gameLogStorage";
 import { getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
 import { ChampionStatsTable, StatFilters, StatSummary } from "@/components/ui/PlayerStatsTab";
+import PlayerAwardsTab from "@/components/ui/PlayerAwardsTab";
+import { readAwards, type AwardRecord } from "@/app/draft-engine/awardsStorage";
 import { champions } from "@/app/data/champions";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
@@ -141,7 +143,7 @@ function ArrowButton({
   );
 }
 
-type PlayerTab = "stats" | "mastery" | "spirit";
+type PlayerTab = "stats" | "mastery" | "spirit" | "awards";
 type MasterySort = "grade" | "alpha";
 
 const GRADE_COLORS: Record<ChampionMasteryGrade, { bg: string; text: string; border: string }> = {
@@ -432,6 +434,7 @@ function PlayerCard({
   currentSplit,
   selection,
   onSelectionChange,
+  inGameAwards,
   isControlledTeam,
 }: {
   player: Player | null;
@@ -440,6 +443,7 @@ function PlayerCard({
   currentSplit: CurrentSplit;
   selection: StatSelection;
   onSelectionChange: (selection: StatSelection) => void;
+  inGameAwards: AwardRecord[];
   isControlledTeam: boolean;
 }) {
   // PLAYTEST_1_FIXES §9: statisticile pe selecția curentă (split, competiție, stage), din jurnal / arhivă / Legacy.
@@ -577,9 +581,10 @@ function PlayerCard({
             }}
           >
             {(
+              // §10.2: AWARDS pe orice jucător, după SPIRIT LOG (care e doar la echipa ta).
               isControlledTeam
-                ? (["stats", "mastery", "spirit"] as PlayerTab[])
-                : (["stats", "mastery"] as PlayerTab[])
+                ? (["stats", "mastery", "spirit", "awards"] as PlayerTab[])
+                : (["stats", "mastery", "awards"] as PlayerTab[])
             ).map((tab) => {
               const isActive = activeTab === tab;
               const label =
@@ -587,7 +592,9 @@ function PlayerCard({
                   ? "STATS"
                   : tab === "mastery"
                     ? "CHAMPION MASTERY"
-                    : "SPIRIT LOG";
+                    : tab === "awards"
+                      ? "AWARDS"
+                      : "SPIRIT LOG";
               return (
                 <button
                   key={tab}
@@ -649,6 +656,8 @@ function PlayerCard({
               sort={masterySort}
               onSortChange={setMasterySort}
             />
+          ) : activeTab === "awards" && player ? (
+            <PlayerAwardsTab player={player} inGameAwards={inGameAwards} />
           ) : activeTab === "spirit" && player && isControlledTeam ? (
             <SpiritLogTab playerId={player.id} />
           ) : (
@@ -755,6 +764,7 @@ export default function RostersPage() {
   // PLAYTEST_1_FIXES §9: sursele de statistici (citite o dată) și selecția, comună tuturor jucătorilor.
   const [currentSplit, setCurrentSplit] = useState<CurrentSplit>(() => ({ year: 2027, split: "winter" }));
   const [statSources, setStatSources] = useState<StatSources>({ log: [], archive: {}, legacy: null, currentSplitKey: "" });
+  const [inGameAwards, setInGameAwards] = useState<AwardRecord[]>([]);
   const [statSelection, setStatSelection] = useState<StatSelection>({ split: CURRENT_SPLIT_SELECTION, competition: "all", stage: "regular" });
 
   const [selectedTeamIndex, setSelectedTeamIndex] = useState(0);
@@ -780,6 +790,7 @@ export default function RostersPage() {
       const splitInfo = getCurrentSplitInfo();
       setCurrentSplit(splitInfo);
       setStatSources(readStatSources(splitInfo.year, splitInfo.split));
+      setInGameAwards(readAwards());
     };
     loadFromStorage(true);
     const onStorage = () => loadFromStorage(false);
@@ -959,6 +970,7 @@ export default function RostersPage() {
                     currentSplit={currentSplit}
                     selection={statSelection}
                     onSelectionChange={setStatSelection}
+                    inGameAwards={inGameAwards}
                     isControlledTeam={isControlledTeam}
                   />
                 </div>

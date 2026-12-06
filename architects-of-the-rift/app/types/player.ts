@@ -149,6 +149,30 @@ export type PlayerAdaptationProfile = {
   matchupLearning: number;
 };
 
+/** PLAYTEST_1_FIXES §10 — tipul de premiu (din joc și real). */
+export type PlayerAwardKind =
+  | "champion"
+  | "season_mvp"
+  | "finals_mvp"
+  | "all_pro_1"
+  | "all_pro_2"
+  | "all_pro_3"
+  | "most_potm"
+  | "rookie_of_the_year";
+
+/**
+ * §10 — un premiu al jucătorului. `league` = competiția: { type: "league", id: "lck" } sau
+ * { type: "international", id: "worlds" | "msi" | "first-stand" }. `split` = null la premiile pe an și la turnee.
+ * `team` = slug-ul echipei din joc, sau numele echipei când nu există în joc (premiile reale din trecut).
+ */
+export type PlayerAward = {
+  award: PlayerAwardKind;
+  league: { type: "league" | "international"; id: string };
+  year: number;
+  split: string | null;
+  team: string;
+};
+
 export type Player = {
   id: string;
   slug: string;
@@ -172,4 +196,8 @@ export type Player = {
   phaseProfile?: PlayerPhaseProfile;
   archetypeAffinity?: PlayerArchetypeAffinity;
   adaptationProfile?: PlayerAdaptationProfile;
+  /** §10.3 — anul primului split în tier 1 (LCK, LPL, LEC, LCS și predecesorii lor). Vine din chatul de date. */
+  debutYear?: number;
+  /** §10.3 — premiile reale din trecut (doar cele mari). Vin din chatul de date. */
+  awards?: PlayerAward[];
 };

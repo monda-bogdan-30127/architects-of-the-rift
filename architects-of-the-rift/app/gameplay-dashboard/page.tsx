@@ -24,6 +24,7 @@ import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
 import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
+import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 
 type DraftSave = {
@@ -105,6 +106,9 @@ export default function GameplayDashboardPage() {
 
       // §9: jurnalul split-ului intră în arhivă (statisticile split-ului rămân în selectorul din Roster).
       archiveGameLog();
+      // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
+      const splitInfo = getCurrentSplitInfo();
+      if (splitInfo.split === "summer") recordRookieOfTheYear({ type: "league", id: standingsRegion.toLowerCase() }, splitInfo.year);
       incrementSplit();
       startNextSplit();
       return;

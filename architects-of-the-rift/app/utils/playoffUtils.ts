@@ -3,15 +3,22 @@ import { readGameLog, splitKey } from "@/app/draft-engine/gameLogStorage";
 import { getCurrentSplitInfo } from "./splitHistoryStorage";
 import type { FinalsMvpResult } from "./playoffTypes";
 
+/** §10.1: Finals MVP = nota medie cea mai mare în Grand Final (`finalSeriesId`), din echipa campioană. */
 export function getTeamFinalsMvpCandidate(
   teamSlug: string,
-  teamName: string
+  teamName: string,
+  finalSeriesId?: string
 ): FinalsMvpResult | null {
-  // PLAYTEST_1_FIXES §9: playoff-ul split-ului curent, din jurnalul de joc (§10 îl restrânge la Grand Final).
+  // PLAYTEST_1_FIXES §9 / §10: playoff-ul split-ului curent, din jurnalul de joc; doar Grand Final, când e dată.
   const { year, split } = getCurrentSplitInfo();
   const current = splitKey(year, split);
   const logs = readGameLog().filter(
-    (log) => log.teamSlug === teamSlug && log.stage === "playoff" && log.competition.type === "league" && splitKey(log.year, log.split) === current
+    (log) =>
+      log.teamSlug === teamSlug &&
+      log.stage === "playoff" &&
+      log.competition.type === "league" &&
+      splitKey(log.year, log.split) === current &&
+      (!finalSeriesId || log.seriesId === finalSeriesId)
   );
 
   if (logs.length === 0) {
@@ -48,6 +55,7 @@ export function getTeamFinalsMvpCandidate(
   const player = players.find((entry) => entry.id === bestPlayerId);
 
   return {
+    playerId: bestPlayerId,
     playerName: player?.name ?? "Player Name",
     team: teamName,
     grade: Number(bestAverage.toFixed(2)),

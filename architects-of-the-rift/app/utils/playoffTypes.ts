@@ -1,4 +1,6 @@
 export type FinalsMvpResult = {
+  /** §10: pentru premiul din rift-awards (lipsă în valorile salvate înainte). */
+  playerId?: string;
   playerName: string;
   team: string;
   grade: number;
