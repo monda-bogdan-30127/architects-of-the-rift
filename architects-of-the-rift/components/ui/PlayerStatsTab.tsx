@@ -10,6 +10,7 @@ import {
   CURRENT_SPLIT_SELECTION,
   LEGACY_SELECTION,
   competitionKey,
+  competitionLabel,
   listStatCompetitions,
   listStatSplits,
   type ChampionStatLine,
@@ -60,8 +61,6 @@ function ChipRow({ title, options, value, onChange }: { title: string; options: 
     </div>
   );
 }
-
-const competitionLabel = (competition: Competition) => competition.id.toUpperCase();
 
 const STAGE_OPTIONS: Option[] = [
   { value: "regular", label: "Regular Season" },

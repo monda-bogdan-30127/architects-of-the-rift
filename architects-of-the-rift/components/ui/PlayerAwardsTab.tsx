@@ -7,10 +7,10 @@ import { useMemo } from "react";
 import { teams } from "@/app/data/teams";
 import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { AWARD_LABELS, type AwardRecord } from "@/app/draft-engine/awardsStorage";
+import { competitionLabel } from "@/app/draft-engine/gameLogStorage";
 
 type DisplayAward = PlayerAward & { inGame: boolean };
 
-const INTERNATIONAL_LABELS: Record<string, string> = { worlds: "Worlds", msi: "MSI", "first-stand": "First Stand" };
 const SPLIT_RANK: Record<string, number> = { winter: 0, spring: 1, summer: 2 };
 const AWARD_RANK: Record<PlayerAwardKind, number> = {
   champion: 0,
@@ -23,11 +23,6 @@ const AWARD_RANK: Record<PlayerAwardKind, number> = {
   most_potm: 7,
 };
 const MVP_AWARDS: PlayerAwardKind[] = ["season_mvp", "finals_mvp"];
-
-export function competitionLabel(league: PlayerAward["league"]) {
-  if (league.type === "international") return INTERNATIONAL_LABELS[league.id] ?? league.id.replace(/-/g, " ");
-  return league.id.replace(/-/g, " ").toUpperCase();
-}
 
 const teamLabel = (team: string) => teams.find((entry) => entry.slug === team || entry.id === team)?.name ?? team;
 const capitalize = (value: string) => `${value[0]?.toUpperCase() ?? ""}${value.slice(1)}`;

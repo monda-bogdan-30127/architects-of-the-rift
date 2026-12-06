@@ -13,7 +13,7 @@
 
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
-import type { PlayerAward, PlayerAwardKind } from "@/app/types/player";
+import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { FIRST_SPLIT_YEAR, SPLIT_ORDER, type SplitName } from "@/app/utils/splitHistoryStorage";
 import { safeSetItem } from "@/app/utils/safeStorage";
 import { getAllProByRole, getMostPlayerOfTheMatch, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
@@ -119,9 +119,15 @@ export function getRookieEligibilityYear(debutYear: number | undefined): number 
 
 export const ROOKIE_MIN_GAMES = 6;
 
+/** Eligibil la Rookie of the Year din joc în `year`: debutul potrivit și fără un Rookie of the Year real înainte (§10.3). */
+export function isRookieEligible(player: Pick<Player, "debutYear" | "awards">, year: number) {
+  if (getRookieEligibilityYear(player.debutYear) !== year) return false;
+  return !(player.awards ?? []).some((award) => award.award === "rookie_of_the_year" && award.year < year);
+}
+
 export function recordRookieOfTheYear(league: Competition, year: number) {
   if (hasAward("rookie_of_the_year", league, year, null)) return;
-  const eligible = new Set(players.filter((player) => getRookieEligibilityYear(player.debutYear) === year).map((player) => player.id));
+  const eligible = new Set(players.filter((player) => isRookieEligible(player, year)).map((player) => player.id));
   if (eligible.size === 0) return;
 
   const sources = readStatSources(year, "summer");

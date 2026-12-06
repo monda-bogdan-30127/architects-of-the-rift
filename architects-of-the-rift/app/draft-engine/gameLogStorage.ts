@@ -96,6 +96,19 @@ export type LegacyPlayerStats = {
 export type LegacyStats = { players: Record<string, LegacyPlayerStats> };
 
 export const competitionKey = (competition: Competition) => `${competition.type}:${competition.id}`;
+
+// Numele afișate ale competițiilor (și ale ligilor vechi din premiile reale, §10.3). Restul: id-ul cu majuscule.
+const COMPETITION_LABELS: Record<string, string> = {
+  "eu-lcs": "EU LCS",
+  "na-lcs": "NA LCS",
+  lms: "LMS",
+  worlds: "Worlds",
+  msi: "MSI",
+  "first-stand": "First Stand",
+};
+
+export const competitionLabel = (competition: Competition) =>
+  COMPETITION_LABELS[competition.id] ?? competition.id.replace(/-/g, " ").toUpperCase();
 export const splitKey = (year: number, split: SplitName) => `${year}-${split}`;
 
 const emptyTuple = (): StatTuple => [0, 0, 0, 0, 0, 0, 0];
