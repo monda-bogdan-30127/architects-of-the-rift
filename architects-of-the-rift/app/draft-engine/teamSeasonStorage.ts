@@ -1,6 +1,6 @@
 // Statistici de sezon pe echipă (DRAFT_THINKING §7.2): campionii cu care joacă și
 // câștigă fiecare echipă și identitățile compozițiilor. Același tipar ca
-// playerSeasonStorage (batch, guard pe `window`, normalizare în storageMigration).
+// jurnalul de joc (gameLogStorage: batch, guard pe `window`); normalizarea în storageMigration.
 
 import type { Role } from "@/app/types/champion";
 import type { CompIdentity } from "./compIdentity";

@@ -41,6 +41,10 @@ export default function HomePage() {
     localStorage.removeItem("rift-player-mvp-stats");
     localStorage.removeItem("rift-series-mvp-progress");
     localStorage.removeItem("rift-team-season-champions"); // DRAFT_THINKING §7: favoriții de sezon pe echipă
+    // PLAYTEST_1_FIXES §9: jurnalul de joc, arhiva pe split și statisticile Legacy.
+    localStorage.removeItem("rift-game-log");
+    localStorage.removeItem("rift-split-archive");
+    localStorage.removeItem("rift-legacy-stats");
     // PLAYTEST_1_FIXES §7: calendarul o ia de la Winter 2027 (split-ul curent, istoricul, confirmările de rundă,
     // formatul pe split, campioana și Finals MVP ale ultimului split, dialogul de premii).
     localStorage.removeItem("rift-current-split");

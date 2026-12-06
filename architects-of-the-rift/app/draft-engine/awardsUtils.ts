@@ -1,7 +1,6 @@
-import { readPlayerSeasonStore } from "./playerSeasonStorage";
 import { players } from "@/app/data/players";
-import { getPlayerGameMvpCount } from "./mvpStorage";
-import { getPlayerAverageKda } from "./kdaStorage";
+import { readGameLog, splitKey, type GameLogRow } from "./gameLogStorage";
+import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 
 export type AwardEntry = {
   playerId: string;
@@ -50,9 +49,25 @@ function normalizeAgainstMax(values: number[]): number[] {
   return values.map((v) => clamp(v / max, 0, 1));
 }
 
+/**
+ * PLAYTEST_1_FIXES §9: sezonul regulat al split-ului curent, în ligă, din jurnalul de joc. Game MVP-urile și KDA-ul
+ * sunt tot din sezonul ăsta (înainte veneau din store-uri care nu se resetau la split nou).
+ */
+function readRegularSeasonRows(): GameLogRow[] {
+  const { year, split } = getCurrentSplitInfo();
+  const current = splitKey(year, split);
+  return readGameLog().filter((row) => row.stage === "regular" && row.competition.type === "league" && splitKey(row.year, row.split) === current);
+}
+
+function kdaRatio(rows: GameLogRow[]) {
+  const kills = rows.reduce((sum, row) => sum + row.kills, 0);
+  const deaths = rows.reduce((sum, row) => sum + row.deaths, 0);
+  const assists = rows.reduce((sum, row) => sum + row.assists, 0);
+  return (kills + assists) / Math.max(1, deaths);
+}
+
 function buildEntries(role?: string): AwardEntry[] {
-  const store = readPlayerSeasonStore();
-  const logs = (store.logs ?? []).filter((log) => log.bestOf === 3);
+  const logs = readRegularSeasonRows();
 
   const grouped = new Map<string, typeof logs>();
 
@@ -97,8 +112,8 @@ function buildEntries(role?: string): AwardEntry[] {
     const avgScore   = average(scores);
     const last5      = average(recent);
     const winRate    = wins / Math.max(1, playerLogs.length);
-    const gameMvps   = getPlayerGameMvpCount(playerId);
-    const kda        = getPlayerAverageKda(playerId) ?? 0;
+    const gameMvps   = playerLogs.filter((log) => log.isGameMvp).length;
+    const kda        = kdaRatio(playerLogs);
 
     raw.push({
       playerId,

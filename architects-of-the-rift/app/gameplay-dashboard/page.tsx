@@ -23,6 +23,7 @@ import { describeLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFor
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
+import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 
 type DraftSave = {
@@ -102,6 +103,8 @@ export default function GameplayDashboardPage() {
         regularSeasonMvp,
       });
 
+      // §9: jurnalul split-ului intră în arhivă (statisticile split-ului rămân în selectorul din Roster).
+      archiveGameLog();
       incrementSplit();
       startNextSplit();
       return;

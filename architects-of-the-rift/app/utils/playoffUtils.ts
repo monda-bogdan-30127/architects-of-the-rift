@@ -1,14 +1,17 @@
 import { players } from "@/app/data/players";
-import { readPlayerSeasonStore } from "@/app/draft-engine/playerSeasonStorage";
+import { readGameLog, splitKey } from "@/app/draft-engine/gameLogStorage";
+import { getCurrentSplitInfo } from "./splitHistoryStorage";
 import type { FinalsMvpResult } from "./playoffTypes";
 
 export function getTeamFinalsMvpCandidate(
   teamSlug: string,
   teamName: string
 ): FinalsMvpResult | null {
-  const store = readPlayerSeasonStore();
-  const logs = (store.logs ?? []).filter(
-    (log) => log.teamSlug === teamSlug && log.bestOf === 5
+  // PLAYTEST_1_FIXES §9: playoff-ul split-ului curent, din jurnalul de joc (§10 îl restrânge la Grand Final).
+  const { year, split } = getCurrentSplitInfo();
+  const current = splitKey(year, split);
+  const logs = readGameLog().filter(
+    (log) => log.teamSlug === teamSlug && log.stage === "playoff" && log.competition.type === "league" && splitKey(log.year, log.split) === current
   );
 
   if (logs.length === 0) {

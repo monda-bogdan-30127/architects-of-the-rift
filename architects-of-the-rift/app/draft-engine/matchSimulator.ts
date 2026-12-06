@@ -101,7 +101,8 @@ import {
 } from "./playerHistoryEvaluator";
 import { updatePlayerHistoryFromResolvedGame } from "./playerHistoryStorage";
 import { recordTeamSeasonGames } from "./teamSeasonStorage";
-import { recordGames } from "./playerSeasonStorage";
+import { recordGameLogRows } from "./gameLogStorage";
+import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 import {
   computeLaneSnowball,
   getChampionPowerSpikeMultiplier,
@@ -115,8 +116,7 @@ import {
   checkComebackReversal,
 } from "./advancedDraftReading";
 import { computeStatlineScore, generatePlayerKDAs, generateGameLength, KDA_CONFIG } from "./kdaGenerator";
-import { recordGameKdas } from "./kdaStorage";
-import { recordPlayerGameMvp, trackSeriesGame } from "./mvpStorage";
+import { trackSeriesGame } from "./mvpStorage";
 import {
   applyMasteryToFit,
   getMasteryVarianceFactor,
@@ -1068,7 +1068,7 @@ function buildPlayerScores(args: {
         role,
         playerId: entry.playerId,
         playerName: player.name,
-        championId: entry.championId,
+        championId: entry.championId || "unknown",
         championName: champion.name,
         score: round1(score),
         laneScore: round1(entry.laneScore),
@@ -1092,6 +1092,50 @@ function buildPlayerScores(args: {
     if (sideOrder !== 0) return sideOrder;
     return ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role);
   });
+}
+
+/**
+ * PLAYTEST_1_FIXES §9 — un rând în jurnalul de joc pe jucător. Competiția: liga echipei (turneele internaționale
+ * vor scrie `international` + id-ul turneului); stage-ul din id-ul seriei; anul și split-ul din calendar.
+ */
+function recordGameLog(args: {
+  playerScores: PlayerGameScore[];
+  blueTeamSlug: string;
+  redTeamSlug: string;
+  winnerSide: "blue" | "red";
+  mvpPlayerId: string | null;
+  seriesId: string;
+  gameNumber: number;
+}) {
+  if (typeof window === "undefined") return;
+  const region = teams.find((team) => team.slug === args.blueTeamSlug)?.region.toLowerCase() ?? "unknown";
+  const { year, split } = getCurrentSplitInfo();
+  const stage = args.seriesId.toLowerCase().includes("playoff") ? "playoff" : "regular";
+  recordGameLogRows(
+    args.playerScores.map((entry) => {
+      const isBlue = entry.side === "blue";
+      return {
+        playerId: entry.playerId,
+        teamSlug: isBlue ? args.blueTeamSlug : args.redTeamSlug,
+        role: entry.role,
+        championId: entry.championId,
+        opponentTeamSlug: isBlue ? args.redTeamSlug : args.blueTeamSlug,
+        side: entry.side,
+        kills: entry.kills,
+        deaths: entry.deaths,
+        assists: entry.assists,
+        score: entry.score,
+        result: entry.side === args.winnerSide ? "win" : "loss",
+        isGameMvp: entry.playerId === args.mvpPlayerId,
+        competition: { type: "league", id: region },
+        stage,
+        seriesId: args.seriesId,
+        gameNumber: args.gameNumber,
+        year,
+        split,
+      };
+    }),
+  );
 }
 
 export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationResult {
@@ -1563,18 +1607,16 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
   const seriesScore = computeSeriesScoreAfterGame(input, finalWinnerSide);
   const reason = buildReason({ winnerSide: finalWinnerSide, blueScores, redScores });
 
-  recordGames(
-    playerScores.map((playerScore) => ({
-      playerId: playerScore.playerId,
-      teamSlug:
-        playerScore.side === "blue" ? gameTeamSlugs.blueTeamSlug : gameTeamSlugs.redTeamSlug,
-      role: playerScore.role,
-      score: playerScore.score,
-      side: playerScore.side,
-      result: playerScore.side === finalWinnerSide ? "win" : "loss",
-      bestOf: input.series.bo,
-    }))
-  );
+  // PLAYTEST_1_FIXES §9: jurnalul de joc (doar afișare: statistici, premii; nu intră înapoi în simulare).
+  recordGameLog({
+    playerScores,
+    blueTeamSlug: gameTeamSlugs.blueTeamSlug,
+    redTeamSlug: gameTeamSlugs.redTeamSlug,
+    winnerSide: finalWinnerSide,
+    mvpPlayerId: mvp?.playerId ?? null,
+    seriesId: input.series.seriesId,
+    gameNumber: input.game.number,
+  });
 
   updatePlayerHistoryFromResolvedGame({
     winnerSide: finalWinnerSide,
@@ -1601,21 +1643,6 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
       compIdentity: redDraftEval.compIdentity,
     },
   ]);
-
-  // Record KDAs to localStorage for roster page display
-  recordGameKdas(
-    playerScores.map((entry) => ({
-      playerId: entry.playerId,
-      kills: entry.kills,
-      deaths: entry.deaths,
-      assists: entry.assists,
-    }))
-  );
-
-  // ── MVP tracking ──────────────────────────────────────────────────────────
-  if (mvp?.playerId) {
-    recordPlayerGameMvp(mvp.playerId);
-  }
 
   const winsToClinch = Math.ceil(input.series.bo / 2);
   const seriesComplete =

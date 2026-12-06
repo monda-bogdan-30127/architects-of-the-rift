@@ -3,15 +3,14 @@ import type {
   PlayerHistoryStatLine,
   PlayerHistoryStore,
 } from "./playerHistoryTypes";
-import type { PlayerSeasonStore, PlayerGameLog } from "./playerSeasonStorage";
 import type { ActiveDraftSeries } from "./draftTypes";
+import { migrateLegacyStats } from "./gameLogStorage";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
 export const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
 export const RIFT_STORAGE_VERSION = 2;
 
 const PLAYER_HISTORY_KEY = "rift-player-history";
-const PLAYER_SEASON_STATS_KEY = "rift-player-season-stats";
 const SAVE_KEY = "rift-draft-save";
 const SERIES_SAVE_KEY = "rift-series-state";
 const ACTIVE_DRAFT_SERIES_KEY = "rift-active-series-draft";
@@ -95,31 +94,6 @@ export function normalizePlayerHistoryStore(raw: unknown): PlayerHistoryStore {
   return normalized;
 }
 
-function normalizeGameLog(raw: Partial<PlayerGameLog> | null | undefined): PlayerGameLog | null {
-  if (!raw?.playerId || !raw.teamSlug || !raw.role) return null;
-  if (typeof raw.score !== "number" || !Number.isFinite(raw.score)) return null;
-  if (raw.side !== "blue" && raw.side !== "red") return null;
-  if (raw.result !== "win" && raw.result !== "loss") return null;
-  if (typeof raw.bestOf !== "number" || !Number.isFinite(raw.bestOf)) return null;
-
-  return {
-    playerId: raw.playerId,
-    teamSlug: raw.teamSlug,
-    role: raw.role,
-    score: raw.score,
-    side: raw.side,
-    result: raw.result,
-    bestOf: raw.bestOf,
-  };
-}
-
-export function normalizePlayerSeasonStore(raw: unknown): PlayerSeasonStore {
-  const logs = Array.isArray((raw as PlayerSeasonStore | null | undefined)?.logs)
-    ? ((raw as PlayerSeasonStore).logs.map((entry) => normalizeGameLog(entry)).filter((entry): entry is PlayerGameLog => entry !== null))
-    : [];
-  return { logs };
-}
-
 const finiteCount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 
 /** DRAFT_THINKING §7.2 — store-ul de sezon pe echipă (`rift-team-season-champions`). */
@@ -180,8 +154,10 @@ export function migrateAllRiftStorage() {
   if (!storage) return;
 
   normalizeJsonAtKey(storage, PLAYER_HISTORY_KEY, normalizePlayerHistoryStore);
-  normalizeJsonAtKey(storage, PLAYER_SEASON_STATS_KEY, normalizePlayerSeasonStore);
   normalizeJsonAtKey(storage, TEAM_SEASON_KEY, normalizeTeamSeasonStore);
+
+  // PLAYTEST_1_FIXES §9: store-urile vechi de statistici devin „Legacy” (gameLogStorage), înainte de primul joc nou.
+  migrateLegacyStats();
 
   validateJsonAtKey(storage, SAVE_KEY);
   validateJsonAtKey(storage, SERIES_SAVE_KEY);

@@ -11,7 +11,7 @@ import {
   seriesIsFinished,
 } from "./draftEngine";
 import { beginPlayerHistoryBatch, flushPlayerHistoryBatch } from "./playerHistoryStorage";
-import { beginPlayerSeasonBatch, flushPlayerSeasonBatch } from "./playerSeasonStorage";
+import { beginGameLogBatch, flushGameLogBatch } from "./gameLogStorage";
 import { beginTeamSeasonBatch, flushTeamSeasonBatch } from "./teamSeasonStorage";
 
 export function simulateAiVsAiSeries(
@@ -26,7 +26,7 @@ export function simulateAiVsAiSeries(
     games: series.games.map((game) => ({ ...game })),
   };
 
-  beginPlayerSeasonBatch();
+  beginGameLogBatch();
   beginPlayerHistoryBatch();
   beginTeamSeasonBatch();
 
@@ -66,7 +66,7 @@ export function simulateAiVsAiSeries(
   } finally {
     flushTeamSeasonBatch();
     flushPlayerHistoryBatch();
-    flushPlayerSeasonBatch();
+    flushGameLogBatch();
   }
 
   const result = resolveSeriesResult(workingSeries);
