@@ -817,5 +817,11 @@ export const DRAFT_THINKING_CONFIG = {
      * (3 seed-uri × 600): „Low damage” pe oricare fază în 8,2–10,5% (medie 9,5%).
      */
     lowDamageThreshold: { early: 25, mid: 26, late: 22.5 } as Record<"early" | "mid" | "late", number>,
+    /**
+     * Pasul 2 (draft, pick-urile 4–5, `getCompCompletenessGate`): (deficitul cu un campion mediu pe rol − deficitul cu
+     * candidatul), Σ pe faze, × atât; plafonat la ± draftNeedCap (bucket-ul comp).
+     */
+    draftNeedWeight: 1,
+    draftNeedCap: 5,
   },
 } as const;

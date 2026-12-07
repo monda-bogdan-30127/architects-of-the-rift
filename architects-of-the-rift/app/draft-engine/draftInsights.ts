@@ -10,6 +10,8 @@ import { getDirectOpponents } from "./compCounter";
 import { buildCompVector } from "./draftEvaluator";
 import { contextualNeedLabel, evaluateContextualNeedStatuses } from "./contextualNeeds";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
+import { resolveRoleAssignments } from "./draftRoleResolver";
+import { DAMAGE_PHASES, DAMAGE_PHASE_LABELS, describeLowDamage, getDamageDeficit, getProjectedTeamDamage } from "./teamDamage";
 import { describeCrossRoleMatchup, describeMatchupDetailed, type MatchupKind } from "./matchupGrades";
 
 type Assignments = Partial<Record<Role, string>>;
@@ -92,10 +94,30 @@ export function getTeamAttributes(picks: string[], enemyPicks: string[] = []): T
     })),
     ad,
     ap,
-    warnings: evaluateContextualNeedStatuses(picks, enemyPicks)
-      .filter((need) => need.missing > 0)
-      .map((need) => ({ id: need.id, label: `Needs ${contextualNeedLabel(need)}`, reason: need.reason })),
+    warnings: [
+      ...getLowDamageWarning(picks),
+      ...evaluateContextualNeedStatuses(picks, enemyPicks)
+        .filter((need) => need.missing > 0)
+        .map((need) => ({ id: need.id, label: `Needs ${contextualNeedLabel(need)}`, reason: need.reason })),
+    ],
   };
+}
+
+/**
+ * PLAYTEST_1_FIXES §6 pas 2 — „Low damage early / mid game / late” de la 4 pick-uri: damage-ul echipei pe fază,
+ * proiectat pe 5 roluri (rolul liber cu media lui), sub `teamDamage.lowDamageThreshold`.
+ */
+function getLowDamageWarning(picks: string[]): TeamAttributeWarning[] {
+  if (picks.length < 4) return [];
+  const damage = getProjectedTeamDamage(resolveRoleAssignments(picks, {}), (id) => championsById[id]);
+  const deficit = getDamageDeficit(damage);
+  const low = DAMAGE_PHASES.filter((phase) => deficit[phase] > 0);
+  const label = describeLowDamage(low);
+  if (!label) return [];
+  const threshold = DRAFT_THINKING_CONFIG.teamDamage.lowDamageThreshold;
+  const detail = low.map((phase) => `${DAMAGE_PHASE_LABELS[phase]} ${damage[phase].toFixed(0)} / ${threshold[phase]}`).join(", ");
+  const projected = picks.length < 5 ? " (with an average last pick)" : "";
+  return [{ id: "low-damage", label, reason: `Team damage below the bar${projected}: ${detail}` }];
 }
 
 export type ChampionMatchupLine = { label: string; reason: string; kind: MatchupKind };

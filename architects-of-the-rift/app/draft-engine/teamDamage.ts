@@ -1,5 +1,6 @@
 // PLAYTEST_1_FIXES §6 — damage-ul unui campion pe rol și fază, și al echipei pe fază (0–10 pe campion).
-// Pasul 1: doar măsura (raportul `scripts/team-damage-report.ts`); fără efecte pe draft sau pe simulare.
+// Pasul 1: măsura (raportul `scripts/team-damage-report.ts`). Pasul 2: „Low damage” în draft (warning-ul din
+// draftInsights și nevoia AI-ului la pick-urile 4–5, `getCompCompletenessGate`). Fără efect încă pe simulare.
 //
 // Damage de bază: max(burstDamage, sustainedDamage, poke) din offers pe rol (× 2, deci 0–10), + restDamageShare × restul;
 // fără niciun offer de damage, fallback pe rol. Curba pe faze: profilul de scaling (`power` pe fază) relativ la media
@@ -69,4 +70,48 @@ export function getTeamDamage(assignments: Partial<Record<Role, string>>, byId: 
     for (const phase of DAMAGE_PHASES) total[phase] += getChampionDamage(champion, role, phase);
   }
   return total;
+}
+
+const roleExpected = new Map<string, number>();
+/** Damage-ul așteptat pe un rol încă liber: media pe campionii care joacă rolul (calculată o dată). */
+export function getRoleExpectedDamage(role: Role, phase: DamagePhase): number {
+  const key = `${role}:${phase}`;
+  const cached = roleExpected.get(key);
+  if (cached !== undefined) return cached;
+  const values = champions.filter((champion) => champion.roles.includes(role)).map((champion) => getChampionDamage(champion, role, phase));
+  const mean = values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+  roleExpected.set(key, mean);
+  return mean;
+}
+
+const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
+
+/**
+ * Damage-ul echipei pe fază, proiectat pe 5 roluri: rolurile asignate cu campionul lor, cele libere cu media rolului.
+ * La 5 pick-uri e chiar `getTeamDamage`.
+ */
+export function getProjectedTeamDamage(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined): Record<DamagePhase, number> {
+  const total = getTeamDamage(assignments, byId);
+  for (const role of ROLES) {
+    const championId = assignments[role];
+    if (championId && byId(championId)) continue;
+    for (const phase of DAMAGE_PHASES) total[phase] += getRoleExpectedDamage(role, phase);
+  }
+  return total;
+}
+
+/** Cât lipsește pe fiecare fază până la pragul de „Low damage” (0 = peste prag). */
+export function getDamageDeficit(damage: Record<DamagePhase, number>): Record<DamagePhase, number> {
+  const threshold = DRAFT_THINKING_CONFIG.teamDamage.lowDamageThreshold;
+  return { early: Math.max(0, threshold.early - damage.early), mid: Math.max(0, threshold.mid - damage.mid), late: Math.max(0, threshold.late - damage.late) };
+}
+
+export const DAMAGE_PHASE_LABELS: Record<DamagePhase, string> = { early: "early", mid: "mid game", late: "late" };
+
+/** „Low damage early” / „Low damage mid game” / „Low damage until late” (early + mid). */
+export function describeLowDamage(phases: DamagePhase[]): string | null {
+  if (!phases.length) return null;
+  if (phases.length === 3) return "Low damage in every phase";
+  if (phases.length === 2 && phases.includes("early") && phases.includes("mid")) return "Low damage until late";
+  return `Low damage ${phases.map((phase) => DAMAGE_PHASE_LABELS[phase]).join(" and ")}`;
 }

@@ -59,6 +59,7 @@ import {
   getUserPreferredOpenRoleBias,
 } from "./userDraftMemory";
 import { getChampionRoleProfile } from "./championProfileSystem";
+import { DAMAGE_PHASES, DAMAGE_PHASE_LABELS, describeLowDamage, getChampionDamage, getDamageDeficit, getProjectedTeamDamage, getRoleExpectedDamage, type DamagePhase } from "./teamDamage";
 import { getChampionStatsForRole } from "./championRoleStatsSystem";
 import {
   PROTECT_BAN_MAX,
@@ -285,7 +286,7 @@ function getTeamTagBias(teamSlug: string, champion: Champion) {
 }
 
 function getProjectedPlayerForRole(
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   role: Role
 ): Player | null {
   const playerId = roster[role];
@@ -296,7 +297,7 @@ function getProjectedPlayerForRole(
 function getProjectedRoleAndPlayer(
   candidate: Champion,
   ownPicks: string[],
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   lockedRoles?: LockedRoles
 ) {
   const preferredRoles = getPreferredRolesForChampion(ownPicks, candidate.id, roster, lockedRoles);
@@ -325,7 +326,7 @@ function getRoleCoverageUrgency(
   ownPicks: string[],
   candidate: Champion,
   projectedRole: Role | null,
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   lockedRoles?: LockedRoles
 ) {
   const openRolesBefore = getOpenRolesForPickedChampions(ownPicks, roster, lockedRoles);
@@ -638,7 +639,7 @@ function getWeaknessPenalty(enemyPicks: string[], candidate: Champion, enemyAssi
 }
 
 function getProjectedPlayerScores(
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   projectedRole: Role | null,
   candidate: Champion
 ) {
@@ -708,7 +709,7 @@ function getOffMetaPenalty(
 }
 
 function getArchetypeAffinityScore(
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   projectedRole: Role | null,
   candidate: Champion
 ): number {
@@ -854,7 +855,7 @@ function getWinConditionCoherenceScore(
 function getSplitIdentityPenalty(
   ownPicks: string[],
   candidate: Champion,
-  roster: Partial<Record<Role, string>>,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
   lockedRoles: LockedRoles
 ): { penalty: number; line: string | null } {
   if (ownPicks.length === 0) return { penalty: 0, line: null };
@@ -1175,12 +1176,15 @@ export function scorePickCandidate(
   }
 
   // DRAFT FINAL FIX 5: Comp completeness gate at picks 4-5
-  const compGate = getCompCompletenessGate(
+  const compGateResult = getCompCompletenessGate(
     ownState.picks,
     candidate,
     projected.projectedRole,
-    getCurrentPickNumberForSide(game, step.side)
+    getCurrentPickNumberForSide(game, step.side),
+    roster,
+    lockedRoles,
   );
+  const compGate = compGateResult.value;
 
   // ─── MUSTWITH BUFFS (with comp-safety) ────────────────────────────────────
   // Only apply if the pick wouldn't break the comp:
@@ -1337,6 +1341,7 @@ export function scorePickCandidate(
       ? [`${candidate.name} answers ${contextualFill.answered.subject} (${contextualNeedLabel(contextualFill.answered)})`]
       : []),
     ...(winConditionEffect.line ? [winConditionEffect.line] : []),
+    ...(compGateResult.line ? [compGateResult.line] : []),
     ...(duoPick.line ? [duoPick.line] : []),
     ...(duoFallback.line ? [duoFallback.line] : []),
     ...badSynergies.map(describeBadSynergy),
@@ -1399,6 +1404,7 @@ export function scorePickCandidate(
       ...(seasonPunish ? ["season-counter"] : []),
       ...(losingLanes.tag ? [losingLanes.tag] : []),
       ...(contextualFill.answered ? ["contextual-need"] : []),
+      ...(compGateResult.tag ? [compGateResult.tag] : []),
       ...resourceEffect.tags,
       ...laneOrderEffect.tags,
       ...teamTraitEffect.tags,
@@ -1485,41 +1491,29 @@ function getCounterProductiveBanPenalty(
 }
 
 // ─── DRAFT FINAL FIX 5: Comp completeness gate ─────────────────────────────
-// At pick 4-5, if the team is missing a structural role (frontline, engage,
-// or ADC damage), champions that fill the gap get a big bonus and champions
-// that DON'T fill it get a penalty. This prevents "all carries no tank" comps.
+// At pick 4-5, if the team is missing a structural role (frontline or ADC), champions that fill the gap get a big
+// bonus. PLAYTEST_1_FIXES §6 pas 2: damage-ul pe faze (teamDamage.ts) în locul testului cu tag-uri dps / burst.
+// Echipa e proiectată pe 5 roluri (rolurile libere cu media rolului); candidatul se compară cu un campion mediu pe
+// rolul lui: dacă echipa ar rămâne (sau ar ajunge) sub pragul de „Low damage” pe o fază, un candidat care ridică
+// faza primește bonus, unul care o lasă mai jos decât media rolului primește penalizare.
+type CompGate = { value: number; damage: number; line: string | null; tag: string | null };
+
 function getCompCompletenessGate(
   ownPicks: string[],
   candidate: Champion,
   projectedRole: Role | null,
-  pickNumber: number
-): number {
+  pickNumber: number,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
+  lockedRoles: Parameters<typeof resolveRoleAssignments>[2],
+): CompGate {
+  const none: CompGate = { value: 0, damage: 0, line: null, tag: null };
   // Only active at picks 4-5 (when comp must be completed)
-  if (pickNumber < 4) return 0;
-  if (ownPicks.length < 3) return 0;
+  if (pickNumber < 4) return none;
+  if (ownPicks.length < 3) return none;
 
-  // Analyze what the team already has
   // FRONTLINE_SIDELANE_NEEDS §1.2: frontline-ul efectiv (bruiserii se adună), nu tag-ul pe campion.
   const hasFrontline = hasTeamFrontline(ownPicks);
-  let hasEngage = false;
-  let hasAdc = false;
-  let hasDamage = false;
-
-  for (const pickId of ownPicks) {
-    const champ = getChampionById(pickId);
-    if (!champ) continue;
-    const profile = getChampionRoleProfile(champ);
-    if (!profile) continue;
-    const tags = new Set(profile.tags ?? []);
-
-    if (tags.has("engage")) hasEngage = true;
-    if (tags.has("dps") || tags.has("burst")) hasDamage = true;
-    if (champ.roles.includes("adc")) hasAdc = true;
-  }
-
-  // Check what the candidate brings
-  const candidateProfile = getChampionRoleProfile(candidate, projectedRole);
-  const candidateTags = new Set(candidateProfile?.tags ?? []);
+  const hasAdc = ownPicks.some((pickId) => getChampionById(pickId)?.roles.includes("adc"));
   const isAdc = projectedRole === "adc" || candidate.roles.includes("adc");
 
   let bonus = 0;
@@ -1539,12 +1533,43 @@ function getCompCompletenessGate(
     bonus += pickNumber === 5 ? 3.5 : 2.0;
   }
 
-  // Missing any damage at pick 5 → damage champion bonus
-  if (!hasDamage && (candidateTags.has("dps") || candidateTags.has("burst"))) {
-    bonus += 2.0;
-  }
+  const damage = getDamageNeedEffect(ownPicks, candidate, roster, lockedRoles);
+  return { value: clamp(bonus, -3, 5) + damage.value, damage: damage.value, line: damage.line, tag: damage.tag };
+}
 
-  return clamp(bonus, -3, 5);
+/**
+ * §6 pas 2 — nevoia de damage pe faze: deficitul (Σ pe faze, sub `lowDamageThreshold`) cu un campion mediu pe rolul
+ * candidatului minus deficitul cu candidatul, × `draftNeedWeight`, plafonat.
+ */
+function getDamageNeedEffect(
+  ownPicks: string[],
+  candidate: Champion,
+  roster: Parameters<typeof resolveRoleAssignments>[1],
+  lockedRoles: Parameters<typeof resolveRoleAssignments>[2],
+): { value: number; line: string | null; tag: string | null } {
+  const CFG = DRAFT_THINKING_CONFIG.teamDamage;
+  const withCandidate = resolveRoleAssignments([...ownPicks, candidate.id], roster, lockedRoles);
+  const role = (Object.keys(withCandidate) as Role[]).find((entry) => withCandidate[entry] === candidate.id);
+  if (!role) return { value: 0, line: null, tag: null };
+  const byId = (id: string) => getChampionById(id) ?? undefined;
+  const after = getProjectedTeamDamage(withCandidate, byId);
+  const before = { ...after };
+  for (const phase of DAMAGE_PHASES) before[phase] += getRoleExpectedDamage(role, phase) - getChampionDamage(candidate, role, phase);
+  const deficitBefore = getDamageDeficit(before);
+  const deficitAfter = getDamageDeficit(after);
+  const sum = (deficit: Record<DamagePhase, number>) => DAMAGE_PHASES.reduce((total, phase) => total + deficit[phase], 0);
+  const delta = sum(deficitBefore) - sum(deficitAfter);
+  if (Math.abs(delta) < 1e-6) return { value: 0, line: null, tag: null };
+  const value = clamp(delta * CFG.draftNeedWeight, -CFG.draftNeedCap, CFG.draftNeedCap);
+  const lowAfter = DAMAGE_PHASES.filter((phase) => deficitAfter[phase] > 0);
+  const raised = DAMAGE_PHASES.filter((phase) => deficitBefore[phase] - deficitAfter[phase] > 0.5);
+  if (value > 0 && raised.length) {
+    return { value, line: `${candidate.name} adds damage ${raised.map((phase) => DAMAGE_PHASE_LABELS[phase]).join(" and ")}`, tag: "damage-need" };
+  }
+  if (value < 0 && lowAfter.length) {
+    return { value, line: `${describeLowDamage(lowAfter)} with ${candidate.name}`, tag: "low-damage" };
+  }
+  return { value, line: null, tag: null };
 }
 
 // ─── FIX #3: ban pe campioni care completeaza sinergia inamicului (faza 2) ───
