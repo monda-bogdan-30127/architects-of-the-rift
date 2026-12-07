@@ -10,7 +10,9 @@
     "validate:matchups": "npx tsx scripts/validate-matchups.ts",
     "validate:players": "npx tsx scripts/validate-players.ts",
     "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players",
-    "matchups": "npx tsx scripts/matchups-report.ts"
+    "matchups": "npx tsx scripts/matchups-report.ts",
+    "photos:list": "node scripts/fetch-player-photos.mjs --list",
+    "photos:convert": "node scripts/fetch-player-photos.mjs --convert"
   },
   "dependencies": {
     "flag-icons": "^7.2.3",

@@ -47,3 +47,7 @@ scripts/.profiles-*.json
 
 # calibrare draft (scripts/draft-calibration.ts --out)
 scripts/.calibration/
+
+# player photos workflow (scripts/fetch-player-photos.mjs)
+photos-raw/
+photos-todo.html

@@ -7,6 +7,7 @@ import { teams } from "@/app/data/teams";
 import { champions } from "@/app/data/champions";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import PlayerCardTooltip from "@/components/ui/PlayerCardTooltip";
+import PlayerPortrait from "@/components/ui/PlayerPortrait";
 
 type Props = {
   player: Player;
@@ -156,11 +157,10 @@ export default function PlayerCard({
               alignItems: "center",
             }}
           >
-            <Image
+            <PlayerPortrait
               src={player.image}
-              alt={player.name}
-              width={132}
-              height={132}
+              name={player.name}
+              initialsSize={36}
               className="player-card__image"
               style={{
                 width: 132,

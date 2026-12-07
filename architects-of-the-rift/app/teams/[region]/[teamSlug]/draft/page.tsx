@@ -16,6 +16,7 @@ import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import { isActiveTrait } from "@/app/types/playerTraits";
 import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo, getCommsLevel, previewTeamFitChange, type TeamFitChange } from "@/app/utils/playerTraitUtils";
 import TraitChip from "@/components/ui/TraitChip";
+import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
@@ -329,18 +330,17 @@ function ChampionMasteryPopup({
               background: "var(--bg-elevated)",
             }}
           >
-            {player.image && (
-              <img
-                src={player.image}
-                alt={player.name}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: "center top",
-                }}
-              />
-            )}
+            <PlayerPortrait
+              src={player.image}
+              name={player.name}
+              initialsSize={30}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center top",
+              }}
+            />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -825,10 +825,11 @@ export default function DraftPage() {
                   background:   "rgba(255,255,255,0.04)",
                 }}
               >
-                {hoveredPlayer?.image && (
-                  <img
+                {hoveredPlayer && (
+                  <PlayerPortrait
                     src={hoveredPlayer.image}
-                    alt={hoveredPlayer.name}
+                    name={hoveredPlayer.name}
+                    initialsSize={30}
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 )}

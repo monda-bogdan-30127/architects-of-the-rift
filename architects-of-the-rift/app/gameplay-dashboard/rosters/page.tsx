@@ -9,6 +9,7 @@ import { teams } from "@/app/data/teams";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
+import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo } from "@/app/utils/playerTraitUtils";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
@@ -476,11 +477,11 @@ function PlayerCard({
             className="overflow-hidden rounded-[8px] bg-[var(--bg-elevated)]"
             style={{ width: 220, height: 220 }}
           >
-            {player?.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+            {player ? (
+              <PlayerPortrait
                 src={player.image}
-                alt={player.name}
+                name={player.name}
+                initialsSize={56}
                 style={{
                   width: "100%",
                   height: "100%",
@@ -729,11 +730,11 @@ function PlayerThumbnails({
               padding: 0,
             }}
           >
-            {slot.player?.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+            {slot.player ? (
+              <PlayerPortrait
                 src={slot.player.image}
-                alt={slot.player.name}
+                name={slot.player.name}
+                initialsSize={14}
                 style={{
                   width: "100%",
                   height: "100%",
