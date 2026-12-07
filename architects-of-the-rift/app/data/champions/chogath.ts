@@ -20,6 +20,7 @@ export const chogath = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "antiTank", strength: 3 },
     { type: "frontline", strength: 5 },
     { type: "pick", strength: 3 },

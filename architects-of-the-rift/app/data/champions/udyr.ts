@@ -20,6 +20,7 @@ export const udyr = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
     { type: "frontline", strength: 3 },
     { type: "earlyPrio", strength: 4 },
     { type: "objectiveControl", strength: 3 },

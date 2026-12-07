@@ -20,6 +20,7 @@ export const thresh = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "pick", strength: 5 },
     { type: "peel", strength: 3 },
     { type: "reliableCC", strength: 4 },

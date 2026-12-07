@@ -9,6 +9,7 @@ export const singed = createChampion({
   attackType: "melee",
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "sideLanePressure", strength: 4 },
     { type: "engage", strength: 3 },
     { type: "disengage", strength: 3 },

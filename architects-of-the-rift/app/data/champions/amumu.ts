@@ -9,6 +9,7 @@ export const amumu = createChampion({
   attackType: "melee",
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "engage", strength: 5 },
     { type: "followUp", strength: 5 },
     { type: "reliableCC", strength: 4 },

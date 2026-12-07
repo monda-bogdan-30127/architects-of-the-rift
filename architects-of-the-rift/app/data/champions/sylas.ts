@@ -20,6 +20,7 @@ export const sylas = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "earlyPrio", strength: 3 },
     { type: "objectiveControl", strength: 3 },
     { type: "roamPressure", strength: 3 }

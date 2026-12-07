@@ -19,6 +19,7 @@ export const rell = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 1 },
     { type: "engage", strength: 5 },
     { type: "followUp", strength: 4 },
     { type: "reliableCC", strength: 4 },

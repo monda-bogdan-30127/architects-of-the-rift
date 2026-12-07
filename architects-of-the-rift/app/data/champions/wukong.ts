@@ -22,6 +22,7 @@ export const wukong = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "engage", strength: 4 },
     { type: "dive", strength: 4 },
     { type: "followUp", strength: 4 },

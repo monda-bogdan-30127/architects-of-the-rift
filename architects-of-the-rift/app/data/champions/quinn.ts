@@ -20,6 +20,8 @@ export const quinn = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
+    { type: "sustainedDamage", strength: 2 },
     { type: "globalPressure", strength: 3 },
     { type: "roamPressure", strength: 5 },
     { type: "sideLanePressure", strength: 4 },

@@ -19,6 +19,8 @@ export const anivia = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
+    { type: "poke", strength: 2 },
     { type: "waveclear", strength: 5 },
     { type: "zoneControl", strength: 5 },
     { type: "scaling", strength: 4 }

@@ -20,6 +20,8 @@ export const seraphine = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 3 },
+    { type: "sustainedDamage", strength: 2 },
     { type: "sustain", strength: 3 },
     { type: "waveclear", strength: 4 },
     { type: "disengage", strength: 4 },

@@ -24,6 +24,7 @@ export const kalista = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 4 },
     { type: "earlyPrio", strength: 5 },
     { type: "objectiveControl", strength: 4 },
     { type: "followUp", strength: 3 },

@@ -18,6 +18,7 @@ export const braum = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "antiCC", strength: 4 },
     { type: "peel", strength: 5 },
     { type: "antiDive", strength: 5 },

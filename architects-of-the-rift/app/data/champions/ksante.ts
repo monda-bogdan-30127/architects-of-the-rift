@@ -20,6 +20,7 @@ export const ksante = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "frontline", strength: 5 },
     { type: "peel", strength: 3 },
     { type: "reliableCC", strength: 3 },

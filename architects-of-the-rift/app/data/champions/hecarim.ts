@@ -9,6 +9,7 @@ export const hecarim = createChampion({
   attackType: "melee",
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "engage", strength: 4 },
     { type: "dive", strength: 4 },
     { type: "backlineAccess", strength: 4 },

@@ -19,6 +19,7 @@ export const leona = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "engage", strength: 5 },
     { type: "pick", strength: 4 },
     { type: "reliableCC", strength: 5 },

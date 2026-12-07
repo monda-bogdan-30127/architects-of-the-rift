@@ -20,6 +20,7 @@ export const volibear = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
     { type: "dive", strength: 4 },
     { type: "engage", strength: 4 },
     { type: "pick", strength: 4 },

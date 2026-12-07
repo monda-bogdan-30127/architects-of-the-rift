@@ -19,6 +19,7 @@ export const ornn = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "frontline", strength: 5 },
     { type: "engage", strength: 4 },
     { type: "reliableCC", strength: 4 }

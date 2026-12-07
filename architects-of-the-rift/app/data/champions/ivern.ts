@@ -20,6 +20,7 @@ export const ivern = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "peel", strength: 4 },
     { type: "antiDive", strength: 4 },
     { type: "disengage", strength: 3 },

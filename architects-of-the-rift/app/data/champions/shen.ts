@@ -20,6 +20,7 @@ export const shen = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "globalPressure", strength: 5 },
     { type: "frontline", strength: 4 },
     { type: "antiDive", strength: 4 },
@@ -118,6 +119,7 @@ export const shen = createChampion({
         soloqKrChallengerWinRate: null,
       },
       offers: [
+        { type: "sustainedDamage", strength: 2 },
         { type: "globalPressure", strength: 5 },
         { type: "sideLanePressure", strength: 4 },
         { type: "frontline", strength: 4 },

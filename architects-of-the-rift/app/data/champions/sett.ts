@@ -20,6 +20,8 @@ export const sett = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
+    { type: "burstDamage", strength: 2 },
     { type: "frontline", strength: 3 },
     { type: "engage", strength: 3 },
     { type: "reliableCC", strength: 3 },

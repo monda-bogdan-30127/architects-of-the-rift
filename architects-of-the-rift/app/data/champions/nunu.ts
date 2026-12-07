@@ -20,6 +20,7 @@ export const nunu = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "engage", strength: 3 },
     { type: "objectiveControl", strength: 4 },
     { type: "frontline", strength: 4 },

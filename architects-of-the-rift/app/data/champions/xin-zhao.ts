@@ -17,6 +17,7 @@ export const xinZhao = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
     { type: "earlyPrio", strength: 4 },
     { type: "dive", strength: 4 },
     { type: "objectiveControl", strength: 3 },

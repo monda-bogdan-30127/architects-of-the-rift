@@ -20,6 +20,7 @@ export const taric = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "sustain", strength: 3 },
     { type: "antiDive", strength: 5 },
     { type: "peel", strength: 4 },

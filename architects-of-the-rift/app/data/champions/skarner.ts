@@ -20,6 +20,7 @@ export const skarner = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "frontline", strength: 4 },
     { type: "pick", strength: 5 },
     { type: "reliableCC", strength: 5 },

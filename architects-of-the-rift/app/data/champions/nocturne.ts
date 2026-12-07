@@ -20,6 +20,8 @@ export const nocturne = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
+    { type: "sustainedDamage", strength: 2 },
     { type: "globalPressure", strength: 3 },
     { type: "antiCC", strength: 2 },
     { type: "backlineAccess", strength: 5 },

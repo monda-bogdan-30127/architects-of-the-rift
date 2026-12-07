@@ -19,6 +19,8 @@ export const taliyah = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
+    { type: "poke", strength: 3 },
     { type: "globalPressure", strength: 3 },
     { type: "zoneControl", strength: 5 },
     { type: "pick", strength: 4 },

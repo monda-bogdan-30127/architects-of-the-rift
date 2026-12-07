@@ -20,6 +20,7 @@ export const lissandra = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "pick", strength: 4 },
     { type: "followUp", strength: 4 },
     { type: "waveclear", strength: 3 },

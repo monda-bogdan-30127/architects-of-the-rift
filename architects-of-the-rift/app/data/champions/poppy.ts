@@ -19,6 +19,7 @@ export const poppy = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "antiDive", strength: 5 },
     { type: "pick", strength: 3 },
     { type: "frontline", strength: 4 },
@@ -112,6 +113,7 @@ export const poppy = createChampion({
       ],
       stats: null,
       offers: [
+        { type: "burstDamage", strength: 2 },
         { type: "pick", strength: 4 },
         { type: "antiDive", strength: 4 },
         { type: "frontline", strength: 4 },

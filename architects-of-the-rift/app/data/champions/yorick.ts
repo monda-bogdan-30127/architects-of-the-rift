@@ -20,6 +20,7 @@ export const yorick = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 3 },
     { type: "sideLanePressure", strength: 5 },
     { type: "waveclear", strength: 3 }
   ],

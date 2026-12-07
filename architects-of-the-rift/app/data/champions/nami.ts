@@ -18,6 +18,7 @@ export const nami = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 2 },
     { type: "sustain", strength: 3 },
     { type: "peel", strength: 5 },
     { type: "antiDive", strength: 4 },

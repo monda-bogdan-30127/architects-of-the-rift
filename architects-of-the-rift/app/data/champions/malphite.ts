@@ -17,6 +17,7 @@ export const malphite = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "frontline", strength: 5 },
     { type: "engage", strength: 4 },
     { type: "reliableCC", strength: 4 },

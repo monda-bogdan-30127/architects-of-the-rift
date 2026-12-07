@@ -20,6 +20,7 @@ export const zac = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 1 },
     { type: "engage", strength: 5 },
     { type: "frontline", strength: 4 },
     { type: "followUp", strength: 4 },

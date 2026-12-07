@@ -20,6 +20,7 @@ export const blitzcrank = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "pick", strength: 5 },
     { type: "reliableCC", strength: 4 },
     { type: "roamPressure", strength: 3 }

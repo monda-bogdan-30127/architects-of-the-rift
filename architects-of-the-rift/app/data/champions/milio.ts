@@ -19,6 +19,7 @@ export const milio = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 1 },
     { type: "sustain", strength: 4 },
     { type: "antiCC", strength: 5 },
     { type: "peel", strength: 5 },

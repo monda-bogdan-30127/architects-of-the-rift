@@ -9,6 +9,7 @@ export const rammus = createChampion({
   attackType: "melee",
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "frontline", strength: 5 },
     { type: "antiDive", strength: 4 },
     { type: "engage", strength: 3 }

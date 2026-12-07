@@ -20,6 +20,7 @@ export const jarvanIv = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "engage", strength: 5 },
     { type: "dive", strength: 4 },
     { type: "reliableCC", strength: 3 },

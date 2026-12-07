@@ -20,6 +20,7 @@ export const maokai = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 1 },
     { type: "frontline", strength: 4 },
     { type: "engage", strength: 4 },
     { type: "zoneControl", strength: 4 },

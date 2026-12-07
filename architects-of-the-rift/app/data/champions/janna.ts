@@ -20,6 +20,7 @@ export const janna = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 1 },
     { type: "sustain", strength: 3 },
     { type: "disengage", strength: 5 },
     { type: "peel", strength: 5 },

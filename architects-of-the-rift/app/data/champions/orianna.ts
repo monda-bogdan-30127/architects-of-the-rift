@@ -18,6 +18,8 @@ export const orianna = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 4 },
+    { type: "sustainedDamage", strength: 3 },
     { type: "waveclear", strength: 4 },
     { type: "zoneControl", strength: 5 },
     { type: "followUp", strength: 5 },

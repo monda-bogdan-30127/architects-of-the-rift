@@ -20,6 +20,7 @@ export const bard = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "pick", strength: 4 },
     { type: "roamPressure", strength: 5 },
     { type: "disengage", strength: 4 },

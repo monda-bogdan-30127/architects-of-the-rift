@@ -18,6 +18,7 @@ export const rakan = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "engage", strength: 5 },
     { type: "followUp", strength: 4 },
     { type: "disengage", strength: 3 },

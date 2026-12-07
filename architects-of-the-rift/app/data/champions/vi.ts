@@ -20,6 +20,7 @@ export const vi = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "engage", strength: 5 },
     { type: "pick", strength: 4 },
     { type: "backlineAccess", strength: 5 },

@@ -20,6 +20,8 @@ export const heimerdinger = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 4 },
+    { type: "sustainedDamage", strength: 3 },
     { type: "zoneControl", strength: 5 },
     { type: "siege", strength: 4 },
     { type: "waveclear", strength: 4 }

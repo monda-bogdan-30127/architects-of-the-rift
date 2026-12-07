@@ -19,6 +19,7 @@ export const tahmKench = createChampion({
   ],
 
   offers: [
+    { type: "sustainedDamage", strength: 2 },
     { type: "frontline", strength: 5 },
     { type: "peel", strength: 5 },
     { type: "antiDive", strength: 5 },

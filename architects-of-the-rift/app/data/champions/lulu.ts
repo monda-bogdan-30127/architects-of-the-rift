@@ -20,6 +20,7 @@ export const lulu = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 1 },
     { type: "peel", strength: 5 },
     { type: "antiDive", strength: 5 },
     { type: "disengage", strength: 3 },

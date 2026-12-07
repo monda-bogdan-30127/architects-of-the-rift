@@ -20,6 +20,8 @@ export const camille = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
+    { type: "sustainedDamage", strength: 3 },
     { type: "antiTank", strength: 4 },
     { type: "backlineAccess", strength: 5 },
     { type: "dive", strength: 5 },
@@ -124,6 +126,7 @@ export const camille = createChampion({
         soloqKrChallengerWinRate: null,
       },
       offers: [
+        { type: "burstDamage", strength: 2 },
         { type: "pick", strength: 4 },
         { type: "engage", strength: 3 },
         { type: "dive", strength: 4 },

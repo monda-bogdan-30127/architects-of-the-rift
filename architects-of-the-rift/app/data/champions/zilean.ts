@@ -20,6 +20,7 @@ export const zilean = createChampion({
   ],
 
   offers: [
+    { type: "poke", strength: 2 },
     { type: "peel", strength: 5 },
     { type: "antiDive", strength: 4 },
     { type: "disengage", strength: 4 }

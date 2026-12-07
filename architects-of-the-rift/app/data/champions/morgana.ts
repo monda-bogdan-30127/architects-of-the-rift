@@ -20,6 +20,7 @@ export const morgana = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "antiCC", strength: 5 },
     { type: "pick", strength: 4 },
     { type: "antiDive", strength: 4 },

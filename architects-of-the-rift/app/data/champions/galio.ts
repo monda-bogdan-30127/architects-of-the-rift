@@ -20,6 +20,7 @@ export const galio = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 2 },
     { type: "globalPressure", strength: 4 },
     { type: "engage", strength: 4 },
     { type: "followUp", strength: 4 },

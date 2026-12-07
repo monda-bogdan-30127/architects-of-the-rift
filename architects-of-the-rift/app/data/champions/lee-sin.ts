@@ -20,6 +20,7 @@ export const leeSin = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 3 },
     { type: "earlyPrio", strength: 5 },
     { type: "pick", strength: 4 },
     { type: "roamPressure", strength: 4 },

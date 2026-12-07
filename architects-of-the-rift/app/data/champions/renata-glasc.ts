@@ -20,6 +20,7 @@ export const renataGlasc = createChampion({
   ],
 
   offers: [
+    { type: "burstDamage", strength: 1 },
     { type: "peel", strength: 4 },
     { type: "disengage", strength: 4 },
     { type: "antiDive", strength: 4 },
