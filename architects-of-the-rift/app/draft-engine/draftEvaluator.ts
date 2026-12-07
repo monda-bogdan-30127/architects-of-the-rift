@@ -19,7 +19,7 @@ import { evaluateTeamfight } from "./teamfightSystem";
 import { MUSTWITH_CONFIG, getCompletedMustWithPairs, hadAvailableUnusedPartner } from "./mustWithPriority";
 import { getBadSynergyPenalty } from "./badSynergy";
 import { resolveRoleAssignments } from "./draftRoleResolver";
-import { isSideLaner, readCompIdentity } from "./compIdentity";
+import { getKillBurst, isSideLaner, readCompIdentity } from "./compIdentity";
 import { evaluateContextualNeedStatuses } from "./contextualNeeds";
 import { evaluateTeamIdentity } from "./teamIdentitySystem";
 import { evaluateSimulationReadiness } from "./simulationReadinessSystem";
@@ -58,7 +58,6 @@ const PROTECTION_ATTRIBUTES = ["peel", "antiDive", "disengage", "frontline"];
 // fiecare joc). Anti-dive = ce pedepsește un diver ajuns în backline: unelte antiDive, CC sigur, control de zonă.
 const ANTI_DIVE_ATTRIBUTES = ["antiDive", "reliableCC", "zoneControl"];
 const PRIMARY_ENGAGE_ATTRIBUTES = ["engage", "pick"];
-const FOLLOW_UP_ATTRIBUTES = ["followUp", "burstDamage"];
 const HARD_PROTECT_CARRY_IDS = new Set(["kogmaw", "jinx", "aphelios", "vayne", "yunara", "zeri"]);
 const RANGE_SAFE_IDS = new Set(["ezreal", "corki", "xayah", "zeri", "lucian", "sivir", "varus", "jinx", "kogmaw"]);
 
@@ -105,6 +104,20 @@ function evaluateStructuralScore(championIds: string[], attributes: string[], ta
     return sum + getOfferStrength(champion, attributes, roleIn(assignments, championId));
   }, 0);
   return clamp((total / Math.max(1, target)) * 10, 0, 10);
+}
+
+/**
+ * Follow-up: `followUp` + doar burst-ul care omoară (`identity.killBurstMin`), pe campion. Cu tot burst-ul, după datele de
+ * damage (diveri 3, tancuri 1–2) 94% din compozițiile AI ajungeau la plafon (main: 66%); cu pragul, 61%.
+ */
+function evaluateFollowUpScore(championIds: string[], assignments?: Assignments) {
+  const total = championIds.reduce((sum, championId) => {
+    const champion = getChampionById(championId);
+    if (!champion) return sum;
+    const role = roleIn(assignments, championId);
+    return sum + getOfferStrength(champion, ["followUp"], role) + getKillBurst(champion, role);
+  }, 0);
+  return clamp((total / 9) * 10, 0, 10);
 }
 
 function evaluateDamageBalance(championIds: string[]) {
@@ -688,7 +701,7 @@ export function evaluateTeamDraft(context: TeamDraftContext): TeamDraftEvaluatio
   const protectionScore = evaluateStructuralScore(context.championIds, PROTECTION_ATTRIBUTES, 10, assignments);
   const antiDiveScore = evaluateStructuralScore(context.championIds, ANTI_DIVE_ATTRIBUTES, 10, assignments);
   const primaryEngageScore = evaluateStructuralScore(context.championIds, PRIMARY_ENGAGE_ATTRIBUTES, 9, assignments);
-  const followUpScore = evaluateStructuralScore(context.championIds, FOLLOW_UP_ATTRIBUTES, 9, assignments);
+  const followUpScore = evaluateFollowUpScore(context.championIds, assignments);
   const rangeProfileScore = evaluateRangeProfile(context.championIds);
   const shortRangePenalty = evaluateShortRangePenalty(context.championIds);
   const carryProtectionPenalty = evaluateCarryProtectionPenalty(context.championIds, vector);

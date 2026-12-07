@@ -68,6 +68,12 @@ export const DRAFT_THINKING_CONFIG = {
      * (ca vechiul `scoreChampionForPlan`); cu 0.25 distribuția se muta spre pick/dive (calibrare §3).
      */
     fitOfferWeight: 0,
+    /**
+     * DAMAGE_DATA_READY: `burstDamage` contează în semnalul „pick” și în follow-up (evaluator) doar de la acest strength,
+     * pe campion, înainte de sumă: doar burst-ul care omoară o țintă (asasini, Orianna, Syndra). Burst-ul diverilor
+     * (3) și al tancurilor (1–2) nu intră. Cu 3 × 0,5 „pick” ieșea 25% (main 18%); cu 3 × 0,25, 22%; cu prag 4, 18%.
+     */
+    killBurstMin: 4,
     /** protect-carry: bonus brut dacă echipa are un carry `hard-protect`. */
     hardProtectCarryBonus: 4,
     /** Semnal = brut (scalat la 5 pick-uri) / signalScale (mediana unei comp finale ≈ 5). */
@@ -786,5 +792,30 @@ export const DRAFT_THINKING_CONFIG = {
     positiveWeightSum: 1.19,
     /** attributeMatchupScore = 5 + atât × avantajul din atribute (unități de fază), limitat la 0–10. */
     attributeMatchupScale: 2,
+  },
+
+  // PLAYTEST_1_FIXES §6 — damage-ul pe faze (teamDamage.ts). Pasul 1: doar măsura, fără efecte.
+  teamDamage: {
+    /** Damage de bază = max(burst, sustained, poke) × 2 + atât × suma celorlalte două. */
+    restDamageShare: 0.25,
+    /** Fără niciun offer de damage pe rol. */
+    roleFallback: { top: 1, jungle: 1, mid: 2, adc: 3, support: 1 } as Record<"top" | "jungle" | "mid" | "adc" | "support", number>,
+    /** Multiplicatorul fazei: 1 + atât × (scaling[faza].power − media rolului). */
+    phasePowerWeight: 0.08,
+    /** Early: + atât × earlyPrio, − scalingEarlyPenalty × scaling (offers, 1–5). */
+    earlyPrioWeight: 0.06,
+    scalingEarlyPenalty: 0.1,
+    /** Mid: − atât × scaling (un hyper carry nu e încă la vârf). */
+    scalingMidPenalty: 0.03,
+    /** Late: + atât × scaling, − earlyPrioLatePenalty × earlyPrio. */
+    scalingWeight: 0.06,
+    earlyPrioLatePenalty: 0.04,
+    phaseFactorMin: 0.5,
+    phaseFactorMax: 1.5,
+    /**
+     * „Low damage” pe fază: damage-ul echipei sub prag (aprobat 8 dec, după datele de damage). Pe compozițiile AI
+     * (3 seed-uri × 600): „Low damage” pe oricare fază în 8,2–10,5% (medie 9,5%).
+     */
+    lowDamageThreshold: { early: 25, mid: 26, late: 22.5 } as Record<"early" | "mid" | "late", number>,
   },
 } as const;

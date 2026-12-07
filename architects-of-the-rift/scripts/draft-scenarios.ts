@@ -1591,11 +1591,14 @@ const supportChampions = champions.filter((c) => c.roles.includes("support") && 
   }
   {
     // 6. Același caz, dar singurul support decent e Renata (restul consumați în jocul 1) → Renata luată oricum.
+    // Albastrul are și el supporturile consumate și ar putea lua Renata primul: primele lui 3 pick-uri sunt fixate,
+    // ca scenariul să testeze doar regula pe roșu (păstrarea e penalizare, nu filtru).
     const supports = champions.filter((c) => c.roles.includes("support") && c.id !== "renata-glasc").map((c) => c.id);
     const save = makeSave({ [RED]: { support: sup, adc } });
     const series = fearlessSeries("dp6", 2, supports);
     const entry = conserveState(series, save, ["azir", "jayce", "kalista"]);
-    const { log } = runDraft({ series: { ...series, games: series.games }, save, bans: ["kalista", "ksante", "azir", "sejuani", "jayce", "vi"] });
+    const blueFirst: Forced[] = ["nocturne", "ezreal", "galio"].map((championId, index) => ({ side: "blue", action: "pick", nth: index + 1, championId }));
+    const { log } = runDraft({ series: { ...series, games: series.games }, save, bans: ["kalista", "ksante", "azir", "sejuani", "jayce", "vi"], forced: blueFirst });
     const redPicks = log.filter((e) => e.side === "red" && e.action === "pick").map((e) => e.championId);
     check(
       "D6. Singurul support decent e Renata → luată oricum (păstrarea e penalizare, nu filtru)",

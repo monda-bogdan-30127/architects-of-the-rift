@@ -145,6 +145,12 @@ export function getCandidateIdentityFit(candidate: Champion, role: Role | null, 
   return Math.max(-3, Math.min(3, score));
 }
 
+/** `burstDamage` pe rol, doar dacă e burst care omoară o țintă (≥ `identity.killBurstMin`); altfel 0. */
+export function getKillBurst(champion: Champion, role: Role | null): number {
+  const burst = getOffers(champion, role).find((offer) => offer.type === "burstDamage")?.strength ?? 0;
+  return burst >= CONFIG.killBurstMin ? burst : 0;
+}
+
 /** FRONTLINE_SIDELANE_NEEDS §2.2 — campionul poate ține singur un side lane (`splitpush` e alias, ca în evaluator). */
 export function isSideLaner(champion: Champion, role: Role | null): boolean {
   return getOffers(champion, role).some(
@@ -187,11 +193,16 @@ export function readCompIdentity(championIds: string[], roles?: Partial<Record<R
   const supportChampion = assignments.support ? getChampionById(assignments.support) : null;
   const supportRoam = supportChampion ? getOffers(supportChampion, "support").filter((offer) => offer.type === "roamPressure").reduce((sum, offer) => sum + offer.strength, 0) : 0;
 
+  // „pick”: burst-ul pe campion trece prin prag (killBurstMin), nu suma brută din vector.
+  const pickBurst = champions.reduce((sum, champion) => sum + getKillBurst(champion, roleOf.get(champion.id) ?? null), 0);
+  const offerValue = (identity: CompIdentity, key: string) =>
+    identity === "pick" && key === "burstDamage" ? pickBurst : vectorValue(vector, key);
+
   const signals = { ...empty };
   for (const identity of COMP_IDENTITIES) {
     if (identity === "side-lane" && !hasSideLaner) continue;
     const { offers, offerWeights } = IDENTITY_TABLE[identity];
-    let raw = offers.reduce((sum, key) => sum + vectorValue(vector, key) * (offerWeights?.[key] ?? 1), 0);
+    let raw = offers.reduce((sum, key) => sum + offerValue(identity, key) * (offerWeights?.[key] ?? 1), 0);
     // §4.3: roamPressure-ul supportului nu intră în semnalele de identitate („pick”, „dive”): îl acoperă trait-ul
     // roaming_support, iar Nautilus / Alistar / Rell rămân compoziții de teamfight.
     if (supportRoam > 0 && offers.includes("roamPressure")) raw -= supportRoam * (offerWeights?.roamPressure ?? 1);
