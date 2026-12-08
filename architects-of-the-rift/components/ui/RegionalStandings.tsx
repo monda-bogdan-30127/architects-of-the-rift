@@ -95,7 +95,6 @@ export default function RegionalStandings({ region }: Props) {
 
       <aside
         className="
-          sticky top-[16px] self-start
           w-[240px] shrink-0
           max-h-[calc(100vh-32px)]
           overflow-y-auto no-scrollbar

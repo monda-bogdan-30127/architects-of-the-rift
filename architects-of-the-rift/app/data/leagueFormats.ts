@@ -148,3 +148,19 @@ export function describeLeagueFormat(region: string, mode: SplitFormatMode = "cu
     "Good luck and create your dynasty!",
   ];
 }
+
+/**
+ * UI_FIXES_2 A3: rezumatul pe un rând din antetul programului, generat din aceeași configurație, de exemplu
+ * „Single round robin · Bo3 · Top 6 to double-elimination playoffs (Bo5) · Fearless”.
+ */
+export function summarizeLeagueFormat(region: string, mode: SplitFormatMode = "current"): string {
+  const format = getLeagueFormat(region, mode);
+  const roundRobin = format.regularSeason.legs === 1 ? "Single round robin" : "Double round robin";
+  const elimination = format.bracket.id === "legacy-single-8" ? "single-elimination" : "double-elimination";
+  return [
+    roundRobin,
+    `Bo${format.regularSeason.bestOf}`,
+    `Top ${format.bracket.teams} to ${elimination} playoffs (Bo${format.playoffBestOf})`,
+    "Fearless",
+  ].join(" · ");
+}

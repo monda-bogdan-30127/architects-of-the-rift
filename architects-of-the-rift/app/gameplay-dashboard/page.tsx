@@ -2,9 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
-import PageContainer from "@/components/ui/PageContainer";
-import DashboardSidebar from "@/components/ui/DashboardSidebar";
-import RegionalStandings from "@/components/ui/RegionalStandings";
+import DashboardLayout from "@/components/ui/DashboardLayout";
+import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import SeriesSchedule from "@/components/ui/SeriesSchedule";
 import PlayoffResultsDialog from "@/components/ui/PlayoffResultsDialog";
 import { teams } from "@/app/data/teams";
@@ -19,7 +18,7 @@ import {
   incrementSplit,
   isSplitArchived,
 } from "@/app/utils/splitHistoryStorage";
-import { describeLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
+import { describeLeagueFormat, summarizeLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
@@ -79,11 +78,9 @@ export default function GameplayDashboardPage() {
     return () => window.removeEventListener("rift-series-state-updated", syncSplit);
   }, []);
   const formatLines = useMemo(() => describeLeagueFormat(standingsRegion, formatMode), [formatMode, standingsRegion]);
+  const formatSummary = useMemo(() => summarizeLeagueFormat(standingsRegion, formatMode), [formatMode, standingsRegion]);
 
-  const dashboardLabel =
-    controlledTeam?.name != null
-      ? `${controlledTeam.name} Dashboard`
-      : "Gameplay Dashboard";
+  const dashboardLabel = getDashboardLabel(controlledTeam);
 
   function handlePlayoffContinue() {
     if (playoffDialog.isFinal && playoffDialog.finalsMvp) {
@@ -121,45 +118,28 @@ export default function GameplayDashboardPage() {
   }
 
   return (
-    <PageContainer className="min-h-screen bg-[var(--bg-main)] py-[16px]">
-      <div className="flex items-start gap-[32px]">
-        <DashboardSidebar />
-
-        <main className="min-w-0 flex-1">
-          <div className="flex flex-col">
-            <div className="sticky top-0 z-20 bg-[var(--bg-main)] px-[16px] pt-[16px] pb-[32px]">
-              <div className="flex flex-col gap-[8px]">
-                <p className="body-small text-[var(--text-primary)]">
-                  {dashboardLabel}
-                </p>
-
-                <h1 className="h1 text-[var(--text-primary)]">
-                  Games Schedule{splitLabel ? ` · ${splitLabel}` : ""}
-                </h1>
-
-                <div className="flex flex-col gap-0">
-                  {formatLines.map((line) => (
-                    <p key={line} className="body-small text-[var(--text-secondary)]">
-                      {line}
-                    </p>
-                  ))}
-                </div>
-              </div>
+    <DashboardLayout
+      region={standingsRegion}
+      header={
+        <PageHeader
+          label={dashboardLabel}
+          title={<>Games Schedule{splitLabel ? ` · ${splitLabel}` : ""}</>}
+          // UI_FIXES_2 A3: un singur rând de rezumat; textul complet al formatului e în „FORMAT DETAILS”.
+          subtitle={
+            <div className="flex items-center gap-[12px]">
+              <span className="min-w-0 truncate">{formatSummary}</span>
+              <FormatDetails lines={formatLines} />
             </div>
-
-            <div className="px-[16px] pb-[16px]">
-              <SeriesSchedule
-                region={standingsRegion}
-                controlledTeamSlug={controlledTeamSlug}
-                onOpenPlayoffResults={setPlayoffDialog}
-                playoffAckVersion={playoffAckVersion}
-              />
-            </div>
-          </div>
-        </main>
-
-        <RegionalStandings region={standingsRegion} />
-      </div>
+          }
+        />
+      }
+    >
+      <SeriesSchedule
+        region={standingsRegion}
+        controlledTeamSlug={controlledTeamSlug}
+        onOpenPlayoffResults={setPlayoffDialog}
+        playoffAckVersion={playoffAckVersion}
+      />
 
       <PlayoffResultsDialog
         open={playoffDialog.open}
@@ -169,6 +149,55 @@ export default function GameplayDashboardPage() {
         finalsMvp={playoffDialog.finalsMvp}
         onContinue={handlePlayoffContinue}
       />
-    </PageContainer>
+    </DashboardLayout>
+  );
+}
+
+/** UI_FIXES_2 A3: popover cu descrierea completă a formatului (închidere: click în afară sau Escape). */
+function FormatDetails({ lines }: { lines: string[] }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="label cursor-pointer whitespace-nowrap text-[var(--primary)] hover:text-[var(--text-highlight)]"
+      >
+        FORMAT DETAILS
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Format details"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 flex w-[420px] flex-col gap-[6px] rounded-[12px] border bg-[var(--bg-elevated)] p-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+          style={{ borderColor: "var(--border-strong)" }}
+        >
+          {lines.map((line) => (
+            <p key={line} className="body-small text-[var(--text-secondary)]">
+              {line}
+            </p>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

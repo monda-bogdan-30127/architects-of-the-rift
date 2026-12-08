@@ -89,7 +89,6 @@ export default function DashboardSidebar() {
 
       <aside
         className="
-          sticky top-[16px] self-start
           h-[calc(100vh-32px)] w-[88px] shrink-0
           rounded-[24px]
           border

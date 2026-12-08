@@ -3,9 +3,8 @@
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
-import PageContainer from "@/components/ui/PageContainer";
-import DashboardSidebar from "@/components/ui/DashboardSidebar";
-import RegionalStandings from "@/components/ui/RegionalStandings";
+import DashboardLayout from "@/components/ui/DashboardLayout";
+import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import { teams } from "@/app/data/teams";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
@@ -380,11 +379,7 @@ function AwardSection({
   return (
     <section
       className="rounded-[16px] bg-[var(--bg-surface)]"
-      style={{
-        width: 680,
-        maxWidth: "100%",
-        padding: 20,
-      }}
+      style={{ padding: 20 }}
     >
       <div className="flex flex-col" style={{ gap: 16 }}>
         <div className="flex items-center justify-between">
@@ -415,7 +410,7 @@ function AwardSection({
             No eligible players yet: {Math.min(gamesPlayed, MIN_GAMES)} / {MIN_GAMES} games played
           </p>
         ) : (
-        <div className="flex w-full items-stretch" style={{ gap: 12 }}>
+        <div className="grid w-full items-stretch" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
           <AwardContender
             rank={1}
             player={topThree[0]}
@@ -452,10 +447,7 @@ export default function AwardsPage() {
 
   const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";
 
-  const dashboardLabel =
-    controlledTeam?.name != null
-      ? `${controlledTeam.name} Dashboard`
-      : "Gameplay Dashboard";
+  const dashboardLabel = getDashboardLabel(controlledTeam);
 
   const gamesPlayed = controlledTeam ? getRegularSeasonTeamGames(controlledTeam.slug) : 0;
   const mvp     = getMvpRace();
@@ -466,75 +458,24 @@ export default function AwardsPage() {
   const support = getBestSupport();
 
   return (
-    <PageContainer className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
-      <div
-        className="mx-auto w-full"
-        style={{ maxWidth: 1120, paddingTop: 16, paddingBottom: 16 }}
-      >
-        <div
-          className="grid items-start"
-          style={{
-            gridTemplateColumns: "80px 680px 220px",
-            columnGap: 32,
-            alignItems: "start",
-          }}
-        >
-          <aside
-            style={{
-              position: "sticky",
-              top: 16,
-              width: 80,
-              alignSelf: "start",
-            }}
-          >
-            <DashboardSidebar />
-          </aside>
-
-          <main style={{ width: 680, minWidth: 680 }}>
-            <div className="flex flex-col" style={{ gap: 24 }}>
-              <div
-                className="bg-[var(--bg-main)]"
-                style={{
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 20,
-                  paddingBottom: 8,
-                }}
-              >
-                <div className="flex flex-col gap-[8px]">
-                  <p className="body-small text-[var(--text-primary)]">
-                    {dashboardLabel}
-                  </p>
-                  <h1 className="h1 text-[var(--text-primary)]">Award Race</h1>
-                  <p className="body-small text-[var(--text-secondary)]">
-                    Players need at least {MIN_GAMES} games to enter the race. Rankings use regular-season games of the current split.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col" style={{ gap: 24 }}>
-                <AwardSection title="MVP"             players={mvp}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-                <AwardSection title="Best Toplaner"   players={top}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-                <AwardSection title="Best Jungler"    players={jungle}  teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-                <AwardSection title="Best Midlaner"   players={mid}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-                <AwardSection title="Best ADC"        players={adc}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-                <AwardSection title="Best Support"    players={support} teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
-              </div>
-            </div>
-          </main>
-
-          <aside
-            style={{
-              position: "sticky",
-              top: 16,
-              width: 220,
-              alignSelf: "start",
-            }}
-          >
-            <RegionalStandings region={standingsRegion} />
-          </aside>
-        </div>
+    <DashboardLayout
+      region={standingsRegion}
+      header={
+        <PageHeader
+          label={dashboardLabel}
+          title="Award Race"
+          subtitle={<>Players need at least {MIN_GAMES} games to enter the race. Rankings use regular-season games of the current split.</>}
+        />
+      }
+    >
+      <div className="flex flex-col" style={{ gap: 24 }}>
+        <AwardSection title="MVP"             players={mvp}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+        <AwardSection title="Best Toplaner"   players={top}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+        <AwardSection title="Best Jungler"    players={jungle}  teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+        <AwardSection title="Best Midlaner"   players={mid}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+        <AwardSection title="Best ADC"        players={adc}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+        <AwardSection title="Best Support"    players={support} teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
       </div>
-    </PageContainer>
+    </DashboardLayout>
   );
 }

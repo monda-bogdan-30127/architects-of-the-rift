@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import PageContainer from "@/components/ui/PageContainer";
-import DashboardSidebar from "@/components/ui/DashboardSidebar";
-import RegionalStandings from "@/components/ui/RegionalStandings";
+import DashboardLayout from "@/components/ui/DashboardLayout";
+import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
 import type { Role } from "@/app/types/champion";
@@ -866,131 +865,66 @@ export default function RostersPage() {
 
   const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";
 
-  const dashboardLabel =
-    controlledTeam?.name != null
-      ? `${controlledTeam.name}'s Dashboard`
-      : "Gameplay Dashboard";
+  const dashboardLabel = getDashboardLabel(controlledTeam);
 
   return (
-    <PageContainer className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
-      <div
-        className="mx-auto w-full"
-        style={{
-          maxWidth: 1120,
-          paddingTop: 16,
-          paddingBottom: 16,
-        }}
-      >
-        <div
-          className="grid items-start"
-          style={{
-            gridTemplateColumns: "80px minmax(0, 1fr) 220px",
-            columnGap: 32,
-            alignItems: "start",
-          }}
-        >
-          <aside
-            style={{
-              position: "sticky",
-              top: 16,
-              width: 80,
-              alignSelf: "start",
-            }}
-          >
-            <DashboardSidebar />
-          </aside>
+    <DashboardLayout region={standingsRegion} header={<PageHeader label={dashboardLabel} title="Rosters" />}>
+      {!save || !controlledTeam || !currentGroup ? (
+        <p className="body-large text-[var(--text-secondary)]">
+          No draft save found yet.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-[24px]">
+          {/* Team navigator */}
+          <div className="flex items-center justify-between gap-[16px]">
+            <ArrowButton
+              direction="left"
+              onClick={goPrevTeam}
+              disabled={teamCount <= 1}
+            />
 
-          <main className="min-w-0">
-            <div className="flex flex-col gap-[24px]">
-              <div
-                className="bg-[var(--bg-main)]"
-                style={{
-                  position: "sticky",
-                  top: 0,
-                  zIndex: 20,
-                  paddingBottom: 8,
-                }}
-              >
-                <div className="flex flex-col gap-[8px]">
-                  <p className="body-small text-[var(--text-primary)]">
-                    {dashboardLabel}
-                  </p>
+            <h2
+              className="flex-1 text-center text-[var(--text-primary)]"
+              style={{
+                fontFamily: "Beaufort, serif",
+                fontSize: 28,
+                lineHeight: "32px",
+                fontWeight: 500,
+              }}
+            >
+              {currentGroup.team.name}
+            </h2>
 
-                  <h1 className="h1 text-[var(--text-primary)]">Rosters</h1>
-                </div>
-              </div>
+            <ArrowButton
+              direction="right"
+              onClick={goNextTeam}
+              disabled={teamCount <= 1}
+            />
+          </div>
 
-              {!save || !controlledTeam || !currentGroup ? (
-                <p className="body-large text-[var(--text-secondary)]">
-                  No draft save found yet.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-[24px]">
-                  {/* Team navigator */}
-                  <div className="flex items-center justify-between gap-[16px]">
-                    <ArrowButton
-                      direction="left"
-                      onClick={goPrevTeam}
-                      disabled={teamCount <= 1}
-                    />
+          {/* Player thumbnails (above card) */}
+          <PlayerThumbnails
+            slots={currentGroup.slots}
+            selectedRole={selectedRole}
+            onSelect={setSelectedRole}
+          />
 
-                    <h2
-                      className="flex-1 text-center text-[var(--text-primary)]"
-                      style={{
-                        fontFamily: "Beaufort, serif",
-                        fontSize: 28,
-                        lineHeight: "32px",
-                        fontWeight: 500,
-                      }}
-                    >
-                      {currentGroup.team.name}
-                    </h2>
+          {/* PLAYER_TRAITS §2: Team Fit (cum se potrivesc trait-urile celor 5) */}
+          <TeamFitBlock slots={currentGroup.slots} />
 
-                    <ArrowButton
-                      direction="right"
-                      onClick={goNextTeam}
-                      disabled={teamCount <= 1}
-                    />
-                  </div>
-
-                  {/* Player thumbnails (above card) */}
-                  <PlayerThumbnails
-                    slots={currentGroup.slots}
-                    selectedRole={selectedRole}
-                    onSelect={setSelectedRole}
-                  />
-
-                  {/* PLAYER_TRAITS §2: Team Fit (cum se potrivesc trait-urile celor 5) */}
-                  <TeamFitBlock slots={currentGroup.slots} />
-
-                  {/* Player card */}
-                  <PlayerCard
-                    player={currentSlot?.player ?? null}
-                    role={selectedRole}
-                    sources={statSources}
-                    currentSplit={currentSplit}
-                    selection={statSelection}
-                    onSelectionChange={setStatSelection}
-                    inGameAwards={inGameAwards}
-                    isControlledTeam={isControlledTeam}
-                  />
-                </div>
-              )}
-            </div>
-          </main>
-
-          <aside
-            style={{
-              position: "sticky",
-              top: 16,
-              width: 220,
-              alignSelf: "start",
-            }}
-          >
-            <RegionalStandings region={standingsRegion} />
-          </aside>
+          {/* Player card */}
+          <PlayerCard
+            player={currentSlot?.player ?? null}
+            role={selectedRole}
+            sources={statSources}
+            currentSplit={currentSplit}
+            selection={statSelection}
+            onSelectionChange={setStatSelection}
+            inGameAwards={inGameAwards}
+            isControlledTeam={isControlledTeam}
+          />
         </div>
-      </div>
-    </PageContainer>
+      )}
+    </DashboardLayout>
   );
 }
