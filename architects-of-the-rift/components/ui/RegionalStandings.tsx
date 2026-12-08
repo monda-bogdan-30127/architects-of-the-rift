@@ -1,7 +1,7 @@
 "use client";
 
+import TeamLogo from "@/components/ui/TeamLogo";
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import { buildRoundRobinSchedule, buildStandings, type SeriesState } from "@/app/utils/leagueBracket";
 import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
@@ -64,6 +64,7 @@ export default function RegionalStandings({ region }: Props) {
       id: row.team.id,
       abbreviation: row.team.abbreviation,
       logo: row.team.logo,
+      logoOnLight: row.team.logoOnLight,
       wins: row.wins,
       losses: row.losses,
       gameWins: row.gameWins,
@@ -162,20 +163,14 @@ export default function RegionalStandings({ region }: Props) {
 
                   {/* Logo */}
                   <div
-                    className="relative h-[24px] w-[24px] shrink-0"
+                    className="shrink-0"
                     style={{
                       filter: accent
                         ? `drop-shadow(0 0 6px ${accent.glow})`
                         : "none",
                     }}
                   >
-                    <Image
-                      src={team.logo}
-                      alt={team.abbreviation}
-                      fill
-                      sizes="24px"
-                      className="object-contain"
-                    />
+                    <TeamLogo team={team} size={24} />
                   </div>
 
                   {/* Abbreviation */}

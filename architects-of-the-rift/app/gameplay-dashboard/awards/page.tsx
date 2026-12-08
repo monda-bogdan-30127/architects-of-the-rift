@@ -1,14 +1,16 @@
 "use client";
 
+import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
-import Image from "next/image";
 import PageContainer from "@/components/ui/PageContainer";
 import DashboardSidebar from "@/components/ui/DashboardSidebar";
 import RegionalStandings from "@/components/ui/RegionalStandings";
 import { teams } from "@/app/data/teams";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
+  MIN_GAMES,
+  getRegularSeasonTeamGames,
   getMvpRace,
   getBestTop,
   getBestJungle,
@@ -253,6 +255,18 @@ function AwardContender({
   player?: PlayerEntry;
   teamWinRate: string;
 }) {
+  // UI_FIXES_1 §6: loc fără jucător eligibil (mai puțin de 3 în cursă).
+  if (!player) {
+    return (
+      <div
+        className="flex min-w-0 flex-1 flex-col"
+        style={{ gap: 10, padding: 14, borderRadius: 12, background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}
+      >
+        <RankBadge rank={rank} />
+        <span className="body-small text-[var(--text-secondary)]">Not enough games yet</span>
+      </div>
+    );
+  }
   const team = getPlayerTeam(player);
   const teamLabel = team?.abbreviation  ?? team?.name ?? player?.team ?? "—";
   const teamLogo = team?.logo ?? null;
@@ -281,18 +295,7 @@ function AwardContender({
 
         <div className="flex min-w-0 flex-1 items-center" style={{ gap: 6 }}>
           {teamLogo ? (
-            <div
-              className="relative shrink-0"
-              style={{ width: 18, height: 18 }}
-            >
-              <Image
-                src={teamLogo}
-                alt={teamLabel}
-                fill
-                sizes="18px"
-                style={{ objectFit: "contain" }}
-              />
-            </div>
+            <TeamLogo team={team ?? { logo: teamLogo, name: teamLabel }} size={18} />
           ) : (
             <div
               className="shrink-0"
@@ -364,10 +367,13 @@ function AwardSection({
   title,
   players,
   teamRecordMap,
+  gamesPlayed,
 }: {
   title: string;
   players: PlayerEntry[];
   teamRecordMap: Record<string, { wins: number; losses: number }>;
+  /** UI_FIXES_1 §6: jocurile echipei userului în sezonul regulat (pentru „X / 4 games played”). */
+  gamesPlayed: number;
 }) {
   const topThree = [players[0], players[1], players[2]];
 
@@ -404,6 +410,11 @@ function AwardSection({
           </span>
         </div>
 
+        {players.length === 0 ? (
+          <p className="body text-[var(--text-secondary)]">
+            No eligible players yet: {Math.min(gamesPlayed, MIN_GAMES)} / {MIN_GAMES} games played
+          </p>
+        ) : (
         <div className="flex w-full items-stretch" style={{ gap: 12 }}>
           <AwardContender
             rank={1}
@@ -421,6 +432,7 @@ function AwardSection({
             teamWinRate={getPlayerTeamWinRate(topThree[2], teamRecordMap)}
           />
         </div>
+        )}
       </div>
     </section>
   );
@@ -445,6 +457,7 @@ export default function AwardsPage() {
       ? `${controlledTeam.name} Dashboard`
       : "Gameplay Dashboard";
 
+  const gamesPlayed = controlledTeam ? getRegularSeasonTeamGames(controlledTeam.slug) : 0;
   const mvp     = getMvpRace();
   const top     = getBestTop();
   const jungle  = getBestJungle();
@@ -493,16 +506,19 @@ export default function AwardsPage() {
                     {dashboardLabel}
                   </p>
                   <h1 className="h1 text-[var(--text-primary)]">Award Race</h1>
+                  <p className="body-small text-[var(--text-secondary)]">
+                    Players need at least {MIN_GAMES} games to enter the race. Rankings use regular-season games of the current split.
+                  </p>
                 </div>
               </div>
 
               <div className="flex flex-col" style={{ gap: 24 }}>
-                <AwardSection title="MVP"             players={mvp}     teamRecordMap={teamRecordMap} />
-                <AwardSection title="Best Toplaners"  players={top}     teamRecordMap={teamRecordMap} />
-                <AwardSection title="Best Jungler"    players={jungle}  teamRecordMap={teamRecordMap} />
-                <AwardSection title="Best Midlaner"   players={mid}     teamRecordMap={teamRecordMap} />
-                <AwardSection title="Best ADC"        players={adc}     teamRecordMap={teamRecordMap} />
-                <AwardSection title="Best Support"    players={support} teamRecordMap={teamRecordMap} />
+                <AwardSection title="MVP"             players={mvp}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+                <AwardSection title="Best Toplaner"   players={top}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+                <AwardSection title="Best Jungler"    players={jungle}  teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+                <AwardSection title="Best Midlaner"   players={mid}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+                <AwardSection title="Best ADC"        players={adc}     teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
+                <AwardSection title="Best Support"    players={support} teamRecordMap={teamRecordMap} gamesPlayed={gamesPlayed} />
               </div>
             </div>
           </main>

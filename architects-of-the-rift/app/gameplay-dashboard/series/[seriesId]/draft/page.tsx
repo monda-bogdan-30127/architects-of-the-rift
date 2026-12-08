@@ -1,5 +1,6 @@
 "use client";
 
+import TeamLogo from "@/components/ui/TeamLogo";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -1010,7 +1011,7 @@ function SidebarPanel({
         padding: "0 2px",
       }}>
         {team.logo && (
-          <Image src={team.logo} alt={team.name} width={26} height={26} style={{ objectFit: "contain", flexShrink: 0 }} />
+          <TeamLogo team={team} size={26} />
         )}
         <div style={{ flex: 1 }}>
           <div
@@ -1099,7 +1100,8 @@ function SidebarPanel({
                 onMouseLeave={champion ? onChampionHoverEnd : undefined}
                 style={{
                   flex: 1,
-                  height: "64px",
+                  // UI_FIXES_1 §5: cartonașul crește cu trait-urile și avertismentele (înălțimea fixă le tăia).
+                  minHeight: "64px",
                   display: "flex",
                   flexDirection: alignRight ? "row-reverse" : "row",
                   alignItems: "center",
@@ -1107,7 +1109,7 @@ function SidebarPanel({
                   background: "var(--bg-elevated)",
                   border: `1px solid ${champion ? "var(--border-default)" : "var(--divider)"}`,
                   opacity: champion ? 1 : 0.7,
-                  padding: "0 8px",
+                  padding: "5px 8px",
                   overflow: "hidden",
                 }}
               >
@@ -1159,7 +1161,8 @@ function SidebarPanel({
                   textAlign: alignRight ? "right" : "left",
                 }}>
                   {/* Role label */}
-                  <div style={{ display: "flex", alignItems: "center", gap: "4px", flexDirection: alignRight ? "row-reverse" : "row" }}>
+                  {/* UI_FIXES_1 §5: rândul se rupe (flexWrap) în loc să taie trait-urile. */}
+                  <div style={{ display: "flex", alignItems: "center", columnGap: "4px", rowGap: "1px", flexWrap: "wrap", flexDirection: alignRight ? "row-reverse" : "row" }}>
                     <Image src={ROLE_ICONS[role]} alt={getRoleLabel(role)} width={10} height={10} style={{ objectFit: "contain", opacity: 0.5, flexShrink: 0 }} />
                     <span style={{
                       fontSize: "8px",
@@ -1181,15 +1184,20 @@ function SidebarPanel({
                       const grade = colorChampionId && player ? getChampionGrade(player, colorChampionId) : null;
                       // Ordinea pe lane: rol deja ocupat la ei → din secvența de pick-uri; altfel, dacă au ales deja pe rol.
                       const order = laneOrder?.[role] ?? (enemyAssignments?.[role] ? "counter" : "blind");
-                      return traits.map((trait) => {
+                      // UI_FIXES_1 §5: cel mult 2 trait-uri pe card; restul în „+N”, cu toate în tooltip.
+                      const describe = (entry: (typeof traits)[number]) =>
+                        `${PLAYER_TRAIT_INFO[entry.id].label}${entry.intensity === 2 ? " (Strong)" : ""}: ${PLAYER_TRAIT_INFO[entry.id].description}`;
+                      const shown = traits.length > 2 ? traits.slice(0, 2) : traits;
+                      const hidden = traits.length - shown.length;
+                      const chips = shown.map((trait) => {
                         const setup = teamSetupFor(Object.values(assignments), colorChampionId);
                         const tone = getTraitTone(trait.id, { demand, grade, order, setup });
                         return (
                           <span
                             key={trait.id}
-                            title={`${PLAYER_TRAIT_INFO[trait.id].label}${trait.intensity === 2 ? " (Strong)" : ""}: ${PLAYER_TRAIT_INFO[trait.id].description}`}
+                            title={describe(trait)}
                             style={{
-                              fontSize: "8px",
+                              fontSize: "9px",
                               fontFamily: '"Spiegel", sans-serif',
                               fontWeight: 700,
                               letterSpacing: "0.04em",
@@ -1203,6 +1211,18 @@ function SidebarPanel({
                           </span>
                         );
                       });
+                      if (hidden > 0) {
+                        chips.push(
+                          <span
+                            key="more"
+                            title={traits.map(describe).join("\n")}
+                            style={{ fontSize: "9px", fontFamily: '"Spiegel", sans-serif', fontWeight: 700, whiteSpace: "nowrap", color: "var(--text-muted)", cursor: "help" }}
+                          >
+                            +{hidden}
+                          </span>,
+                        );
+                      }
+                      return chips;
                     })()}
                   </div>
 
@@ -1243,14 +1263,18 @@ function SidebarPanel({
                     const text = `${champion.name} doesn't play ${role === "adc" ? "ADC" : role.charAt(0).toUpperCase() + role.slice(1)}`;
                     return (
                       <span title={text} style={{
-                        fontSize: "8px",
+                        fontSize: "9px",
                         fontFamily: '"Spiegel", sans-serif',
                         fontWeight: 700,
                         letterSpacing: "0.03em",
+                        lineHeight: 1.2,
                         color: "var(--danger)",
-                        whiteSpace: "nowrap",
+                        // UI_FIXES_1 §5: pe 2 rânduri, nu tăiat pe unul; textul complet rămâne în title.
+                        whiteSpace: "normal",
                         overflow: "hidden",
-                        textOverflow: "ellipsis",
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
                       }}>
                         {text}
                       </span>
@@ -1267,14 +1291,18 @@ function SidebarPanel({
                       : `Grade D: reduced performance`;
                     return (
                       <span title={text} style={{
-                        fontSize: "8px",
+                        fontSize: "9px",
                         fontFamily: '"Spiegel", sans-serif',
                         fontWeight: 700,
                         letterSpacing: "0.03em",
+                        lineHeight: 1.2,
                         color: grade === "F" ? "var(--danger)" : "var(--warning)",
-                        whiteSpace: "nowrap",
+                        // UI_FIXES_1 §5: pe 2 rânduri, nu tăiat pe unul; textul complet rămâne în title.
+                        whiteSpace: "normal",
                         overflow: "hidden",
-                        textOverflow: "ellipsis",
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
                       }}>
                         {text}
                       </span>

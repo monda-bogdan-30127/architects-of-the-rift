@@ -71,6 +71,7 @@ export const teams: Team[] = [
     abbreviation: "DNS",
     region: "lck",
     logo: "/teams-logo/lck/dns.png",
+    logoOnLight: true,
     sortOrder: 4,
     identity: {
       preferredStyles: ["pick", "balanced"],
@@ -91,6 +92,7 @@ export const teams: Team[] = [
     abbreviation: "BRO",
     region: "lck",
     logo: "/teams-logo/lck/bro.png",
+    logoOnLight: true,
     sortOrder: 5,
     identity: {
       preferredStyles: ["front-to-back", "balanced"],
@@ -340,6 +342,7 @@ export const teams: Team[] = [
     abbreviation: "GX",
     region: "lec",
     logo: "/teams-logo/lec/gx.webp",
+    logoOnLight: true,
     sortOrder: 17,
     identity: {
       preferredStyles: ["balanced", "pick"],
@@ -487,6 +490,7 @@ export const teams: Team[] = [
     abbreviation: "IG",
     region: "lpl",
     logo: "/teams-logo/lpl/ig.webp",
+    logoOnLight: true,
     sortOrder: 24,
     identity: {
       preferredStyles: ["pick", "dive", "teamfight"],
@@ -730,6 +734,7 @@ export const teams: Team[] = [
     abbreviation: "TLAW",
     region: "lcs",
     logo: "/teams-logo/lcs/tlaw.png",
+    logoOnLight: true,
     sortOrder: 36,
     identity: {
       preferredStyles: ["front-to-back", "teamfight", "balanced"],
@@ -810,6 +815,7 @@ export const teams: Team[] = [
     abbreviation: "SR",
     region: "lcs",
     logo: "/teams-logo/lcs/sr.png",
+    logoOnLight: true,
     sortOrder: 40,
     identity: {
       preferredStyles: ["balanced", "front-to-back"],

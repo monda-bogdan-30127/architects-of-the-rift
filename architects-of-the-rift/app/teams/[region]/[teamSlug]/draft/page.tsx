@@ -1,5 +1,6 @@
 "use client";
 
+import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
@@ -741,7 +742,7 @@ export default function DraftPage() {
               {region.toUpperCase()} Region — {selectedTeam?.name ?? "<Chosen Team Name>"}
             </p>
             <h1 className="h1" style={{ color: "var(--text-primary)", marginBottom: 8 }}>
-              Choose Your Team
+              Build Your Roster
             </h1>
             <p className="body" style={{ color: "var(--text-secondary)", maxWidth: 680 }}>
               Pick one player for each role. Selecting a player from another team will swap them
@@ -783,11 +784,7 @@ export default function DraftPage() {
                 }}
               >
                 {previewTeam?.logo ? (
-                  <img
-                    src={previewTeam.logo}
-                    alt={previewTeam.name}
-                    style={{ width: 44, height: 44, objectFit: "contain" }}
-                  />
+                  <TeamLogo team={previewTeam} size={44} />
                 ) : (
                   <div
                     style={{

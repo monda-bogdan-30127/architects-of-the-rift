@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { Team } from "../../app/types/team";
+import TeamLogo from "./TeamLogo";
 
 type Props = {
   team: Team;
@@ -25,13 +25,7 @@ export default function TeamCard({ team, onClick }: Props) {
       "
     >
       <div className="flex h-[96px] w-full items-center justify-center">
-        <Image
-          src={team.logo}
-          alt={team.name}
-          width={88}
-          height={88}
-          className="max-h-[88px] w-auto object-contain"
-        />
+        <TeamLogo team={team} size={88} />
       </div>
 
       <div className="mt-[8px] w-full border-t border-[var(--divider)]" />

@@ -18,6 +18,8 @@ export type Team = {
   abbreviation: string;
   region: "lck" | "lec" | "lpl" | "lcs";
   logo: string;
+  /** UI_FIXES_1 §7: logo închis la culoare → se afișează într-un cerc alb (TeamLogo). */
+  logoOnLight?: true;
   sortOrder: number;
   identity?: TeamIdentity;
   isPlayerControlled?: boolean;

@@ -9,9 +9,10 @@ type DialogProps = {
   title: string;
   description: string;
   primaryLabel: string;
-  secondaryLabel: string;
+  /** UI_FIXES_1 §1: fără buton secundar când lipsește (dialogul se închide cu X / Escape). */
+  secondaryLabel?: string;
   onPrimaryAction: () => void;
-  onSecondaryAction: () => void;
+  onSecondaryAction?: () => void;
   primaryDisabled?: boolean;
   secondaryDisabled?: boolean;
 };
@@ -57,6 +58,10 @@ export default function Dialog({
         backdrop-blur-[4px]
       "
       aria-hidden={!open}
+      // UI_FIXES_1 §1: click în afara dialogului îl închide (ca X / Escape).
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
       <div
         role="dialog"
@@ -107,13 +112,15 @@ export default function Dialog({
         </div>
 
         <div className="flex items-start justify-center gap-[32px] self-stretch">
-          <Button
-            variant="secondary"
-            onClick={onSecondaryAction}
-            disabled={secondaryDisabled}
-          >
-            {secondaryLabel}
-          </Button>
+          {secondaryLabel && onSecondaryAction && (
+            <Button
+              variant="secondary"
+              onClick={onSecondaryAction}
+              disabled={secondaryDisabled}
+            >
+              {secondaryLabel}
+            </Button>
+          )}
 
           <Button
             variant="main"

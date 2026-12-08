@@ -18,7 +18,8 @@ export type AwardEntry = {
   kda: number;
 };
 
-const MIN_GAMES = 4;
+/** UI_FIXES_1 §6: exportat pentru textul din Award Race („at least 4 games”). */
+export const MIN_GAMES = 4;
 
 // ── Weights for the new award score ────────────────────────────────────────
 //   30% team win rate
@@ -150,6 +151,13 @@ function buildEntries(role?: string, options: { minGames?: number; competitionId
     });
   }
   return rankAwardAggregates(aggregates, options.minGames ?? MIN_GAMES);
+}
+
+/** UI_FIXES_1 §6: câte jocuri de sezon regulat a jucat echipa în split-ul curent (jocuri distincte din jurnal). */
+export function getRegularSeasonTeamGames(teamSlug: string): number {
+  const games = new Set<string>();
+  for (const row of readRegularSeasonRows()) if (row.teamSlug === teamSlug) games.add(`${row.seriesId}:${row.gameNumber}`);
+  return games.size;
 }
 
 export const getMvpRace     = () => buildEntries().slice(0, 3);

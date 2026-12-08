@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import TeamLogo from "@/components/ui/TeamLogo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Button from "@/components/ui/Button";
 import { teams } from "@/app/data/teams";
 import type { Team } from "@/app/types/team";
@@ -33,11 +33,12 @@ import {
 } from "@/app/utils/leagueBracket";
 import { resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { getTeamFinalsMvpCandidate } from "@/app/utils/playoffUtils";
-import BeAwareDialog, {
+import {
   BE_AWARE_THRESHOLD,
   buildRecommendation,
   type BeAwareEntry,
 } from "@/components/ui/BeAwareDialog";
+import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
 import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
@@ -271,15 +272,7 @@ function SeriesCard({
                 {leftTeam.abbreviation}
               </p>
 
-              <div className="relative h-[40px] w-[40px] shrink-0">
-                <Image
-                  src={leftTeam.logo}
-                  alt={leftTeam.name}
-                  fill
-                  className="object-contain"
-                  sizes="40px"
-                />
-              </div>
+              <TeamLogo team={leftTeam} size={40} />
 
               {isCompleted && (
                 <span className="body-large min-w-[20px] text-center text-[var(--text-primary)]">
@@ -297,15 +290,7 @@ function SeriesCard({
                 </span>
               )}
 
-              <div className="relative h-[40px] w-[40px] shrink-0">
-                <Image
-                  src={rightTeam.logo}
-                  alt={rightTeam.name}
-                  fill
-                  className="object-contain"
-                  sizes="40px"
-                />
-              </div>
+              <TeamLogo team={rightTeam} size={40} />
 
               <p className="label text-[var(--text-primary)]">
                 {rightTeam.abbreviation}
@@ -366,6 +351,15 @@ export default function SeriesSchedule({
   const [loadingSeriesId, setLoadingSeriesId] = useState<string | null>(null);
   const [pendingPlaySeries, setPendingPlaySeries] = useState<SeriesDefinition | null>(null);
   const [beAwareEntries, setBeAwareEntries] = useState<BeAwareEntry[]>([]);
+  // UI_FIXES_1 §2: simularea în lot (progresul; null = nu rulează) și oprirea la demontare.
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  const batchCancelled = useRef(false);
+  useEffect(() => {
+    batchCancelled.current = false;
+    return () => {
+      batchCancelled.current = true;
+    };
+  }, []);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const hasAutoScrolled = useRef(false);
 
@@ -542,6 +536,10 @@ export default function SeriesSchedule({
     });
   }, [bracketMatches, format, league, onOpenPlayoffResults, playoffAckVersion, region, regularSeasonComplete, teamsBySlug]);
 
+  /**
+   * O serie rezolvată. UI_FIXES_1 §2.4: noul state pornește din `rift-series-state` citit acum din storage (nu din
+   * `seriesState` din closure), ca un lot de simulări să acumuleze rezultatele și un refresh să nu piardă nimic.
+   */
   const handleResolveSeries = async (
     series: SeriesDefinition,
     resolution: "played" | "simulated"
@@ -575,7 +573,7 @@ export default function SeriesSchedule({
       if (!result) return;
 
       const nextState = {
-        ...seriesState,
+        ...readSeriesState(),
         [series.id]: result,
       };
 
@@ -627,18 +625,13 @@ export default function SeriesSchedule({
     router.push(`/gameplay-dashboard/series/${series.id}/draft`);
   };
 
+  // UI_FIXES_1 §2.5: PLAY deschide întâi confirmarea (cu avertismentele de Spirit în același dialog).
   const handlePlaySeries = (series: SeriesDefinition) => {
-    const entries = buildBeAwareEntries();
-    if (entries.length === 0) {
-      // No flagged players → skip the dialog and go straight to the draft.
-      navigateToSeriesDraft(series);
-      return;
-    }
-    setBeAwareEntries(entries);
+    setBeAwareEntries(buildBeAwareEntries());
     setPendingPlaySeries(series);
   };
 
-  const handleBeAwareContinue = () => {
+  const handleEnterSeries = () => {
     const series = pendingPlaySeries;
     setPendingPlaySeries(null);
     setBeAwareEntries([]);
@@ -646,6 +639,53 @@ export default function SeriesSchedule({
       navigateToSeriesDraft(series);
     }
   };
+
+  const handleCancelEnterSeries = useCallback(() => {
+    setPendingPlaySeries(null);
+    setBeAwareEntries([]);
+  }, []);
+
+  // UI_FIXES_1 §2.2–§2.3: lotul = seriile de la cea activă până la primul meci al userului (exclusiv) sau până la
+  // capătul listei afișate (sfârșitul sezonului regulat / al rundei de playoff curente).
+  const isUserSeries = (series: SeriesDefinition) =>
+    series.leftTeamSlug === controlledTeamSlug || series.rightTeamSlug === controlledTeamSlug;
+  const batchSeries = useMemo(() => {
+    if (activeSeriesIndex < 0) return [] as SeriesDefinition[];
+    const list: SeriesDefinition[] = [];
+    for (const series of displayedSchedule.slice(activeSeriesIndex)) {
+      if (seriesState[series.id]) continue;
+      if (series.leftTeamSlug === controlledTeamSlug || series.rightTeamSlug === controlledTeamSlug) break;
+      list.push(series);
+    }
+    return list;
+  }, [activeSeriesIndex, controlledTeamSlug, displayedSchedule, seriesState]);
+  const userHasUpcomingSeries = displayedSchedule.some((series, index) => index > activeSeriesIndex && !seriesState[series.id] && isUserSeries(series));
+  const batchLabel = userHasUpcomingSeries
+    ? "SIMULATE TO MY NEXT MATCH"
+    : regularSeasonComplete
+      ? "SIMULATE REST OF ROUND"
+      : "SIMULATE REST OF REGULAR SEASON";
+
+  const handleSimulateBatch = async () => {
+    const queue = batchSeries;
+    if (!queue.length || batchProgress) return;
+    setBatchProgress({ done: 0, total: queue.length });
+    try {
+      for (let index = 0; index < queue.length; index += 1) {
+        if (batchCancelled.current) break;
+        // Seria poate fi deja rezolvată (alt tab / refresh): se sare.
+        if (readSeriesState()[queue[index].id]) continue;
+        await handleResolveSeries(queue[index], "simulated");
+        setBatchProgress({ done: index + 1, total: queue.length });
+      }
+    } finally {
+      if (!batchCancelled.current) setBatchProgress(null);
+    }
+  };
+
+  const pendingPhaseLabel = pendingPlaySeries
+    ? `${regularSeasonComplete ? "Playoff" : "Regular Season"}${pendingPlaySeries.stageLabel && pendingPlaySeries.stageLabel !== "Playoff" ? ` · ${pendingPlaySeries.stageLabel}` : ""}`
+    : "";
 
   const handleReset = () => {
     if (typeof window !== "undefined") {
@@ -672,10 +712,15 @@ export default function SeriesSchedule({
         onClose={() => setIsAwardsDialogOpen(false)}
       />
 
-      <BeAwareDialog
+      <EnterSeriesDialog
         open={pendingPlaySeries !== null}
-        entries={beAwareEntries}
-        onContinue={handleBeAwareContinue}
+        leftTeam={pendingPlaySeries ? teamsBySlug[pendingPlaySeries.leftTeamSlug] ?? null : null}
+        rightTeam={pendingPlaySeries ? teamsBySlug[pendingPlaySeries.rightTeamSlug] ?? null : null}
+        bestOf={pendingPlaySeries?.bestOf ?? 3}
+        phaseLabel={pendingPhaseLabel}
+        beAwareEntries={beAwareEntries}
+        onEnter={handleEnterSeries}
+        onCancel={handleCancelEnterSeries}
       />
 
       <div className="flex flex-col gap-[16px]">
@@ -692,6 +737,19 @@ export default function SeriesSchedule({
               </p>
             )}
           </div>
+          {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
+          {batchProgress ? (
+            <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
+              <span className="spinner" aria-hidden />
+              <span className="label text-[var(--text-secondary)]">
+                Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
+              </span>
+            </div>
+          ) : batchSeries.length > 0 && !loadingSeriesId ? (
+            <Button variant="secondary" onClick={handleSimulateBatch}>
+              {batchLabel}
+            </Button>
+          ) : null}
           {/* 
           <Button variant="secondary" onClick={handleReset}>
             Reset Schedule
@@ -722,7 +780,7 @@ export default function SeriesSchedule({
                 regionLabel={region.toUpperCase()}
                 isActive={isActive}
                 canPlay={!isCompleted && isActive && involvesControlledTeam}
-                canSimulate={!isCompleted && isActive && !involvesControlledTeam}
+                canSimulate={!isCompleted && isActive && !involvesControlledTeam && !batchProgress}
                 isLoading={loadingSeriesId === series.id}
                 onPlay={() => handlePlaySeries(series)}
                 onSimulate={() => handleResolveSeries(series, "simulated")}

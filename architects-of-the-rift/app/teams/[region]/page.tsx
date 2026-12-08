@@ -77,10 +77,7 @@ export default function TeamsPage() {
         open={isDialogOpen}
         onClose={handleCloseDialog}
         title={selectedTeam?.name ?? ""}
-        description="Choose how you want to approach the team roster. You won’t be able to return to this selection later."
-        secondaryLabel="KEEP THE CURRENT ROSTER"
-        onSecondaryAction={() => {}}
-        secondaryDisabled={true}
+        description="You’ll draft a new roster for this team. You won’t be able to return to this selection later."
         primaryLabel="DRAFT NEW ROSTER"
         onPrimaryAction={handleDraftNewRoster}
       />
