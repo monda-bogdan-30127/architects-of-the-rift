@@ -29,6 +29,7 @@ import { getActiveTrait } from "@/app/utils/playerTraitUtils";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { getChampionRoleProfile } from "./championProfileSystem";
 import { evaluateLanePhase } from "./laneEvaluator";
+import { DAMAGE_PHASES, getDamagePhaseTerms } from "./teamDamage";
 import { getMatchupValueVsTeam } from "./matchupScoring";
 import { MUSTWITH_CONFIG, getCompletedMustWithPairs } from "./mustWithPriority";
 
@@ -533,11 +534,14 @@ function computePhaseBreakdown(args: {
   noiseScale?: number;
   /** FRONTLINE_SIDELANE_NEEDS §2.3: sideLaneEdge (getSideLanePhaseTerm), în mid și în late; 0 fără identitatea side-lane. */
   sideLaneTerm?: number;
+  /** PLAYTEST_1_FIXES §6 pas 3: „Low damage” pe fază (getDamagePhaseTerms, ≤ 0), în totalul fiecărei faze. */
+  damageTerms?: { early: number; mid: number; late: number };
 }): PhaseBreakdown {
 
   const { roster, assignments, laneScore, draftPower, matchProfile, momentum, seedRoot, side, tendencyBonus, teamfightEdge } = args;
   const traitEffects = args.playerTraitEffects ?? { early: 0, mid: 0, late: 0 };
   const noiseScale = args.noiseScale ?? 1;
+  const damageTerms = args.damageTerms ?? { early: 0, mid: 0, late: 0 };
 
   // ─── EARLY (0-15 min): lane + early player/champion power ─────────────
   const earlyPlayerStr = getTeamPhaseStrength(roster, assignments, "early") + traitEffects.early;
@@ -546,7 +550,8 @@ function computePhaseBreakdown(args: {
     laneScore * 0.38 + earlyPlayerStr * 0.28 + earlyChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.early +
     draftPower * 0.08 + momentum * 0.5 +
     seededNoise(`${seedRoot}:${side}:early`, 0.3 * noiseScale) +
-    (tendencyBonus?.earlyBonus ?? 0),
+    (tendencyBonus?.earlyBonus ?? 0) +
+    damageTerms.early,
     0, 10
   );
 
@@ -561,7 +566,8 @@ function computePhaseBreakdown(args: {
     (tendencyBonus?.midBonus ?? 0) +
     (teamfightEdge ?? 0) * 0.35 +
     (args.midPokeTerm ?? 0) +
-    (args.sideLaneTerm ?? 0),
+    (args.sideLaneTerm ?? 0) +
+    damageTerms.mid,
     0, 10
   );
 
@@ -575,9 +581,9 @@ function computePhaseBreakdown(args: {
     seededNoise(`${seedRoot}:${side}:late`, 0.32 * noiseScale) +
     (tendencyBonus?.lateBonus ?? 0) +
     (teamfightEdge ?? 0) * 0.65 +
-    (args.sideLaneTerm ?? 0),
+    (args.sideLaneTerm ?? 0) +
+    damageTerms.late,
     0, 10
-
   );
 
   return {
@@ -611,6 +617,8 @@ function buildTeamPhaseScores(args: {
   phases: PhaseBreakdown;
   /** FRONTLINE_SIDELANE_NEEDS §2.3: termenul side-lane din mid / late (pentru factorul separat din „Why it ended”). */
   sideLaneTerm?: number;
+  /** PLAYTEST_1_FIXES §6 pas 3: termenul „Low damage” din fiecare fază (factorul separat din „Why it ended”). */
+  damageTerms?: { early: number; mid: number; late: number };
 }): TeamPhaseScores {
   const weights = getProfileWeights(args.profile ?? "standard");
   const phaseW = getPhaseWeights(args.profile ?? "standard");
@@ -641,6 +649,7 @@ function buildTeamPhaseScores(args: {
   // FEEDBACK_FIXES §6.1: contribuția fiecărui factor, cu exact ponderile de mai sus (înainte de clamp).
   const category = (value: number, weight: number) => value * weight * 0.60;
   const sideLane = args.sideLaneTerm ?? 0;
+  const damage = args.damageTerms ?? { early: 0, mid: 0, late: 0 };
   const contributions: Record<OutcomeFactorKey, number> = {
     draft: category(args.draft, 0.22),
     players: category(args.playerPower, 0.14),
@@ -652,11 +661,13 @@ function buildTeamPhaseScores(args: {
     late: category(args.late, 0.05 * weights.late),
     momentum: category(args.momentum, 1),
     variance: category(args.rng, 1),
-    early: args.phases.early.phaseTotal * phaseW.early * 0.40,
-    // §2.3: partea side-lane din mid / late apare ca factor separat (suma contribuțiilor rămâne aceeași).
-    mid: (args.phases.mid.phaseTotal - sideLane) * phaseW.mid * 0.40,
-    lateFights: (args.phases.late.phaseTotal - sideLane) * phaseW.late * 0.40,
+    // §2.3 / §6 pas 3: partea side-lane (mid / late) și „Low damage” (pe faze) apar ca factori separați
+    // (suma contribuțiilor rămâne aceeași).
+    early: (args.phases.early.phaseTotal - damage.early) * phaseW.early * 0.40,
+    mid: (args.phases.mid.phaseTotal - sideLane - damage.mid) * phaseW.mid * 0.40,
+    lateFights: (args.phases.late.phaseTotal - sideLane - damage.late) * phaseW.late * 0.40,
     sideLane: sideLane * (phaseW.mid + phaseW.late) * 0.40,
+    lowDamage: (damage.early * phaseW.early + damage.mid * phaseW.mid + damage.late * phaseW.late) * 0.40,
   };
   const totalRaw = Object.values(contributions).reduce((sum, value) => sum + value, 0);
 
@@ -664,6 +675,7 @@ function buildTeamPhaseScores(args: {
     momentum: round1(args.momentum),
     rng: round1(args.rng),
     sideLane: round1(sideLane),
+    ...(damage.early || damage.mid || damage.late ? { damageTerms: damage } : {}),
     totalRaw,
     contributions,
     draft: round1(args.draft),
@@ -1359,6 +1371,10 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
   const blueSideLaneTerm = getSideLanePhaseTerm(assignmentsBlue, assignmentsRed, sideLaneActive);
   const redSideLaneTerm = getSideLanePhaseTerm(assignmentsRed, assignmentsBlue, sideLaneActive);
 
+  // PLAYTEST_1_FIXES §6 pas 3: echipa sub pragul de damage pe o fază pierde din totalul fazei.
+  const blueDamageTerms = getDamagePhaseTerms(assignmentsBlue, getChampionById);
+  const redDamageTerms = getDamagePhaseTerms(assignmentsRed, getChampionById);
+
   const bluePhases = computePhaseBreakdown({
     roster: blueRoster,
     assignments: assignmentsBlue,
@@ -1378,6 +1394,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     noiseScale: blueSpirit.variance,
     midPokeTerm: getMidPokeTerm(assignmentsBlue, assignmentsRed),
     sideLaneTerm: blueSideLaneTerm,
+    damageTerms: blueDamageTerms,
   });
 
   const redPhases = computePhaseBreakdown({
@@ -1399,6 +1416,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     noiseScale: redSpirit.variance,
     midPokeTerm: getMidPokeTerm(assignmentsRed, assignmentsBlue),
     sideLaneTerm: redSideLaneTerm,
+    damageTerms: redDamageTerms,
   });
 
   // UPGRADE 12: Lane snowball — early advantage carries into mid/late (capped)
@@ -1479,6 +1497,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     profile: matchProfile,
     phases: bluePhases,
     sideLaneTerm: blueSideLaneTerm,
+    damageTerms: blueDamageTerms,
   });
 
   const redScores = buildTeamPhaseScores({
@@ -1495,6 +1514,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     profile: matchProfile,
     phases: redPhases,
     sideLaneTerm: redSideLaneTerm,
+    damageTerms: redDamageTerms,
   });
 
 
@@ -1741,8 +1761,16 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     gameLength,
     outcomeFactors: buildOutcomeFactors(blueScores, redScores, {
       execution: { blue: resourceConflictDetail(assignmentsBlue), red: resourceConflictDetail(assignmentsRed) },
+      lowDamage: { blue: lowDamageDetail(blueDamageTerms), red: lowDamageDetail(redDamageTerms) },
     }),
   };
+}
+
+/** §6 pas 3: fazele în care echipa a fost sub pragul de damage în simulare („mid game”, „early and mid game”, „every phase”). */
+function lowDamageDetail(terms: { early: number; mid: number; late: number }): string | undefined {
+  const phases = DAMAGE_PHASES.filter((phase) => terms[phase] < 0);
+  if (!phases.length) return undefined;
+  return phases.length === 3 ? "every phase" : `${phases.join(" and ")} game`;
 }
 
 /** FEEDBACK_FIXES §6.1 — factorii rezultatului: valoarea per echipă și contribuția la diferența de total. */
@@ -1761,6 +1789,7 @@ function buildOutcomeFactors(
       case "mid": return scores.phases.mid.phaseTotal;
       case "lateFights": return scores.phases.late.phaseTotal;
       case "sideLane": return scores.sideLane ?? 0;
+      case "lowDamage": return scores.damageTerms ? scores.damageTerms.early + scores.damageTerms.mid + scores.damageTerms.late : 0;
       default: return scores[key];
     }
   };

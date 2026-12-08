@@ -794,7 +794,8 @@ export const DRAFT_THINKING_CONFIG = {
     attributeMatchupScale: 2,
   },
 
-  // PLAYTEST_1_FIXES §6 — damage-ul pe faze (teamDamage.ts). Pasul 1: doar măsura, fără efecte.
+  // PLAYTEST_1_FIXES §6 — damage-ul pe faze (teamDamage.ts): eticheta „Low damage” (pasul 1), nevoia din draft (pasul 2),
+  // termenul din simulare (pasul 3).
   teamDamage: {
     /** Damage de bază = max(burst, sustained, poke) × 2 + atât × suma celorlalte două. */
     restDamageShare: 0.25,
@@ -819,9 +820,22 @@ export const DRAFT_THINKING_CONFIG = {
     lowDamageThreshold: { early: 25, mid: 26, late: 22.5 } as Record<"early" | "mid" | "late", number>,
     /**
      * Pasul 2 (draft, pick-urile 4–5, `getCompCompletenessGate`): (deficitul cu un campion mediu pe rol − deficitul cu
-     * candidatul), Σ pe faze, × atât; plafonat la ± draftNeedCap (bucket-ul comp).
+     * candidatul), Σ pe faze, × atât; plafonat la ± draftNeedCap (bucket-ul comp). 2 / 6 aprobat 8 dec (pasul 3), cu
+     * efectul din simulare: „Low damage” 10,6% (0) → 7,8% (1 / 5) → 6,3% (2 / 6) → 4,7% (3 / 10) din compozițiile AI,
+     * fără cost măsurabil în draftPower (6,120–6,123).
      */
-    draftNeedWeight: 1,
-    draftNeedCap: 5,
+    draftNeedWeight: 2,
+    draftNeedCap: 6,
+    /**
+     * Pasul 3 (simulare), doar pe fazele cu „Low damage” în draft: totalul fazei − atât × (simDamageThreshold − damage-ul
+     * cu max(bază, fază) pe campion, getSimTeamDamage), plafonat la damagePhaseCap. Fără dubla penalizare: curba de
+     * scaling (deja în puterea pe faze a campionilor) poate doar ridica damage-ul din simulare. Aprobat 8 dec (varianta A):
+     * activ la ~4,6% din echipe; la nivel egal, compozițiile cu termenul activ 57,5% → 46,3%, „Low damage” 50,0% → 43,6%.
+     */
+    damagePhaseScale: 1,
+    simDamageThreshold: { early: 28, mid: 28, late: 27 } as Record<"early" | "mid" | "late", number>,
+    damagePhaseCap: 4,
+    /** §6.3.3 — în nota din pilonul Composition, campionii cu damage de bază până la atât sunt „fără damage”. */
+    lowDamageChampionMax: 4,
   },
 } as const;

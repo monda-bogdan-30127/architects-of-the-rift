@@ -32,6 +32,8 @@ export type TeamPhaseScores = {
   contributions?: Record<OutcomeFactorKey, number>;
   /** FRONTLINE_SIDELANE_NEEDS §2.3: termenul side-lane adăugat în mid și în late (0 fără identitatea side-lane). */
   sideLane?: number;
+  /** PLAYTEST_1_FIXES §6 pas 3: termenul „Low damage” pe faze (≤ 0; lipsă / 0 = inactiv). */
+  damageTerms?: { early: number; mid: number; late: number };
   phases: PhaseBreakdown;
 };
 
@@ -40,7 +42,9 @@ export type OutcomeFactorKey =
   | "draft" | "players" | "mastery" | "lane" | "objectives" | "execution" | "clutch" | "late"
   | "momentum" | "variance" | "early" | "mid" | "lateFights"
   /** FRONTLINE_SIDELANE_NEEDS §2.3 — doar când una dintre echipe are identitatea side-lane (altfel 0, nu apare). */
-  | "sideLane";
+  | "sideLane"
+  /** PLAYTEST_1_FIXES §6 pas 3 — „Low damage” în simulare; 0 (nu apare) când termenul nu e activ la nicio echipă. */
+  | "lowDamage";
 
 export type OutcomeFactor = {
   key: OutcomeFactorKey;

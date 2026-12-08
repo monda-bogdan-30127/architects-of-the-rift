@@ -27,6 +27,7 @@ import { createPriorityLookup } from "./priorityValue";
 import { getWinCondition } from "./winCondition";
 import { computeTeamChemistry } from "./personalitySystem";
 import { getNeeds } from "./championRoleAttributes";
+import { getLowDamageReport } from "./teamDamage";
 
 const playersById = new Map(players.map((player) => [player.id, player]));
 const name = (championId: string) => championsById[championId]?.name ?? championId;
@@ -176,6 +177,14 @@ function compositionPillar(ownPicks: string[], ownAssignments: Assignments, rost
     const answerer = [...ownPicks].sort((a, b) => getContextualCover(championsById[b], need, roleOf(ownAssignments, b)) - getContextualCover(championsById[a], need, roleOf(ownAssignments, a)))[0];
     const attribute = answerer ? getBestCoverAttribute(championsById[answerer], need, roleOf(ownAssignments, answerer)) : null;
     if (answerer && attribute) notes.add(`${COMP_ATTRIBUTE_INFO[attribute].label}: ${name(answerer)} answers ${need.subject.replace(/ \(.*\)$/, "")}`);
+  }
+  // PLAYTEST_1_FIXES §6.3.3 — „Low damage until late (Galio, 3 tanks)”; −1 doar când simularea o pedepsește.
+  if (ownPicks.length >= ROLE_ORDER.length) {
+    const lowDamage = getLowDamageReport(ownAssignments, (id) => championsById[id]);
+    if (lowDamage) {
+      if (lowDamage.simActive) points -= 1;
+      notes.add(lowDamage.note, lowDamage.reason);
+    }
   }
   const kinds = ownPicks.map((id) => championsById[id]).filter((champion): champion is Champion => Boolean(champion)).map(mainDamage);
   for (const kind of ["AD", "AP"] as const) {

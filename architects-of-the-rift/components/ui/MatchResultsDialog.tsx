@@ -160,6 +160,7 @@ export default function MatchResultsDialog({
     winnerSide: simulation.winnerSide,
     userSide,
     closeness: simulation.closeness,
+    teamNames: { blue: blueTeamName, red: redTeamName },
   });
 
   // §2: tab-urile disponibile (cu un singur tab, bara nu se afișează).

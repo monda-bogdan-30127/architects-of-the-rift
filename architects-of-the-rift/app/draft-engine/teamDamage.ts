@@ -1,6 +1,7 @@
 // PLAYTEST_1_FIXES §6 — damage-ul unui campion pe rol și fază, și al echipei pe fază (0–10 pe campion).
 // Pasul 1: măsura (raportul `scripts/team-damage-report.ts`). Pasul 2: „Low damage” în draft (warning-ul din
-// draftInsights și nevoia AI-ului la pick-urile 4–5, `getCompCompletenessGate`). Fără efect încă pe simulare.
+// draftInsights și nevoia AI-ului la pick-urile 4–5, `getCompCompletenessGate`). Pasul 3: termenul din totalul
+// fazelor în simulare (getDamagePhaseTerms, computePhaseBreakdown).
 //
 // Damage de bază: max(burstDamage, sustainedDamage, poke) din offers pe rol (× 2, deci 0–10), + restDamageShare × restul;
 // fără niciun offer de damage, fallback pe rol. Curba pe faze: profilul de scaling (`power` pe fază) relativ la media
@@ -106,7 +107,76 @@ export function getDamageDeficit(damage: Record<DamagePhase, number>): Record<Da
   return { early: Math.max(0, threshold.early - damage.early), mid: Math.max(0, threshold.mid - damage.mid), late: Math.max(0, threshold.late - damage.late) };
 }
 
+/**
+ * Pasul 3 (simulare): damage-ul echipei pe fază cu max(bază, fază) pe campion — curba pe faze poate doar ajuta.
+ * Compozițiile de scaling sunt deja slabe în early prin puterea pe faze a campionilor (getTeamChampionPhasePower),
+ * deci „Low damage” din simulare lovește doar lipsa reală de damage (tancuri, campioni fără damage), nu de două ori.
+ */
+export function getSimTeamDamage(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined | null): Record<DamagePhase, number> {
+  const total: Record<DamagePhase, number> = { early: 0, mid: 0, late: 0 };
+  for (const [role, championId] of Object.entries(assignments) as [Role, string | undefined][]) {
+    const champion = championId ? byId(championId) : undefined;
+    if (!champion) continue;
+    const base = getChampionBaseDamage(champion, role).value;
+    for (const phase of DAMAGE_PHASES) total[phase] += Math.max(base, getChampionDamage(champion, role, phase));
+  }
+  return total;
+}
+
+/**
+ * Termenul din totalul fazei în simulare (≤ 0), doar pe fazele cu „Low damage” în draft (aceeași etichetă ca warning-ul):
+ * − damagePhaseScale × (simDamageThreshold − damage-ul fără curbă de scaling), plafonat la damagePhaseCap.
+ */
+export function getDamagePhaseTerms(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined | null): Record<DamagePhase, number> {
+  const CFG = DRAFT_THINKING_CONFIG.teamDamage;
+  const labelDeficit = getDamageDeficit(getTeamDamage(assignments, (id) => byId(id) ?? undefined));
+  const simDamage = getSimTeamDamage(assignments, byId);
+  const term = (phase: DamagePhase) =>
+    labelDeficit[phase] > 0 ? -Math.min(CFG.damagePhaseCap, Math.max(0, CFG.simDamageThreshold[phase] - simDamage[phase]) * CFG.damagePhaseScale) : 0;
+  return { early: term("early"), mid: term("mid"), late: term("late") };
+}
+
 export const DAMAGE_PHASE_LABELS: Record<DamagePhase, string> = { early: "early", mid: "mid game", late: "late" };
+
+/**
+ * §6.3.3 — nota din pilonul Composition: „Low damage until late (Galio, 3 tanks)”. Campionii cu damage de bază
+ * ≤ lowDamageChampionMax; cei de pe top / jungle / support cu frontline sunt numărați („3 tanks”), ceilalți numiți.
+ * `simActive`: termenul din simulare e activ (doar atunci scade nota); altfel slăbiciunea e a curbei de scaling.
+ */
+export function getLowDamageReport(
+  assignments: Partial<Record<Role, string>>,
+  byId: (id: string) => Champion | undefined | null,
+): { note: string; reason: string; simActive: boolean } | null {
+  const CFG = DRAFT_THINKING_CONFIG.teamDamage;
+  const lookup = (id: string) => byId(id) ?? undefined;
+  const damage = getTeamDamage(assignments, lookup);
+  const deficit = getDamageDeficit(damage);
+  const label = describeLowDamage(DAMAGE_PHASES.filter((phase) => deficit[phase] > 0));
+  if (!label) return null;
+  const named: string[] = [];
+  let tanks = 0;
+  for (const role of ROLES) {
+    const champion = assignments[role] ? lookup(assignments[role]!) : undefined;
+    if (!champion || getChampionBaseDamage(champion, role).value > CFG.lowDamageChampionMax) continue;
+    const tank = role !== "mid" && role !== "adc" && offerStrength(getOffers(champion, role), "frontline") > 0;
+    if (tank) tanks += 1;
+    else named.push(champion.name);
+  }
+  if (tanks === 1) named.push("1 tank");
+  else if (tanks > 1) named.push(`${tanks} tanks`);
+  const terms = getDamagePhaseTerms(assignments, byId);
+  const simActive = DAMAGE_PHASES.some((phase) => terms[phase] < 0);
+  const bar = DAMAGE_PHASES.filter((phase) => deficit[phase] > 0)
+    .map((phase) => `${DAMAGE_PHASE_LABELS[phase]} ${Math.round(damage[phase])} / ${CFG.lowDamageThreshold[phase]}`)
+    .join(", ");
+  return {
+    note: named.length ? `${label} (${named.join(", ")})` : label,
+    reason: simActive
+      ? `Not enough damage to force fights or close the game: ${bar}`
+      : `Comes from the power curve (scaling or early picks), already in phase power: ${bar}`,
+    simActive,
+  };
+}
 
 /** „Low damage early” / „Low damage mid game” / „Low damage until late” (early + mid). */
 export function describeLowDamage(phases: DamagePhase[]): string | null {

@@ -2215,6 +2215,27 @@ function withTestData<T>(
   );
 }
 
+// W4. PLAYTEST_1_FIXES §6 pas 3: „Low damage” în „Why it ended” numește echipa fără damage; când userul pierde,
+// nu apare la „What worked for you”, iar sumarul spune „your lack of damage”.
+{
+  const factors = [
+    { key: "lowDamage" as const, blue: 0, red: -2.8, edgeBlue: 0.4, detail: { red: "mid game" } },
+    { key: "draft" as const, blue: 5, red: 6, edgeBlue: -0.1 },
+  ];
+  const teamNames = { blue: "G2 Esports", red: "T1" };
+  const won = explainOutcome({ factors, winnerSide: "blue", userSide: "blue", closeness: 0.3, teamNames });
+  const lost = explainOutcome({ factors, winnerSide: "blue", userSide: "red", closeness: 0.3, teamNames });
+  const wonLine = won?.winnerFactors[0]?.label ?? "—";
+  const lostLine = lost?.winnerFactors[0]?.label ?? "—";
+  const lostUser = (lost?.userFactors ?? []).map((entry) => entry.label);
+  check(
+    "W4. „Why it ended”: „T1 lacked damage in mid game” (câștigat și pierdut); nu apare la „What worked for you”",
+    wonLine === "T1 lacked damage in mid game" && lostLine === wonLine && !lostUser.some((label) => label.includes("damage")) &&
+      Boolean(lost?.summary?.includes("your lack of damage in mid game")),
+    `câștigat: „${wonLine}”; pierdut: „${lostLine}”, worked for you: [${lostUser.join(", ")}]; sumar: „${lost?.summary ?? "—"}”`,
+  );
+}
+
 // ─── PLAYER_TRAITS faza 3: Macro (shotcalling, junglerul pe o parte a hărții) ─
 {
   const roster = makeSave().updatedTeamRosters[RED]!;

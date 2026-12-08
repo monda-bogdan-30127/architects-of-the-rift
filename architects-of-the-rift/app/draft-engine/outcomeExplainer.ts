@@ -18,12 +18,14 @@ export const OUTCOME_FACTOR_LABELS: Record<OutcomeFactorKey, string> = {
   mid: "Mid game",
   lateFights: "Late fights",
   sideLane: "Side-lane pressure",
+  lowDamage: "Lacked damage",
 };
 
 /** RESULTS_DIALOG_TABS §3.2 — tooltip-uri (o propoziție) pentru factorii care se pot confunda. */
 export const OUTCOME_FACTOR_TOOLTIPS: Partial<Record<OutcomeFactorKey, string>> = {
   draft: "How much the draft moved the final result",
   sideLane: "Split push (1-3-1): side-lane pressure against the enemy's answer to it",
+  lowDamage: "Without enough damage, a team can't force fights, take towers quickly or close the game",
 };
 
 /** §3.3 — bara e plină de la atâta contribuție (scală fixă, ca un +0.05 să arate mic). */
@@ -67,15 +69,26 @@ export function formatEdge(value: number): string {
  * perspectivă: campionii arată a cui e conflictul. „Execution (resource conflict: Azir, Jayce, Kalista)”; cu
  * conflict la ambele echipe, „… (resource conflict: A, B, C vs D, E, F)”.
  */
-function labelFor(factor: OutcomeFactor): string {
+type TeamNames = { blue: string; red: string };
+const otherSide = (side: Side): Side => (side === "blue" ? "red" : "blue");
+
+function labelFor(factor: OutcomeFactor, side: Side, teamNames?: TeamNames): string {
   const base = OUTCOME_FACTOR_LABELS[factor.key];
+  // §6 pas 3: linia e în favoarea lui `side`, deci lipsa de damage e a celeilalte echipe, numită: „T1 lacked damage
+  // in mid game” (nu „Not enough damage”, care ar suna ca ceva ce a mers pentru tine).
+  if (factor.key === "lowDamage") {
+    const lacking = otherSide(side);
+    const phases = factor.detail?.[lacking];
+    const team = teamNames?.[lacking] ?? (lacking === "blue" ? "Blue side" : "Red side");
+    return `${team} lacked damage${phases ? ` in ${phases}` : ""}`;
+  }
   const parts = [factor.detail?.blue, factor.detail?.red].filter((part): part is string => Boolean(part));
   return factor.key === "execution" && parts.length ? `${base} (resource conflict: ${parts.join(" vs ")})` : base;
 }
 
-function linesFor(factors: OutcomeFactor[], side: Side): OutcomeFactorLine[] {
+function linesFor(factors: OutcomeFactor[], side: Side, teamNames?: TeamNames): OutcomeFactorLine[] {
   return factors
-    .map((factor) => ({ key: factor.key, label: labelFor(factor), value: side === "blue" ? factor.edgeBlue : -factor.edgeBlue }))
+    .map((factor) => ({ key: factor.key, label: labelFor(factor, side, teamNames), value: side === "blue" ? factor.edgeBlue : -factor.edgeBlue }))
     .filter((line) => line.value >= MIN_EDGE)
     .sort((a, b) => b.value - a.value);
 }
@@ -89,16 +102,19 @@ export function explainOutcome(args: {
   /** Side-ul echipei userului în acest joc (null = nu e în meci). */
   userSide: Side | null;
   closeness: number;
+  /** §6 pas 3: numele echipelor, pentru „T1 lacked damage in mid game”. */
+  teamNames?: TeamNames;
 }): OutcomeExplanation | null {
   const factors = args.factors ?? [];
   if (!factors.length) return null;
   const loserSide: Side = args.winnerSide === "blue" ? "red" : "blue";
-  const winnerAll = linesFor(factors, args.winnerSide);
+  const winnerAll = linesFor(factors, args.winnerSide, args.teamNames);
   const winnerFactors = winnerAll.slice(0, 3);
   const totalEdge = factors.reduce((sum, factor) => sum + factor.edgeBlue, 0) * (args.winnerSide === "blue" ? 1 : -1);
 
   const userLost = args.userSide !== null && args.userSide === loserSide;
-  const userFactors = userLost ? linesFor(factors, loserSide).slice(0, 3) : null;
+  // §6 pas 3: lipsa de damage a adversarului nu e ceva ce „a mers pentru tine”: nu apare aici (apare la câștigător).
+  const userFactors = userLost ? linesFor(factors, loserSide, args.teamNames).filter((line) => line.key !== "lowDamage").slice(0, 3) : null;
 
   // §3.3: un factor „decide” doar dacă e ≥ 35% din diferența totală și ≥ 0.15.
   const upset = totalEdge < 0;
@@ -115,7 +131,15 @@ export function explainOutcome(args: {
     }
   } else if (userLost) {
     // „their late fights (+0.4) and variance (+0.2)”: variance nu e „a lor”.
-    const decided = deciders.map((line) => (line.key === "variance" ? mention(line) : `their ${mention(line)}`)).join(" and ");
+    // §6 pas 3: lipsa de damage e a echipei userului: „your lack of damage in mid game (+0.3)”.
+    const lowDamagePhases = factors.find((factor) => factor.key === "lowDamage")?.detail?.[loserSide];
+    const decided = deciders
+      .map((line) =>
+        line.key === "variance" ? mention(line)
+        : line.key === "lowDamage" ? `your lack of damage${lowDamagePhases ? ` in ${lowDamagePhases}` : ""} (${formatEdge(line.value)})`
+        : `their ${mention(line)}`,
+      )
+      .join(" and ");
     const best = userFactors?.[0];
     summary =
       best && best.value >= MIN_SUMMARY_EDGE
