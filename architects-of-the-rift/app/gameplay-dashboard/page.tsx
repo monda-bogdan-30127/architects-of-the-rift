@@ -54,6 +54,8 @@ export default function GameplayDashboardPage() {
   const [playoffAckVersion, setPlayoffAckVersion] = useState(0);
   // §1: al doilea click (înainte de reload-ul din startNextSplit) ar arhiva și split-ul nou.
   const startingNextSplit = useRef(false);
+  // UI_FIXES_2 B1: antetul sticky, ca programul să-și calculeze offset-ul din înălțimea lui reală.
+  const headerRef = useRef<HTMLElement>(null);
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
@@ -122,6 +124,7 @@ export default function GameplayDashboardPage() {
       region={standingsRegion}
       header={
         <PageHeader
+          headerRef={headerRef}
           label={dashboardLabel}
           title={<>Games Schedule{splitLabel ? ` · ${splitLabel}` : ""}</>}
           // UI_FIXES_2 A3: un singur rând de rezumat; textul complet al formatului e în „FORMAT DETAILS”.
@@ -139,6 +142,7 @@ export default function GameplayDashboardPage() {
         controlledTeamSlug={controlledTeamSlug}
         onOpenPlayoffResults={setPlayoffDialog}
         playoffAckVersion={playoffAckVersion}
+        stickyHeaderRef={headerRef}
       />
 
       <PlayoffResultsDialog

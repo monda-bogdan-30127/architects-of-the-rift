@@ -43,6 +43,8 @@ import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import { readGameLog, type GameLogRow } from "@/app/draft-engine/gameLogStorage";
+import { getChampionById } from "@/app/draft-engine/draftEvaluator";
 
 type SeriesScheduleProps = {
   region: string;
@@ -50,7 +52,12 @@ type SeriesScheduleProps = {
   onOpenPlayoffResults?: (dialogState: PlayoffDialogState) => void;
   /** PLAYTEST_1_FIXES §1: crește la fiecare confirmare de rundă, ca efectul să deschidă runda următoare. */
   playoffAckVersion?: number;
+  /** UI_FIXES_2 B1: antetul sticky al paginii; offset-ul auto-scroll-ului = înălțimea lui reală. */
+  stickyHeaderRef?: React.RefObject<HTMLElement | null>;
 };
+
+/** Spațiul dintre antetul sticky și primul card vizibil după auto-scroll. */
+const SCROLL_GAP = 16;
 
 type AwardsDialogProps = {
   open: boolean;
@@ -226,6 +233,45 @@ function AwardsDialog({
   );
 }
 
+/** UI_FIXES_2 B3: un joc dintr-o serie terminată, din `rift-game-log` (doar citire). */
+type GameDetail = {
+  gameNumber: number;
+  winnerTeamSlug: string;
+  blueTeamSlug: string;
+  kills: Record<string, number>;
+  mvp: { playerName: string; championName: string } | null;
+};
+
+/** Rândurile jurnalului grupate pe serie și pe joc (câștigătorul, partea albastră, kill-urile, MVP-ul). */
+function buildGameDetails(rows: GameLogRow[]): Record<string, GameDetail[]> {
+  const bySeries: Record<string, Record<number, GameDetail>> = {};
+  for (const row of rows) {
+    const games = (bySeries[row.seriesId] ??= {});
+    const game = (games[row.gameNumber] ??= {
+      gameNumber: row.gameNumber,
+      winnerTeamSlug: "",
+      blueTeamSlug: "",
+      kills: {},
+      mvp: null,
+    });
+    if (row.result === "win") game.winnerTeamSlug = row.teamSlug;
+    if (row.side === "blue") game.blueTeamSlug = row.teamSlug;
+    game.kills[row.teamSlug] = (game.kills[row.teamSlug] ?? 0) + row.kills;
+    if (row.isGameMvp) {
+      game.mvp = {
+        playerName: players.find((player) => player.id === row.playerId)?.name ?? row.playerId,
+        championName: getChampionById(row.championId)?.name ?? row.championId,
+      };
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(bySeries).map(([seriesId, games]) => [
+      seriesId,
+      Object.values(games).sort((a, b) => a.gameNumber - b.gameNumber),
+    ]),
+  );
+}
+
 type SeriesCardProps = {
   series: SeriesDefinition;
   leftTeam: Team;
@@ -239,7 +285,14 @@ type SeriesCardProps = {
   onPlay: () => void;
   onSimulate: () => void;
   cardRef?: (node: HTMLDivElement | null) => void;
+  /** Echipa userului, dacă joacă seria (tag-ul W / L în loc de FINAL). */
+  userTeamSlug: string | null;
+  games: GameDetail[];
+  expanded: boolean;
+  onToggle: () => void;
 };
+
+const LOSER_OPACITY = 0.45;
 
 function SeriesCard({
   series,
@@ -254,28 +307,72 @@ function SeriesCard({
   onPlay,
   onSimulate,
   cardRef,
+  userTeamSlug,
+  games,
+  expanded,
+  onToggle,
 }: SeriesCardProps) {
   const isCompleted = Boolean(result);
+  // B3: se extinde doar dacă jurnalul are jocurile seriei (salvările vechi / rezultatul determinist nu au).
+  const canExpand = isCompleted && games.length > 0;
+  const isOpen = canExpand && expanded;
+
+  // B2: câștigătorul la text-primary / bold, învinsul (abreviere, scor, logo) estompat.
+  const sideStyle = (team: Team): React.CSSProperties => {
+    if (!result) return {};
+    return result.winnerTeamSlug === team.slug ? { fontWeight: 700 } : { opacity: LOSER_OPACITY };
+  };
+  const logoStyle = (team: Team): React.CSSProperties =>
+    result && result.winnerTeamSlug !== team.slug ? { opacity: LOSER_OPACITY } : {};
+
+  const userWon = result && userTeamSlug ? result.winnerTeamSlug === userTeamSlug : null;
 
   return (
     <div
       ref={cardRef}
-      className={`relative overflow-hidden rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] scroll-mt-[160px] ${
+      className={`relative overflow-hidden rounded-[8px] border border-[var(--border-default)] ${
         isActive ? "shadow-[0_0_0_1px_rgba(16,228,249,0.24)]" : ""
       }`}
+      // B2: seriile terminate au fundalul mai stins, ca ochiul să meargă la cardul activ.
+      style={{
+        background: isCompleted
+          ? "color-mix(in srgb, var(--bg-surface) 55%, var(--bg-main))"
+          : "var(--bg-surface)",
+      }}
     >
-      <div className="relative flex min-h-[112px] items-center px-[24px] py-[16px]">
+      <div
+        className={`relative flex min-h-[112px] items-center px-[24px] py-[16px] ${canExpand ? "cursor-pointer" : ""}`}
+        {...(canExpand
+          ? {
+              role: "button",
+              tabIndex: 0,
+              "aria-expanded": isOpen,
+              onClick: onToggle,
+              onKeyDown: (event: React.KeyboardEvent) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onToggle();
+                }
+              },
+            }
+          : {})}
+      >
         <div className="flex w-full items-center justify-center">
           <div className="flex items-center justify-center gap-[24px]">
             <div className="flex items-center gap-[16px]">
-              <p className="label text-[var(--text-primary)]">
+              <p className="label text-[var(--text-primary)]" style={sideStyle(leftTeam)}>
                 {leftTeam.abbreviation}
               </p>
 
-              <TeamLogo team={leftTeam} size={40} />
+              <span style={logoStyle(leftTeam)}>
+                <TeamLogo team={leftTeam} size={40} />
+              </span>
 
               {isCompleted && (
-                <span className="body-large min-w-[20px] text-center text-[var(--text-primary)]">
+                <span
+                  className="body-large min-w-[20px] text-center text-[var(--text-primary)]"
+                  style={sideStyle(leftTeam)}
+                >
                   {result?.leftWins}
                 </span>
               )}
@@ -285,19 +382,43 @@ function SeriesCard({
 
             <div className="flex items-center gap-[16px]">
               {isCompleted && (
-                <span className="body-large min-w-[20px] text-center text-[var(--text-primary)]">
+                <span
+                  className="body-large min-w-[20px] text-center text-[var(--text-primary)]"
+                  style={sideStyle(rightTeam)}
+                >
                   {result?.rightWins}
                 </span>
               )}
 
-              <TeamLogo team={rightTeam} size={40} />
+              <span style={logoStyle(rightTeam)}>
+                <TeamLogo team={rightTeam} size={40} />
+              </span>
 
-              <p className="label text-[var(--text-primary)]">
+              <p className="label text-[var(--text-primary)]" style={sideStyle(rightTeam)}>
                 {rightTeam.abbreviation}
               </p>
             </div>
           </div>
         </div>
+
+        {/* B2: în locul butonului, „FINAL” (sau W / L pe seriile userului). */}
+        {isCompleted && (
+          <span
+            className="label absolute bottom-[16px] right-[16px] rounded-[6px] border px-[8px] py-[2px]"
+            style={
+              userWon === null
+                ? { color: "var(--text-secondary)", borderColor: "var(--border-default)" }
+                : {
+                    color: userWon ? "var(--success)" : "var(--danger)",
+                    borderColor: userWon
+                      ? "color-mix(in srgb, var(--success) 45%, transparent)"
+                      : "color-mix(in srgb, var(--danger) 45%, transparent)",
+                  }
+            }
+          >
+            {userWon === null ? "FINAL" : userWon ? "W" : "L"}
+          </span>
+        )}
 
         {!isCompleted && canPlay && (
           <Button
@@ -326,6 +447,36 @@ function SeriesCard({
         )}
       </div>
 
+      {/* B3: un rând pe joc (câștigătorul, partea albastră, kill-urile stânga – dreapta, MVP-ul). */}
+      {isOpen && (
+        <div className="flex flex-col gap-[6px] border-t border-[var(--divider)] px-[24px] py-[12px]">
+          {games.map((game) => {
+            const winner = game.winnerTeamSlug === leftTeam.slug ? leftTeam : game.winnerTeamSlug === rightTeam.slug ? rightTeam : null;
+            const blue = game.blueTeamSlug === leftTeam.slug ? leftTeam : game.blueTeamSlug === rightTeam.slug ? rightTeam : null;
+            return (
+              <div
+                key={game.gameNumber}
+                data-game-row
+                className="body-small grid items-center text-[var(--text-secondary)]"
+                style={{ gridTemplateColumns: "32px 72px 88px 120px minmax(0, 1fr)", columnGap: 12 }}
+              >
+                <span className="label text-[var(--text-primary)]">G{game.gameNumber}</span>
+                <span className="text-[var(--text-primary)]" style={{ fontWeight: 700 }}>
+                  {winner?.abbreviation ?? "—"} <span style={{ color: "var(--success)" }}>✓</span>
+                </span>
+                <span>Blue: {blue?.abbreviation ?? "—"}</span>
+                <span>
+                  Kills {game.kills[leftTeam.slug] ?? 0} – {game.kills[rightTeam.slug] ?? 0}
+                </span>
+                <span className="truncate">
+                  MVP: {game.mvp ? `${game.mvp.playerName} (${game.mvp.championName})` : "—"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <div className="flex items-center justify-between bg-[rgba(255,255,255,0.02)] px-[16px] py-[8px]">
         <p className="label text-[var(--primary)]">{regionLabel}</p>
         <p className="body-small text-[var(--text-secondary)]">
@@ -344,6 +495,7 @@ export default function SeriesSchedule({
   controlledTeamSlug,
   onOpenPlayoffResults,
   playoffAckVersion = 0,
+  stickyHeaderRef,
 }: SeriesScheduleProps) {
   const router = useRouter();
   const [seriesState, setSeriesState] = useState<SeriesState>({});
@@ -362,6 +514,16 @@ export default function SeriesSchedule({
   }, []);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const hasAutoScrolled = useRef(false);
+  // UI_FIXES_2 B3: cardurile terminate deschise (mai multe deodată).
+  const [expandedSeriesIds, setExpandedSeriesIds] = useState<Set<string>>(() => new Set());
+  const toggleExpanded = useCallback((seriesId: string) => {
+    setExpandedSeriesIds((current) => {
+      const next = new Set(current);
+      if (next.has(seriesId)) next.delete(seriesId);
+      else next.add(seriesId);
+      return next;
+    });
+  }, []);
 
   // PLAYTEST_1_FIXES §7: formatul split-ului (nou / vechi) se hotărăște la prima deschidere a programului.
   const [formatMode, setFormatMode] = useState<SplitFormatMode | null>(null);
@@ -451,17 +613,29 @@ export default function SeriesSchedule({
     setIsAwardsDialogOpen(true);
   }, [awardsShownStorageKey, league, regularSeasonComplete]);
 
+  /** Înălțimea reală a antetului sticky + spațiul de 16 px (B1). */
+  const getStickyOffset = () => (stickyHeaderRef?.current?.getBoundingClientRect().height ?? 0) + SCROLL_GAP;
+
+  // UI_FIXES_2 B3: jocurile din `rift-game-log`, grupate pe seriile din program (doar citire; se recitesc când se
+  // schimbă `rift-series-state`, adică după fiecare serie).
+  const gameDetailsBySeries = useMemo(() => {
+    if (typeof window === "undefined" || Object.keys(seriesState).length === 0) return {} as Record<string, GameDetail[]>;
+    return buildGameDetails(readGameLog());
+  }, [seriesState]);
+
   useEffect(() => {
     if (isAwardsDialogOpen) return;
     if (activeSeriesIndex < 0) return;
 
-    const activeSeries = displayedSchedule[activeSeriesIndex];
-    const node = cardRefs.current[activeSeries.id];
+    // UI_FIXES_2 B1: ținta e seria terminată de dinainte (primul card vizibil sub antet), apoi cea activă sub ea.
+    const previousSeries = activeSeriesIndex > 0 ? displayedSchedule[activeSeriesIndex - 1] : null;
+    const targetSeries =
+      previousSeries && seriesState[previousSeries.id] ? previousSeries : displayedSchedule[activeSeriesIndex];
+    const node = cardRefs.current[targetSeries.id];
 
     if (!node) return;
 
-    const offset = 240;
-    const y = node.getBoundingClientRect().top + window.scrollY - offset;
+    const y = node.getBoundingClientRect().top + window.scrollY - getStickyOffset();
 
     window.scrollTo({
       top: y,
@@ -469,6 +643,8 @@ export default function SeriesSchedule({
     });
 
     hasAutoScrolled.current = true;
+    // seriesState lipsește intenționat: auto-scroll-ul pornește doar când se schimbă seria activă.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSeriesIndex, displayedSchedule, isAwardsDialogOpen]);
 
   // PLAYTEST_1_FIXES §1: dialogul unei runde de playoff se deschide din state, nu din handler-ul de Simulate, deci
@@ -702,6 +878,34 @@ export default function SeriesSchedule({
 
   const completedCount = displayedSchedule.filter((series) => seriesState[series.id]).length;
 
+  // UI_FIXES_2 B4: ultima serie terminată a userului în split-ul curent (sezon regulat sau playoff).
+  const lastUserSeries = useMemo(() => {
+    if (!controlledTeamSlug) return null;
+    const all = [
+      ...regularSeasonSchedule,
+      ...bracketMatches.flatMap((match) => (match.series ? [match.series] : [])),
+    ];
+    let last: { series: SeriesDefinition; result: SeriesResult } | null = null;
+    for (const series of all) {
+      if (series.leftTeamSlug !== controlledTeamSlug && series.rightTeamSlug !== controlledTeamSlug) continue;
+      const result = seriesState[series.id];
+      if (result && (!last || result.completedAt > last.result.completedAt)) last = { series, result };
+    }
+    return last;
+  }, [bracketMatches, controlledTeamSlug, regularSeasonSchedule, seriesState]);
+
+  /** B4: click pe „Last series” → cardul se deschide și pagina se derulează la el. */
+  const handleShowLastSeries = () => {
+    if (!lastUserSeries) return;
+    const seriesId = lastUserSeries.series.id;
+    setExpandedSeriesIds((current) => new Set(current).add(seriesId));
+    window.requestAnimationFrame(() => {
+      const node = cardRefs.current[seriesId];
+      if (!node) return;
+      window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY - getStickyOffset(), behavior: "smooth" });
+    });
+  };
+
   return (
     <>
       <AwardsDialog
@@ -737,19 +941,40 @@ export default function SeriesSchedule({
               </p>
             )}
           </div>
-          {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
-          {batchProgress ? (
-            <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
-              <span className="spinner" aria-hidden />
-              <span className="label text-[var(--text-secondary)]">
-                Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
-              </span>
-            </div>
-          ) : batchSeries.length > 0 && !loadingSeriesId ? (
-            <Button variant="secondary" onClick={handleSimulateBatch}>
-              {batchLabel}
-            </Button>
-          ) : null}
+          <div className="flex items-center gap-[16px]">
+            {lastUserSeries && (() => {
+              const left = teamsBySlug[lastUserSeries.series.leftTeamSlug];
+              const right = teamsBySlug[lastUserSeries.series.rightTeamSlug];
+              const won = lastUserSeries.result.winnerTeamSlug === controlledTeamSlug;
+              return (
+                <button
+                  type="button"
+                  onClick={handleShowLastSeries}
+                  className="body-small cursor-pointer whitespace-nowrap text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Last series:{" "}
+                  <span className="text-[var(--text-primary)]" style={{ fontWeight: 700 }}>
+                    {left?.abbreviation} {lastUserSeries.result.leftWins}–{lastUserSeries.result.rightWins} {right?.abbreviation}
+                  </span>{" "}
+                  ·{" "}
+                  <span style={{ fontWeight: 700, color: won ? "var(--success)" : "var(--danger)" }}>{won ? "W" : "L"}</span>
+                </button>
+              );
+            })()}
+            {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
+            {batchProgress ? (
+              <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
+                <span className="spinner" aria-hidden />
+                <span className="label text-[var(--text-secondary)]">
+                  Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
+                </span>
+              </div>
+            ) : batchSeries.length > 0 && !loadingSeriesId ? (
+              <Button variant="secondary" onClick={handleSimulateBatch}>
+                {batchLabel}
+              </Button>
+            ) : null}
+          </div>
           {/* 
           <Button variant="secondary" onClick={handleReset}>
             Reset Schedule
@@ -787,6 +1012,10 @@ export default function SeriesSchedule({
                 cardRef={(node) => {
                   cardRefs.current[series.id] = node;
                 }}
+                userTeamSlug={involvesControlledTeam ? controlledTeamSlug : null}
+                games={gameDetailsBySeries[series.id] ?? []}
+                expanded={expandedSeriesIds.has(series.id)}
+                onToggle={() => toggleExpanded(series.id)}
               />
             );
           })}

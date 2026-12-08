@@ -13,11 +13,14 @@ type PageHeaderProps = {
   subtitle?: React.ReactNode;
   /** Aliniat dreapta, pe rândul titlului. */
   actions?: React.ReactNode;
+  /** UI_FIXES_2 B1: programul citește înălțimea reală a antetului (offset-ul auto-scroll-ului). */
+  headerRef?: React.Ref<HTMLElement>;
 };
 
-export default function PageHeader({ label, title, subtitle, actions }: PageHeaderProps) {
+export default function PageHeader({ label, title, subtitle, actions, headerRef }: PageHeaderProps) {
   return (
     <header
+      ref={headerRef}
       // Sticky la top 0; padding-ul de sus (anulat cu margin) ține eticheta la 16 px de margine și când e lipit.
       className="bg-[var(--bg-main)]"
       style={{ position: "sticky", top: 0, zIndex: 20, marginTop: -16, paddingTop: 16, paddingBottom: 8 }}
