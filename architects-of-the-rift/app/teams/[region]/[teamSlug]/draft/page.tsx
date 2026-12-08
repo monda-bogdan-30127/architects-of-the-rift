@@ -21,6 +21,7 @@ import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
+import SetupLayout from "@/components/ui/SetupLayout";
 import "flag-icons/css/flag-icons.min.css";
 
 /** Rosterul ales ca id-uri (pentru Team Fit). */
@@ -723,35 +724,24 @@ export default function DraftPage() {
         }
       `}</style>
 
-      <div
-        style={{
-          display:       "flex",
-          flexDirection: "column",
-          height:        "100dvh",
-          paddingTop:    80,   // navbar height
-          paddingBottom: 140,  // selection bar height
-          overflow:      "hidden",
-          background:    "var(--bg-primary)",
-        }}
+      <SetupLayout
+        fill
+        align="left"
+        contentGap={16}
+        bottomInset={140} // bara de selecție de jos
+        subtitle={<>{region.toUpperCase()} Region — {selectedTeam?.name ?? "<Chosen Team Name>"}</>}
+        title="Build Your Roster"
+        description={
+          <>
+            Pick one player for each role. Selecting a player from another team will swap them
+            with the player currently occupying that role.
+            <br />
+            All other players will remain on their original teams.
+          </>
+        }
       >
         {/* ── Title + Preview + Filters — fixed top section, never scrolls ── */}
         <div style={{ flexShrink: 0 }}>
-          {/* Title */}
-          <div style={{ padding: "24px 40px 16px" }}>
-            <p className="h3" style={{ color: "var(--text-secondary)", marginBottom: 4 }}>
-              {region.toUpperCase()} Region — {selectedTeam?.name ?? "<Chosen Team Name>"}
-            </p>
-            <h1 className="h1" style={{ color: "var(--text-primary)", marginBottom: 8 }}>
-              Build Your Roster
-            </h1>
-            <p className="body" style={{ color: "var(--text-secondary)", maxWidth: 680 }}>
-              Pick one player for each role. Selecting a player from another team will swap them
-              with the player currently occupying that role.
-              <br />
-              All other players will remain on their original teams.
-            </p>
-          </div>
-
           {/* ── Preview + Filters — part of fixed top section ──────────── */}
           <div
             style={{
@@ -765,7 +755,7 @@ export default function DraftPage() {
                 display:      "flex",
                 alignItems:   "center",
                 gap:          32,
-                padding:      "16px 40px",
+                padding:      "16px 0",
                 borderBottom: "1px solid rgba(255,255,255,0.05)",
                 // TEAM_FIT_LIVE §3: înălțime fixă, ca tabelul să nu sară când apare preview-ul la hover.
                 height:       150,
@@ -908,7 +898,7 @@ export default function DraftPage() {
                 display:        "flex",
                 alignItems:     "center",
                 justifyContent: "space-between",
-                padding:        "10px 40px",
+                padding:        "10px 0",
                 gap:            16,
               }}
             >
@@ -1207,7 +1197,7 @@ export default function DraftPage() {
           </table>
 
         </div>
-      </div>
+      </SetupLayout>
 
       {/* ── Sticky bottom: Player selection bar ───────────────────────────── */}
       <PlayerSelectionBar

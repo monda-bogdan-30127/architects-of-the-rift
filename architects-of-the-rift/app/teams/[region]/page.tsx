@@ -2,8 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import PageContainer from "@/components/ui/PageContainer";
-import Button from "@/components/ui/Button";
+import SetupLayout from "@/components/ui/SetupLayout";
 import TeamCard from "@/components/ui/TeamCard";
 import Dialog from "@/components/ui/Dialog";
 import { teams } from "@/app/data/teams";
@@ -42,36 +41,21 @@ export default function TeamsPage() {
 
   return (
     <>
-      <PageContainer className="pt-[80px] pb-[80px]">
-        <div className="flex flex-col gap-[32px]">
-          <Button
-            variant="text"
-            onClick={() => router.push("/select-region")}
-          >
-            Back
-          </Button>
-
-          <div className="flex flex-col items-center gap-[4px]">
-            <p className="body text-[var(--text-secondary)]">
-              {region.toUpperCase()} Region
-            </p>
-
-            <h1 className="h1 text-[var(--text-primary)]">
-              Choose Your Team
-            </h1>
-          </div>
-
-          <div className="grid grid-cols-5 gap-[24px]">
-            {regionTeams.map((team) => (
-              <TeamCard
-                key={team.id}
-                team={team}
-                onClick={() => handleOpenDialog(team)}
-              />
-            ))}
-          </div>
+      <SetupLayout
+        onBack={() => router.push("/select-region")}
+        subtitle={`${region.toUpperCase()} Region`}
+        title="Choose Your Team"
+      >
+        <div className="grid grid-cols-5 gap-[24px]">
+          {regionTeams.map((team) => (
+            <TeamCard
+              key={team.id}
+              team={team}
+              onClick={() => handleOpenDialog(team)}
+            />
+          ))}
         </div>
-      </PageContainer>
+      </SetupLayout>
 
       <Dialog
         open={isDialogOpen}
