@@ -330,6 +330,8 @@ function SeriesCard({
   return (
     <div
       ref={cardRef}
+      data-series-card={series.id}
+      data-active={isActive || undefined}
       className={`relative overflow-hidden rounded-[8px] border border-[var(--border-default)] ${
         isActive ? "shadow-[0_0_0_1px_rgba(16,228,249,0.24)]" : ""
       }`}
@@ -589,6 +591,29 @@ export default function SeriesSchedule({
     return displayedSchedule.findIndex((series) => !seriesState[series.id]);
   }, [displayedSchedule, seriesState]);
 
+  // UI_FIXES_2 B5: în playoff, taburile REGULAR SEASON / PLAYOFFS (implicit PLAYOFFS).
+  const [scheduleTab, setScheduleTab] = useState<"regular" | "playoffs">("playoffs");
+  const showingRegularHistory = regularSeasonComplete && scheduleTab === "regular";
+
+  /** Ce se afișează: sezonul regulat (în desfășurare sau, în playoff, ca istorie) sau rundele de playoff jucate până acum. */
+  const scheduleGroups = useMemo(() => {
+    if (!regularSeasonComplete) return [{ key: "regular", title: null as string | null, series: displayedSchedule }];
+    if (scheduleTab === "regular") return [{ key: "regular", title: null as string | null, series: regularSeasonSchedule }];
+    const groups: { key: string; title: string | null; series: SeriesDefinition[] }[] = [];
+    for (let round = 1; round <= displayedPlayoffRound; round += 1) {
+      groups.push({
+        key: `round-${round}`,
+        title: format.bracket.roundLabels[round - 1] ?? `Round ${round}`,
+        series: bracketMatches
+          .filter((match) => match.template.round === round && match.series)
+          .map((match) => match.series!),
+      });
+    }
+    return groups;
+  }, [bracketMatches, displayedPlayoffRound, displayedSchedule, format, regularSeasonComplete, regularSeasonSchedule, scheduleTab]);
+  const renderedSeries = useMemo(() => scheduleGroups.flatMap((group) => group.series), [scheduleGroups]);
+  const activeSeriesId = activeSeriesIndex >= 0 ? displayedSchedule[activeSeriesIndex]?.id ?? null : null;
+
   const awardsShownStorageKey = useMemo(() => {
     return getAwardsShownStorageKey(region);
   }, [region]);
@@ -628,9 +653,13 @@ export default function SeriesSchedule({
     if (activeSeriesIndex < 0) return;
 
     // UI_FIXES_2 B1: ținta e seria terminată de dinainte (primul card vizibil sub antet), apoi cea activă sub ea.
-    const previousSeries = activeSeriesIndex > 0 ? displayedSchedule[activeSeriesIndex - 1] : null;
+    // B5: pe lista afișată (în playoff, seria de dinainte poate fi ultima din runda anterioară); nimic pe tabul
+    // REGULAR SEASON din playoff, unde seria activă nu e afișată.
+    const renderedIndex = renderedSeries.findIndex((series) => series.id === displayedSchedule[activeSeriesIndex].id);
+    if (renderedIndex < 0) return;
+    const previousSeries = renderedIndex > 0 ? renderedSeries[renderedIndex - 1] : null;
     const targetSeries =
-      previousSeries && seriesState[previousSeries.id] ? previousSeries : displayedSchedule[activeSeriesIndex];
+      previousSeries && seriesState[previousSeries.id] ? previousSeries : renderedSeries[renderedIndex];
     const node = cardRefs.current[targetSeries.id];
 
     if (!node) return;
@@ -645,7 +674,7 @@ export default function SeriesSchedule({
     hasAutoScrolled.current = true;
     // seriesState lipsește intenționat: auto-scroll-ul pornește doar când se schimbă seria activă.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSeriesIndex, displayedSchedule, isAwardsDialogOpen]);
+  }, [activeSeriesIndex, displayedSchedule, isAwardsDialogOpen, scheduleTab]);
 
   // PLAYTEST_1_FIXES §1: dialogul unei runde de playoff se deschide din state, nu din handler-ul de Simulate, deci
   // și când userul își joacă seria (draft → înapoi în dashboard) sau dă reload. Runda terminată și neconfirmată
@@ -899,6 +928,10 @@ export default function SeriesSchedule({
     if (!lastUserSeries) return;
     const seriesId = lastUserSeries.series.id;
     setExpandedSeriesIds((current) => new Set(current).add(seriesId));
+    // B5: în playoff, seria poate fi pe celălalt tab.
+    if (regularSeasonComplete) {
+      setScheduleTab(regularSeasonSchedule.some((series) => series.id === seriesId) ? "regular" : "playoffs");
+    }
     window.requestAnimationFrame(() => {
       const node = cardRefs.current[seriesId];
       if (!node) return;
@@ -928,10 +961,42 @@ export default function SeriesSchedule({
       />
 
       <div className="flex flex-col gap-[16px]">
+        {regularSeasonComplete && (
+          <div role="tablist" className="flex items-center gap-[8px]">
+            {([
+              ["regular", "REGULAR SEASON"],
+              ["playoffs", "PLAYOFFS"],
+            ] as const).map(([tab, label]) => {
+              const selected = scheduleTab === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setScheduleTab(tab)}
+                  className="label cursor-pointer rounded-[8px] border px-[16px] py-[8px] transition-colors"
+                  style={{
+                    color: selected ? "var(--text-highlight)" : "var(--primary)",
+                    borderColor: selected
+                      ? "color-mix(in srgb, var(--text-highlight) 55%, transparent)"
+                      : "var(--border-default)",
+                    background: selected
+                      ? "color-mix(in srgb, var(--text-highlight) 6%, var(--bg-surface))"
+                      : "transparent",
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex items-center justify-between rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-[16px] py-[12px]">
           <div className="flex flex-col">
-            <p className="label text-[var(--text-primary)]">{sectionLabel}</p>
-            {!regularSeasonComplete ? (
+            <p className="label text-[var(--text-primary)]">{showingRegularHistory ? "Regular Season" : sectionLabel}</p>
+            {!regularSeasonComplete || showingRegularHistory ? (
               <p className="body-small text-[var(--text-secondary)]">
                 {regularSeasonCompletedCount} / {regularSeasonSchedule.length} series completed
               </p>
@@ -981,45 +1046,53 @@ export default function SeriesSchedule({
           </Button>*/}
         </div>
 
-        <div className="flex flex-col gap-[16px]">
-          {displayedSchedule.map((series, index) => {
-            const leftTeam = teamsBySlug[series.leftTeamSlug];
-            const rightTeam = teamsBySlug[series.rightTeamSlug];
+        {scheduleGroups.map((group) => (
+          <div key={group.key} data-round-group={group.title ?? undefined} className="flex flex-col gap-[16px]">
+            {/* B5: titlul rundei de playoff */}
+            {group.title && (
+              <p className="label text-[var(--text-secondary)]" style={{ marginTop: 8 }}>
+                {group.title}
+              </p>
+            )}
+            {group.series.map((series) => {
+              const leftTeam = teamsBySlug[series.leftTeamSlug];
+              const rightTeam = teamsBySlug[series.rightTeamSlug];
 
-            if (!leftTeam || !rightTeam) return null;
+              if (!leftTeam || !rightTeam) return null;
 
-            const result = seriesState[series.id];
-            const isCompleted = Boolean(result);
-            const isActive = index === activeSeriesIndex;
-            const involvesControlledTeam =
-              series.leftTeamSlug === controlledTeamSlug ||
-              series.rightTeamSlug === controlledTeamSlug;
+              const result = seriesState[series.id];
+              const isCompleted = Boolean(result);
+              const isActive = series.id === activeSeriesId;
+              const involvesControlledTeam =
+                series.leftTeamSlug === controlledTeamSlug ||
+                series.rightTeamSlug === controlledTeamSlug;
 
-            return (
-              <SeriesCard
-                key={series.id}
-                series={series}
-                leftTeam={leftTeam}
-                rightTeam={rightTeam}
-                result={result}
-                regionLabel={region.toUpperCase()}
-                isActive={isActive}
-                canPlay={!isCompleted && isActive && involvesControlledTeam}
-                canSimulate={!isCompleted && isActive && !involvesControlledTeam && !batchProgress}
-                isLoading={loadingSeriesId === series.id}
-                onPlay={() => handlePlaySeries(series)}
-                onSimulate={() => handleResolveSeries(series, "simulated")}
-                cardRef={(node) => {
-                  cardRefs.current[series.id] = node;
-                }}
-                userTeamSlug={involvesControlledTeam ? controlledTeamSlug : null}
-                games={gameDetailsBySeries[series.id] ?? []}
-                expanded={expandedSeriesIds.has(series.id)}
-                onToggle={() => toggleExpanded(series.id)}
-              />
-            );
-          })}
-        </div>
+              return (
+                <SeriesCard
+                  key={series.id}
+                  series={series}
+                  leftTeam={leftTeam}
+                  rightTeam={rightTeam}
+                  result={result}
+                  regionLabel={region.toUpperCase()}
+                  isActive={isActive}
+                  canPlay={!isCompleted && isActive && involvesControlledTeam}
+                  canSimulate={!isCompleted && isActive && !involvesControlledTeam && !batchProgress}
+                  isLoading={loadingSeriesId === series.id}
+                  onPlay={() => handlePlaySeries(series)}
+                  onSimulate={() => handleResolveSeries(series, "simulated")}
+                  cardRef={(node) => {
+                    cardRefs.current[series.id] = node;
+                  }}
+                  userTeamSlug={involvesControlledTeam ? controlledTeamSlug : null}
+                  games={gameDetailsBySeries[series.id] ?? []}
+                  expanded={expandedSeriesIds.has(series.id)}
+                  onToggle={() => toggleExpanded(series.id)}
+                />
+              );
+            })}
+          </div>
+        ))}
       </div>
     </>
   );
