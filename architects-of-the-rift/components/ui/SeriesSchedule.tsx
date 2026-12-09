@@ -52,8 +52,6 @@ type SeriesScheduleProps = {
   onOpenPlayoffResults?: (dialogState: PlayoffDialogState) => void;
   /** PLAYTEST_1_FIXES §1: crește la fiecare confirmare de rundă, ca efectul să deschidă runda următoare. */
   playoffAckVersion?: number;
-  /** UI_FIXES_2 B1: antetul sticky al paginii; offset-ul auto-scroll-ului = înălțimea lui reală. */
-  stickyHeaderRef?: React.RefObject<HTMLElement | null>;
 };
 
 /** Spațiul dintre antetul sticky și primul card vizibil după auto-scroll. */
@@ -497,7 +495,6 @@ export default function SeriesSchedule({
   controlledTeamSlug,
   onOpenPlayoffResults,
   playoffAckVersion = 0,
-  stickyHeaderRef,
 }: SeriesScheduleProps) {
   const router = useRouter();
   const [seriesState, setSeriesState] = useState<SeriesState>({});
@@ -638,8 +635,12 @@ export default function SeriesSchedule({
     setIsAwardsDialogOpen(true);
   }, [awardsShownStorageKey, league, regularSeasonComplete]);
 
-  /** Înălțimea reală a antetului sticky + spațiul de 16 px (B1). */
-  const getStickyOffset = () => (stickyHeaderRef?.current?.getBoundingClientRect().height ?? 0) + SCROLL_GAP;
+  /** Offset-ul auto-scroll-ului (B1 / B6): primul card vizibil ajunge la 16 px sub bara sticky. */
+  // B6: antetul paginii + blocul sticky (taburi, bara de status și fâșia de 16 px de sub ea).
+  const stickyBarRef = useRef<HTMLDivElement>(null);
+  const getStickyOffset = () =>
+    (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--page-header-h")) || 0) +
+    (stickyBarRef.current ? stickyBarRef.current.getBoundingClientRect().height : SCROLL_GAP);
 
   // UI_FIXES_2 B3: jocurile din `rift-game-log`, grupate pe seriile din program (doar citire; se recitesc când se
   // schimbă `rift-series-state`, adică după fiecare serie).
@@ -961,89 +962,99 @@ export default function SeriesSchedule({
       />
 
       <div className="flex flex-col gap-[16px]">
-        {regularSeasonComplete && (
-          <div role="tablist" className="flex items-center gap-[8px]">
-            {([
-              ["regular", "REGULAR SEASON"],
-              ["playoffs", "PLAYOFFS"],
-            ] as const).map(([tab, label]) => {
-              const selected = scheduleTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setScheduleTab(tab)}
-                  className="label cursor-pointer rounded-[8px] border px-[16px] py-[8px] transition-colors"
-                  style={{
-                    color: selected ? "var(--text-highlight)" : "var(--primary)",
-                    borderColor: selected
-                      ? "color-mix(in srgb, var(--text-highlight) 55%, transparent)"
-                      : "var(--border-default)",
-                    background: selected
-                      ? "color-mix(in srgb, var(--text-highlight) 6%, var(--bg-surface))"
-                      : "transparent",
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* UI_FIXES_2 B6: taburile, bara de status, „Last series” și butonul de lot rămân lipite sub antetul paginii.
+            Fundalul paginii + fâșia de 16 px de jos: cardurile dispar curat sub bară. Marginea negativă păstrează
+            distanța de 16 px până la primul card. */}
+        <div
+          ref={stickyBarRef}
+          data-sticky-status
+          className="flex flex-col gap-[16px] bg-[var(--bg-main)]"
+          style={{ position: "sticky", top: "var(--page-header-h, 0px)", zIndex: 15, paddingBottom: 16, marginBottom: -16 }}
+        >
+          {regularSeasonComplete && (
+            <div role="tablist" className="flex items-center gap-[8px]">
+              {([
+                ["regular", "REGULAR SEASON"],
+                ["playoffs", "PLAYOFFS"],
+              ] as const).map(([tab, label]) => {
+                const selected = scheduleTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setScheduleTab(tab)}
+                    className="label cursor-pointer rounded-[8px] border px-[16px] py-[8px] transition-colors"
+                    style={{
+                      color: selected ? "var(--text-highlight)" : "var(--primary)",
+                      borderColor: selected
+                        ? "color-mix(in srgb, var(--text-highlight) 55%, transparent)"
+                        : "var(--border-default)",
+                      background: selected
+                        ? "color-mix(in srgb, var(--text-highlight) 6%, var(--bg-surface))"
+                        : "transparent",
+                    }}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-        <div className="flex items-center justify-between rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-[16px] py-[12px]">
-          <div className="flex flex-col">
-            <p className="label text-[var(--text-primary)]">{showingRegularHistory ? "Regular Season" : sectionLabel}</p>
-            {!regularSeasonComplete || showingRegularHistory ? (
-              <p className="body-small text-[var(--text-secondary)]">
-                {regularSeasonCompletedCount} / {regularSeasonSchedule.length} series completed
-              </p>
-            ) : (
-              <p className="body-small text-[var(--text-secondary)]">
-                {completedCount} / {displayedSchedule.length} series completed
-              </p>
-            )}
+          <div className="flex items-center justify-between rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-[16px] py-[12px]">
+            <div className="flex flex-col">
+              <p className="label text-[var(--text-primary)]">{showingRegularHistory ? "Regular Season" : sectionLabel}</p>
+              {!regularSeasonComplete || showingRegularHistory ? (
+                <p className="body-small text-[var(--text-secondary)]">
+                  {regularSeasonCompletedCount} / {regularSeasonSchedule.length} series completed
+                </p>
+              ) : (
+                <p className="body-small text-[var(--text-secondary)]">
+                  {completedCount} / {displayedSchedule.length} series completed
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-[16px]">
+              {lastUserSeries && (() => {
+                const left = teamsBySlug[lastUserSeries.series.leftTeamSlug];
+                const right = teamsBySlug[lastUserSeries.series.rightTeamSlug];
+                const won = lastUserSeries.result.winnerTeamSlug === controlledTeamSlug;
+                return (
+                  <button
+                    type="button"
+                    onClick={handleShowLastSeries}
+                    className="body-small cursor-pointer whitespace-nowrap text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    Last series:{" "}
+                    <span className="text-[var(--text-primary)]" style={{ fontWeight: 700 }}>
+                      {left?.abbreviation} {lastUserSeries.result.leftWins}–{lastUserSeries.result.rightWins} {right?.abbreviation}
+                    </span>{" "}
+                    ·{" "}
+                    <span style={{ fontWeight: 700, color: won ? "var(--success)" : "var(--danger)" }}>{won ? "W" : "L"}</span>
+                  </button>
+                );
+              })()}
+              {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
+              {batchProgress ? (
+                <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
+                  <span className="spinner" aria-hidden />
+                  <span className="label text-[var(--text-secondary)]">
+                    Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
+                  </span>
+                </div>
+              ) : batchSeries.length > 0 && !loadingSeriesId ? (
+                <Button variant="secondary" onClick={handleSimulateBatch}>
+                  {batchLabel}
+                </Button>
+              ) : null}
+            </div>
+            {/* 
+            <Button variant="secondary" onClick={handleReset}>
+              Reset Schedule
+            </Button>*/}
           </div>
-          <div className="flex items-center gap-[16px]">
-            {lastUserSeries && (() => {
-              const left = teamsBySlug[lastUserSeries.series.leftTeamSlug];
-              const right = teamsBySlug[lastUserSeries.series.rightTeamSlug];
-              const won = lastUserSeries.result.winnerTeamSlug === controlledTeamSlug;
-              return (
-                <button
-                  type="button"
-                  onClick={handleShowLastSeries}
-                  className="body-small cursor-pointer whitespace-nowrap text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  Last series:{" "}
-                  <span className="text-[var(--text-primary)]" style={{ fontWeight: 700 }}>
-                    {left?.abbreviation} {lastUserSeries.result.leftWins}–{lastUserSeries.result.rightWins} {right?.abbreviation}
-                  </span>{" "}
-                  ·{" "}
-                  <span style={{ fontWeight: 700, color: won ? "var(--success)" : "var(--danger)" }}>{won ? "W" : "L"}</span>
-                </button>
-              );
-            })()}
-            {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
-            {batchProgress ? (
-              <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
-                <span className="spinner" aria-hidden />
-                <span className="label text-[var(--text-secondary)]">
-                  Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
-                </span>
-              </div>
-            ) : batchSeries.length > 0 && !loadingSeriesId ? (
-              <Button variant="secondary" onClick={handleSimulateBatch}>
-                {batchLabel}
-              </Button>
-            ) : null}
-          </div>
-          {/* 
-          <Button variant="secondary" onClick={handleReset}>
-            Reset Schedule
-          </Button>*/}
         </div>
 
         {scheduleGroups.map((group) => (
