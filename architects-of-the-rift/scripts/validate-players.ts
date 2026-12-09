@@ -2,10 +2,17 @@
 // codurile sunt ISO 3166-1 alpha-2 valide, iar `residentRegions` conține doar regiuni de ligă. Rulat de `npm run check`.
 
 import { players } from "@/app/data/players";
+import { championsById } from "@/app/data/champions";
 import { isLeagueRegion, isValidCountryCode } from "@/app/data/regions";
 
 const errors: string[] = [];
 for (const player of players) {
+  // NEW_PLAYERS_2027 §1: un id greșit (ex. "oriana") nu se potrivea cu niciun campion și era ignorat în tăcere.
+  for (const [field, list] of [["bestChampions", player.bestChampions], ["comfortChampions", player.comfortChampions], ["championPool", player.championPool]] as const) {
+    for (const championId of list) {
+      if (!championsById[championId]) errors.push(`${player.id}: campion inexistent „${championId}” în ${field}`);
+    }
+  }
   if (!player.nationalities?.length) errors.push(`${player.id}: fără naționalitate`);
   for (const code of player.nationalities ?? []) {
     if (!isValidCountryCode(code)) errors.push(`${player.id}: cod de țară invalid „${code}”`);

@@ -744,7 +744,7 @@ export const players: Player[] = [
     residentRegions: ["lpl"],
     image: "/players/lck/ns/scout.webp",
     seed: { execution: 8.0, mapSense: 7.8, combat: 8.0, resilience: 7.7, stability: 7.7, gameRead: 7.8 },
-    bestChampions: ["azir", "ryze", "sylas", "syndra", "oriana"],
+    bestChampions: ["azir", "ryze", "sylas", "syndra", "orianna"],
     sortOrder: 45,
   }),
   createPlayer({
@@ -867,7 +867,7 @@ export const players: Player[] = [
     nationalities: ["SE"],
     image: "/players/free-agents/baus.webp",
     seed: { execution: 6.3, mapSense: 6.7, combat: 7.0, resilience: 6.1, stability: 5.3, gameRead: 7.2, },
-    bestChampions: ["sion", "gragas", "cho'gath", "kled", "volibear"],
+    bestChampions: ["sion", "gragas", "chogath", "kled", "volibear"],
     sortOrder: 228,
   }),
   createPlayer({
@@ -1036,7 +1036,7 @@ export const players: Player[] = [
     nationalities: ["GR"],
     image: "/players/lec/fnc/empyros.webp",
     seed: { execution: 6.1, mapSense: 6.2, combat: 6.1, resilience: 6.1, stability: 6.1, gameRead: 6.2 },
-    bestChampions: ["ksante", "rmble", "sion", "ambessa", "renekton"],
+    bestChampions: ["ksante", "rumble", "sion", "ambessa", "renekton"],
     sortOrder: 67,
   }),
   createPlayer({
@@ -1316,7 +1316,7 @@ export const players: Player[] = [
     nationalities: ["ES"],
     image: "/players/lec/mkoi/supa.webp",
     seed: { execution: 7.1, mapSense: 7.0, combat: 7.1, resilience: 7.0, stability: 7.0, gameRead: 7.0 },
-    bestChampions: ["ezreal", "kasa", "xayah", "yunara", "zeri"],
+    bestChampions: ["ezreal", "kaisa", "xayah", "yunara", "zeri"],
     sortOrder: 90,
   }),
   createPlayer({
@@ -1365,7 +1365,7 @@ export const players: Player[] = [
     nationalities: ["KR"],
     image: "/players/lec/navi/poby.webp",
     seed: { execution: 7.2, mapSense: 7.1, combat: 7.2, resilience: 7.0, stability: 7.0, gameRead: 7.1 },
-    bestChampions: ["azir", "orinna", "leblanc", "aurora", "ahri"],
+    bestChampions: ["azir", "orianna", "leblanc", "aurora", "ahri"],
     sortOrder: 94,
   }),
   createPlayer({
@@ -1609,7 +1609,7 @@ export const players: Player[] = [
     nationalities: ["CZ"],
     image: "/players/lec/vit/humanoid.webp",
     seed: { execution: 8.5, mapSense: 8.1, combat: 8.3, resilience: 8.1, stability: 8.1, gameRead: 8.2 },
-    bestChampions: ["azir", "ryze", "oriana", "leblanc", "taliyah"],
+    bestChampions: ["azir", "ryze", "orianna", "leblanc", "taliyah"],
     sortOrder: 114,
   }),
   createPlayer({
@@ -1672,7 +1672,7 @@ export const players: Player[] = [
     nationalities: ["CN"],
     image: "/players/lpl/al/shanks.webp",
     seed: { execution: 8.5, mapSense: 8.3, combat: 8.5, resilience: 8.2, stability: 8.2, gameRead: 8.3 },
-    bestChampions: ["azir", "ryze ", "orianna", "taliyah", "cassiopeia"],
+    bestChampions: ["azir", "ryze", "orianna", "taliyah", "cassiopeia"],
     sortOrder: 119,
   }),
   createPlayer({
