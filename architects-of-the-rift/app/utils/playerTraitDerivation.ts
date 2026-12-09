@@ -101,6 +101,7 @@ function rolePercentile(inRole: Player[], player: Player, value: (entry: Player)
 type MasteryFns = { grade: (player: Player, championId: string) => ChampionMasteryGrade; multiplier: (grade: ChampionMasteryGrade) => number };
 let masteryFns: MasteryFns | null = null;
 let lastAssignment: { list: Player[]; overrides: Record<string, TraitOverride | undefined> } | null = null;
+let lastReferenceAssignment: { newcomers: Player[]; reference: Player[]; overrides: Record<string, TraitOverride | undefined> } | null = null;
 
 /** Concentrarea pool-ului: media multiplicatorului de mastery pe primii 2 campioni minus media pe primii 8. */
 function signatureConcentration(player: Player): number | null {
@@ -289,6 +290,10 @@ function deriveJungleSide(list: Player[]): Map<string, PlayerTraitId> {
 export function registerTraitGradeProvider(grade: MasteryFns["grade"], multiplier: MasteryFns["multiplier"]) {
   masteryFns = { grade, multiplier };
   if (lastAssignment) assignPlayerTraits(lastAssignment.list, lastAssignment.overrides);
+  if (lastReferenceAssignment) {
+    const { newcomers, reference, overrides } = lastReferenceAssignment;
+    assignPlayerTraitsAgainstReference(newcomers, reference, overrides);
+  }
 }
 
 /**
@@ -417,26 +422,126 @@ export function resolvePlayerTraits(
   return result;
 }
 
-/** Atribuie trait-urile întregii ligi (după ce toți jucătorii există: pragurile sunt percentile pe rol). */
-export function assignPlayerTraits(list: Player[], overrides: Record<string, TraitOverride | undefined>) {
-  lastAssignment = { list, overrides };
-  const manual = new Map(
-    Object.entries(overrides).map(([playerId, override]) => [playerId, (override?.traits ?? []).map((entry) => entry.id)] as const),
-  );
-  const derived = deriveLeagueTraits(
-    list.map((player) => ({ id: player.id, role: player.role, playstyle: player.advancedProfile.playstyle, hiddenTraits: player.advancedProfile.hiddenTraits })),
-    manual,
-  );
+const manualTraitIds = (overrides: Record<string, TraitOverride | undefined>) =>
+  new Map(Object.entries(overrides).map(([playerId, override]) => [playerId, (override?.traits ?? []).map((entry) => entry.id)] as const));
+
+const traitSourceOf = (player: Player): TraitSource => ({
+  id: player.id,
+  role: player.role,
+  playstyle: player.advancedProfile.playstyle,
+  hiddenTraits: player.advancedProfile.hiddenTraits,
+});
+
+/** Trait-urile derivate ale ligii (înainte de rezolvare), cu scorul de derivare. Nu modifică jucătorii. */
+function deriveLeagueTraitMap(list: Player[], overrides: Record<string, TraitOverride | undefined>) {
+  const manual = manualTraitIds(overrides);
+  const derived = deriveLeagueTraits(list.map(traitSourceOf), manual);
   deriveGreedyTraits(ROAM_TRAIT_DERIVATION, list, manual, derived);
   deriveGreedyTraits(DRAFT_TRAIT_DERIVATION, list, manual, derived);
   deriveTeamShotcallers(list, overrides, derived);
   deriveGreedyTraits(MACRO_TRAIT_DERIVATION, list, manual, derived);
+  return derived;
+}
+
+/** Atribuie trait-urile întregii ligi (după ce toți jucătorii există: pragurile sunt percentile pe rol). */
+export function assignPlayerTraits(list: Player[], overrides: Record<string, TraitOverride | undefined>) {
+  lastAssignment = { list, overrides };
+  const derived = deriveLeagueTraitMap(list, overrides);
   for (const player of list) player.traits = resolvePlayerTraits(player.role, derived.get(player.id) ?? [], overrides[player.id]);
   // Partea hărții depinde de resource_hog-ul final (manual sau derivat) al echipei: a doua trecere, doar pe jungleri.
   for (const [junglerId, side] of deriveJungleSide(list)) {
     const player = list.find((entry) => entry.id === junglerId)!;
     const current = [...(derived.get(junglerId) ?? []), { trait: { id: side, intensity: 1 as const, source: "derived" as const }, score: 0 }];
     player.traits = resolvePlayerTraits(player.role, current, overrides[junglerId]);
+  }
+}
+
+// ─── NEW_PLAYERS_2027 §4: jucători noi plasați față de o listă de referință ─────────────
+
+/** Percentila unei valori față de o listă din care jucătorul nu face parte (ca și cum ar fi inserat în ea). */
+function outsidePercentile(values: number[], own: number): number {
+  if (!values.length) return 0.5;
+  const below = values.filter((value) => value < own).length;
+  const equal = values.filter((value) => value === own).length;
+  return (below + equal / 2) / values.length;
+}
+
+/** Pragurile referinței, pe rol și trait: scorul celui mai slab care a primit trait-ul (și al celui mai slab cu intensity 2). */
+function referenceBars(reference: Player[], derived: Map<string, { trait: PlayerTrait; score: number }[]>) {
+  const bars = new Map<string, { min: number; minStrong: number | null; sample: { player: Player; score: number } }>();
+  for (const player of reference) {
+    for (const { trait, score } of derived.get(player.id) ?? []) {
+      const key = `${player.role}|${trait.id}`;
+      const bar = bars.get(key) ?? { min: Infinity, minStrong: null, sample: { player, score } };
+      bar.min = Math.min(bar.min, score);
+      if (trait.intensity === 2) bar.minStrong = Math.min(bar.minStrong ?? Infinity, score);
+      bars.set(key, bar);
+    }
+  }
+  return bars;
+}
+
+/**
+ * NEW_PLAYERS_2027 §4 — trait-urile jucătorilor noi, fără să miște pragurile referinței: pentru fiecare trait derivabil,
+ * scorul jucătorului nou se calculează ca și cum ar fi în `reference` (percentilele lui față de jucătorii de pe rol din
+ * referință; la Resources, distanța față de pragul referinței). Primește trait-ul dacă scorul e cel puțin cât al celui
+ * mai slab jucător din referință care l-a primit; intensity 2 dacă ajunge la cel mai slab cu intensity 2. Limitele
+ * rămân (un trait pe familie greedy, excluderile, `resolvePlayerTraits`). Shotcaller și partea hărții nu se dau: țin de
+ * echipa de origine, iar jucătorii noi sunt agenți liberi. Trait-urile referinței nu se schimbă.
+ */
+export function assignPlayerTraitsAgainstReference(
+  newcomers: Player[],
+  reference: Player[],
+  overrides: Record<string, TraitOverride | undefined>,
+) {
+  lastReferenceAssignment = { newcomers, reference, overrides };
+  const manual = manualTraitIds(overrides);
+  const derived = deriveLeagueTraitMap(reference, overrides);
+  const bars = referenceBars(reference, derived);
+  const intensityFor = (bar: { minStrong: number | null }, score: number): 1 | 2 => (bar.minStrong !== null && score >= bar.minStrong ? 2 : 1);
+
+  for (const newcomer of newcomers) {
+    const result: { trait: PlayerTrait; score: number }[] = [];
+    const own = manual.get(newcomer.id) ?? [];
+    const inRole = reference.filter((player) => player.role === newcomer.role);
+
+    // Resources: aceeași direcție și același filtru; pragul referinței se reconstituie dintr-un primitor (scor = distanța).
+    const source = traitSourceOf(newcomer);
+    for (const [id, rule] of Object.entries(TRAIT_DERIVATION) as [PlayerTraitId, (typeof TRAIT_DERIVATION)[keyof typeof TRAIT_DERIVATION]][]) {
+      const bar = bars.get(`${newcomer.role}|${id}`);
+      if (!bar || own.some((other) => PLAYER_TRAIT_INFO[other]?.family === PLAYER_TRAIT_INFO[id].family)) continue;
+      const usage = (player: Player) => player.advancedProfile.playstyle.carryResourceUsage;
+      const high = rule.direction === "high";
+      const threshold = high ? usage(bar.sample.player) - bar.sample.score : usage(bar.sample.player) + bar.sample.score;
+      const score = high ? usage(newcomer) - threshold : threshold - usage(newcomer);
+      if (score >= bar.min && rule.filter(source)) result.push({ trait: { id, intensity: intensityFor(bar, score), source: "derived" }, score });
+    }
+
+    // Familiile greedy (în ordinea din assignPlayerTraits): cel mult un trait pe set, cel cu scorul cel mai mare.
+    for (const rules of [ROAM_TRAIT_DERIVATION, DRAFT_TRAIT_DERIVATION, MACRO_TRAIT_DERIVATION]) {
+      const referenceContext: RoleContext = { inRole, pct: (player, value) => rolePercentile(inRole, player, value) };
+      const newcomerContext: RoleContext = {
+        inRole,
+        pct: (player, value) => (player === newcomer ? outsidePercentile(inRole.map(value), value(newcomer)) : rolePercentile(inRole, player, value)),
+      };
+      const candidates: { id: PlayerTraitId; score: number }[] = [];
+      for (const [id, rule] of Object.entries(rules) as [PlayerTraitId, DraftTraitRule][]) {
+        const bar = bars.get(`${newcomer.role}|${id}`);
+        if (!bar || !isTraitAllowedOnRole(id, newcomer.role)) continue;
+        const metric = rule.metric(newcomer, newcomerContext);
+        if (metric === null) continue;
+        const values = inRole.map((player) => rule.metric(player, referenceContext)).filter((value): value is number => value !== null);
+        const score = outsidePercentile(values, metric);
+        if (score >= bar.min) candidates.push({ id, score });
+      }
+      const taken = [...own, ...result.map((entry) => entry.trait.id)];
+      const pick = candidates
+        .sort((a, b) => b.score - a.score)
+        .find(({ id }) => !taken.includes(id) && !taken.some((other) => PLAYER_TRAIT_INFO[id].excludes.includes(other) || PLAYER_TRAIT_INFO[other]?.excludes.includes(id)));
+      if (pick) result.push({ trait: { id: pick.id, intensity: intensityFor(bars.get(`${newcomer.role}|${pick.id}`)!, pick.score), source: "derived" }, score: pick.score });
+    }
+
+    newcomer.traits = resolvePlayerTraits(newcomer.role, result, overrides[newcomer.id]);
   }
 }
 
