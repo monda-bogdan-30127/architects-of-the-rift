@@ -1059,4 +1059,231 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     traits: [{ id: "weakside_ready", intensity: 2 }],
     noDerivedTraits: ["resource_hog"],
   },
+  // ══════════════════════════════════════════════════════════════════
+  // FREE AGENTS — NEW_PLAYERS_2027
+  // ══════════════════════════════════════════════════════════════════
+  // Tag-urile vin din statisticile 2026 (percentile pe rol, NEW_PLAYERS_2027_DATA §2). Fără traits manuale:
+  // trait-urile li se derivă față de cei 225 (NEW_PLAYERS_2027 §4).
+  "soboro": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "zest": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "adam": {
+    tagOverrides: { add: ["Scaling"] },
+  },
+  "kryze": {
+    tagOverrides: { add: ["Lane Dominant", "Stable", "Snowball"] },
+  },
+  "oscarinin": {
+    tagOverrides: { add: ["Stable"] },
+  },
+  "thayger": {
+    tagOverrides: { add: ["Early Game", "Vision", "Teamfight"] },
+  },
+  "daglas": {
+    tagOverrides: { add: ["Vision", "Teamfight"] },
+  },
+  "zicssi": {
+    tagOverrides: { add: ["Early Game", "Vision", "Snowball"] },
+  },
+  "feisty": {
+    tagOverrides: { add: ["Lane Dominant", "Teamfight", "Stable"] },
+  },
+  "guti": {
+    tagOverrides: { add: ["Lane Dominant", "Teamfight", "Stable"] },
+  },
+  "fiesta": {
+    tagOverrides: { add: ["Lane Dominant"] },
+  },
+  "kamiloo": {
+    tagOverrides: { add: ["Lane Dominant", "Stable", "Snowball"] },
+  },
+  "slowq": {
+    tagOverrides: { add: ["Scaling"] },
+  },
+  "doggo": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "hype": {
+    tagOverrides: { add: ["Teamfight", "Scaling", "Stable"] },
+  },
+  "harpoon": {
+    tagOverrides: { add: ["Lane Dominant", "Snowball"] },
+  },
+  "flakked": {
+    tagOverrides: { add: ["Teamfight", "Scaling", "Stable"] },
+  },
+  "3xa": {
+    tagOverrides: { add: ["Scaling", "Stable"] },
+  },
+  "piero": {
+    tagOverrides: { add: ["Vision", "Stable", "Snowball"] },
+  },
+  "targamas": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "stend": {
+    tagOverrides: { add: ["Vision", "Teamfight"] },
+  },
+  "frog": {
+    tagOverrides: { add: ["Stable"] },
+  },
+  "horder": {
+    tagOverrides: { add: ["Lane Dominant", "Stable", "Snowball"] },
+  },
+  "zamudo": {
+    tagOverrides: { add: ["Lane Dominant"] },
+  },
+  "srtty": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "armao": {
+    tagOverrides: { add: ["Vision", "Teamfight", "Stable"] },
+  },
+  "yukino": {
+    tagOverrides: { add: ["Early Game", "Vision", "Teamfight"] },
+  },
+  "loki": {
+    tagOverrides: { add: ["Teamfight", "Scaling", "Stable"] },
+  },
+  "hwichan": {
+    tagOverrides: { add: ["Lane Dominant", "Teamfight"] },
+  },
+  "toasty": {
+    tagOverrides: { add: ["Scaling", "Snowball"] },
+  },
+  "tactical": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "yakkey": {
+    tagOverrides: { add: ["Scaling", "Stable"] },
+  },
+  "ackerman": {
+    tagOverrides: { add: ["Vision", "Stable", "Snowball"] },
+  },
+  "zeyzal": {
+    tagOverrides: { add: ["Stable"] },
+  },
+  "mixtsure": {
+    tagOverrides: { add: ["Teamfight", "Snowball"] },
+  },
+  "sharvel": {
+    tagOverrides: { add: ["Early Game", "Vision", "Teamfight"] },
+  },
+  "vincenzo": {
+    tagOverrides: { add: ["Teamfight"] },
+  },
+  "haetae": {
+    tagOverrides: { add: ["Lane Dominant"] },
+  },
+  "calix": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "cloud": {
+    tagOverrides: { add: ["Vision", "Teamfight", "Stable"] },
+  },
+  "bluffing": {
+    tagOverrides: { add: ["Vision", "Teamfight", "Stable"] },
+  },
+  "quantum": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "zuian": {
+    tagOverrides: { add: ["Lane Dominant"] },
+  },
+  "wenbo": {
+    tagOverrides: { add: ["Stable"] },
+  },
+  "beichuan": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "tyrion": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "weiwei": {
+    tagOverrides: { add: ["Vision", "Teamfight"] },
+  },
+  "nia": {
+    tagOverrides: { add: ["Scaling"] },
+  },
+  "sinian": {
+    tagOverrides: { add: ["Teamfight"] },
+  },
+  "lp": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "photic": {
+    tagOverrides: { add: ["Teamfight", "Scaling", "Stable"] },
+  },
+  "crisp": {
+    tagOverrides: { add: ["Vision", "Teamfight", "Stable"] },
+  },
+  "ming": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "jwei": {
+    tagOverrides: { add: ["Vision", "Stable"] },
+  },
+  "carlsen": {
+    tagOverrides: { add: ["Lane Dominant", "Stable", "Snowball"] },
+  },
+  "tao": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "jool": {
+    tagOverrides: { add: ["Lane Dominant", "Snowball"] },
+  },
+  "omon": {
+    tagOverrides: { add: ["Lane Dominant", "Snowball"] },
+  },
+  "toffe": {
+    tagOverrides: { add: ["Scaling", "Stable"] },
+  },
+  "aetinoth": {
+    tagOverrides: { add: ["Lane Dominant", "Snowball"] },
+  },
+  "looki": {
+    tagOverrides: { add: ["Teamfight", "Scaling", "Stable"] },
+  },
+  "cypher": {
+    tagOverrides: { add: ["Scaling"] },
+  },
+  "ruep": {
+    tagOverrides: { add: ["Lane Dominant", "Teamfight", "Stable"] },
+  },
+  "myrtus": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "prime": {
+    tagOverrides: { add: ["Stable", "Snowball"] },
+  },
+  "carry": {
+    tagOverrides: { add: ["Vision", "Teamfight", "Stable"] },
+  },
+  "thumb": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "nightslayer": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "kozi": {
+    tagOverrides: { add: ["Lane Dominant", "Stable"] },
+  },
+  "app": {
+    tagOverrides: { add: ["Lane Dominant", "Stable", "Snowball"] },
+  },
+  "th3antonio": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "pasameelcelo": {
+    tagOverrides: { add: ["Flexible"] },
+  },
+  "13": {
+    tagOverrides: { add: ["Scaling"] },
+  },
+  "levy": {
+    tagOverrides: { add: ["Flexible"] },
+  },
 };
