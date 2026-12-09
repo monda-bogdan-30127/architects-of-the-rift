@@ -180,6 +180,8 @@ const createPlayer = (
     seed: PlayerSeed;
     comfortChampions?: string[];
     championPool?: string[];
+    /** NEW_PLAYERS_2027 §5.1: costul în ecranul de draft, peste cel calculat (nu intră în simulare). */
+    rosterPointsOverride?: number;
   }
 ): Player => {
   const comfortChampions = base.comfortChampions ?? [...base.bestChampions];
@@ -215,7 +217,7 @@ const createPlayer = (
     // PLAYER_TRAITS §1.3: se atribuie după ce toată liga există (pragurile sunt percentile pe rol), mai jos.
     traits: [],
     stats,
-    rosterPoints: calculateRosterPoints(stats),
+    rosterPoints: base.rosterPointsOverride ?? calculateRosterPoints(stats),
     sortOrder: base.sortOrder,
     phaseProfile: overrides?.phaseProfile,
     archetypeAffinity,
@@ -1122,6 +1124,7 @@ export const players: Player[] = [
     image: "/players/lec/g2/caps.webp",
     seed: { execution: 8.7, mapSense: 8.5, combat: 8.7, resilience: 8.5, stability: 8.5, gameRead: 8.5 },
     bestChampions: ["orianna", "azir", "leblanc", "sylas", "ryze"],
+    rosterPointsOverride: 9, // NEW_PLAYERS_2027 §5.1: decizia userului
     sortOrder: 74,
   }),
   createPlayer({
@@ -2651,6 +2654,7 @@ export const players: Player[] = [
     image: "/players/lcs/lyon/inspired.webp",
     seed: { execution: 8.7, mapSense: 8.8, combat: 8.7, resilience: 8.5, stability: 8.6, gameRead: 8.7 },
     bestChampions: ["lee-sin", "vi", "wukong", "xin-zhao", "jarvan-iv"],
+    rosterPointsOverride: 9, // NEW_PLAYERS_2027 §5.1: decizia userului
     sortOrder: 198,
   }),
   createPlayer({

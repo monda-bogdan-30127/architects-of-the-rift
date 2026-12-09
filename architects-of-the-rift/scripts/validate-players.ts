@@ -3,7 +3,9 @@
 
 import { players } from "@/app/data/players";
 import { championsById } from "@/app/data/champions";
-import { isLeagueRegion, isValidCountryCode } from "@/app/data/regions";
+import { LEAGUE_REGIONS, isLeagueRegion, isValidCountryCode } from "@/app/data/regions";
+import { teams } from "@/app/data/teams";
+import { calculateRosterPoints } from "@/app/utils/playerUtils";
 
 const errors: string[] = [];
 for (const player of players) {
@@ -20,6 +22,35 @@ for (const player of players) {
   if (new Set(player.nationalities).size !== player.nationalities.length) errors.push(`${player.id}: naționalitate duplicată`);
   for (const region of player.residentRegions ?? []) {
     if (!isLeagueRegion(region)) errors.push(`${player.id}: regiune de rezidență invalidă „${region}”`);
+  }
+}
+
+// NEW_PLAYERS_2027 §5 — roster points: override-ul (Caps, Inspired) e între 6 și 9 și diferă cu cel mult 1 de valoarea
+// calculată (ca să nu rămână uitat dacă se schimbă seed-ul); fiecare ligă are cel puțin 3 jucători de 6, 7 și 8 RP;
+// niciun jucător sub 60 OVR (media celor 6 stats, ca în ecranul de draft).
+const ovr = (player: (typeof players)[number]) => {
+  const { mec, mac, tfg, clt, con, iq } = player.stats;
+  return Math.round((mec + mac + tfg + clt + con + iq) / 6);
+};
+const regionByTeam = new Map(teams.map((team) => [team.id, team.region]));
+const rpByLeague = new Map<string, Record<number, number>>();
+for (const player of players) {
+  const calculated = calculateRosterPoints(player.stats);
+  if (player.rosterPoints !== calculated) {
+    if (player.rosterPoints < 6 || player.rosterPoints > 9) errors.push(`${player.id}: rosterPointsOverride ${player.rosterPoints} în afara intervalului 6–9`);
+    if (Math.abs(player.rosterPoints - calculated) > 1) errors.push(`${player.id}: rosterPointsOverride ${player.rosterPoints} diferă cu mai mult de 1 de valoarea calculată (${calculated})`);
+  }
+  if (ovr(player) < 60) errors.push(`${player.id}: OVR ${ovr(player)} sub minimul de 60`);
+  const region = regionByTeam.get(player.teamId);
+  if (!region || !isLeagueRegion(region)) continue;
+  const counts = rpByLeague.get(region) ?? {};
+  counts[player.rosterPoints] = (counts[player.rosterPoints] ?? 0) + 1;
+  rpByLeague.set(region, counts);
+}
+for (const region of LEAGUE_REGIONS) {
+  const counts = rpByLeague.get(region) ?? {};
+  for (const rp of [6, 7, 8]) {
+    if ((counts[rp] ?? 0) < 3) errors.push(`${region}: doar ${counts[rp] ?? 0} jucători de ${rp} RP (minim 3)`);
   }
 }
 

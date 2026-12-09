@@ -13,7 +13,11 @@ export function calculateRosterPoints(stats: PlayerStats): number {
       normalize(stats.iq) * 1.0) /
     6.6;
 
-  return Math.max(1, Math.min(10, Math.round(score)));
+  // NEW_PLAYERS_2027 §5: praguri în loc de rotunjire (rotunjirea dădea prea mulți jucători de 8 și 9).
+  if (score >= 9.0) return 9;
+  if (score >= 7.8) return 8;
+  if (score >= 6.5) return 7;
+  return 6;
 }
 
 export function calculateChampionFit(
