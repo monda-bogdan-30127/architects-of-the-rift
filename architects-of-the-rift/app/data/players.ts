@@ -881,7 +881,8 @@ const basePlayers: Player[] = [
     role: "jungle",
     nationalities: ["KR"],
     image: "/players/free-agents/peanut.webp",
-    seed: { execution: 7.2, mapSense: 7.6, combat: 7.3, resilience: 7.3, stability: 7.3, gameRead: 7.6 },
+    // FA_VETERANS_RECALIBRATION: seed coborât cu 0.4 (retras după Worlds 2025, armata în 2026).
+    seed: { execution: 6.8, mapSense: 7.2, combat: 6.9, resilience: 6.9, stability: 6.9, gameRead: 7.2 },
     bestChampions: ["sejuani", "xin-zhao", "vi", "wukong", "jarvan-iv"],
     sortOrder: 57,
   }),
@@ -918,7 +919,8 @@ const basePlayers: Player[] = [
     nationalities: ["KR"],
     residentRegions: ["lpl"],
     image: "/players/free-agents/doinb.webp",
-    seed: { execution: 8.1, mapSense: 8.1, combat: 8.3, resilience: 8.1, stability: 8.1, gameRead: 8.2 },
+    // FA_VETERANS_RECALIBRATION: seed coborât cu 1.1 (nu a jucat LoL competitiv în 2026 (Dota 2)).
+    seed: { execution: 7.0, mapSense: 7.0, combat: 7.2, resilience: 7.0, stability: 7.0, gameRead: 7.1 },
     bestChampions: ["ryze", "viktor", "galio", "sylas", "aurora"],
     sortOrder: 59,
   }),
@@ -945,7 +947,8 @@ const basePlayers: Player[] = [
     role: "mid",
     nationalities: ["SI"],
     image: "/players/free-agents/nemesis.webp",
-    seed: { execution: 8.2, mapSense: 7.7, combat: 8.1, resilience: 7.7, stability: 7.8, gameRead: 7.9 },
+    // FA_VETERANS_RECALIBRATION: seed coborât cu 0.4 (2026 în afara LEC (LEC Versus, EMEA Masters)).
+    seed: { execution: 7.8, mapSense: 7.3, combat: 7.7, resilience: 7.3, stability: 7.4, gameRead: 7.5 },
     bestChampions: ["azir", "ryze", "syndra", "galio", "twisted-fate"],
     sortOrder: 68,
   }),
@@ -984,7 +987,8 @@ const basePlayers: Player[] = [
     role: "adc",
     nationalities: ["KR"],
     image: "/players/free-agents/deft.webp",
-    seed: { execution: 8.0, mapSense: 7.4, combat: 8.1, resilience: 7.5, stability: 7.4, gameRead: 7.6 },
+    // FA_VETERANS_RECALIBRATION: seed coborât cu 0.4 (ultimul sezon jucat: 2024 (armata)).
+    seed: { execution: 7.6, mapSense: 7.0, combat: 7.7, resilience: 7.1, stability: 7.0, gameRead: 7.2 },
     bestChampions: ["ezreal", "ashe", "corki", "lucian", "jinx"],
     sortOrder: 63,
   }),
@@ -1010,7 +1014,8 @@ const basePlayers: Player[] = [
     role: "support",
     nationalities: ["SE"],
     image: "/players/free-agents/rekkles.webp",
-    seed: { execution: 7.2, mapSense: 7.7, combat: 7.3, resilience: 7.8, stability: 7.9, gameRead: 8.0 },
+    // FA_VETERANS_RECALIBRATION: seed coborât cu 0.7 (2026 la nivel de ligă secundară (LEC Versus, EMEA Masters)).
+    seed: { execution: 6.5, mapSense: 7.0, combat: 6.6, resilience: 7.1, stability: 7.2, gameRead: 7.3 },
     bestChampions: ["rakan", "braum", "janna", "bard", "lulu"],
     sortOrder: 70,
   }),
