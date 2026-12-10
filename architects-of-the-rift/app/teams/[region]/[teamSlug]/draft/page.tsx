@@ -22,6 +22,7 @@ import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import SetupLayout from "@/components/ui/SetupLayout";
+import { calculateOverall } from "@/app/utils/playerUtils";
 import "flag-icons/css/flag-icons.min.css";
 
 /** Rosterul ales ca id-uri (pentru Team Fit). */
@@ -170,8 +171,7 @@ function ImportBadge() {
 }
 
 function calcRating(player: Player): number {
-  const { mec, mac, tfg, clt, con, iq } = player.stats;
-  return Math.round((mec + mac + tfg + clt + con + iq) / 6);
+  return calculateOverall(player.stats);
 }
 
 function getStatValue(player: EnrichedPlayer, key: SortKey): number {
