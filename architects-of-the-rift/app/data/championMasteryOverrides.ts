@@ -23,6 +23,7 @@
 import type { ChampionMasteryOverrides } from "../types/championMastery";
 import type { Player, PlayerStats } from "../types/player";
 import { players } from "./players";
+import { newPlayers2027MasteryOverrides } from "./newPlayers2027Champions";
 
 /**
  * Historical/editorial grades; the exported table below is capped against OVR.
@@ -7113,6 +7114,10 @@ const championMasterySourceOverrides: ChampionMasteryOverrides = {
     },
 };
 
+// NEW_PLAYERS_2027_DATA §3.3: notele celor 74 de agenți liberi noi stau în fișierul generat; trec prin aceeași
+// plafonare pe OVR ca toți ceilalți.
+const masterySourceWithNewPlayers: ChampionMasteryOverrides = { ...championMasterySourceOverrides, ...newPlayers2027MasteryOverrides };
+
 // ─────────────────────────────────────────────────────────────────────────────
 // OVR MASTERY BUDGET — the active exported table uses these rules.
 //
@@ -7224,7 +7229,7 @@ export function capPlayerMasteriesByOvr(
 /** Apply the rules across a whole roster, using the current roster ratings. */
 export function buildOvrCappedMasteries(
     roster: readonly OvrProfile[],
-    source: ChampionMasteryOverrides = championMasterySourceOverrides,
+    source: ChampionMasteryOverrides = masterySourceWithNewPlayers,
 ): ChampionMasteryOverrides {
     const playerById = new Map(roster.map((player) => [player.id.toLowerCase(), player]));
     const output: Record<string, PlayerMasteries> = {};
@@ -7257,7 +7262,7 @@ export function getPlayerMasteriesForOvr(
     currentOverall: number,
     bestChampions: readonly string[] = [],
 ): PlayerMasteries {
-    const raw = championMasterySourceOverrides[playerId] as PlayerMasteries | undefined;
+    const raw = masterySourceWithNewPlayers[playerId] as PlayerMasteries | undefined;
     if (!raw) return {};
     return capPlayerMasteriesByOvr(playerId, currentOverall, raw, bestChampions);
 }

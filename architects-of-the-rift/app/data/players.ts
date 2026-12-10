@@ -13,6 +13,7 @@ import type { Role } from "../types/champion";
 import { calculateRosterPoints } from "../utils/playerUtils";
 import { playerProfileOverrides } from "./playerProfileOverrides";
 import { assignPlayerTraits, assignPlayerTraitsAgainstReference } from "../utils/playerTraitDerivation";
+import { newPlayers2027BestChampions } from "./newPlayers2027Champions";
 
 const clamp = (value: number, min = 35, max = 99): number => Math.max(min, Math.min(max, Math.round(value)));
 const clampStat100 = (value: number): number => Math.max(10, Math.min(100, Math.round(value)));
@@ -3015,6 +3016,7 @@ const basePlayers: Player[] = [
 ];
 
 // NEW_PLAYERS_2027: agenți liberi adăugați în decembrie 2026 (doar cei 74 cu poză, §3.3); rosterele se actualizează separat.
+// bestChampions: cei jucați de fapt în 2025–2026 (fișierul generat, NEW_PLAYERS_2027_DATA §3); lista din spec e rezerva.
 const newPlayers2027: Player[] = [
 
   // LEC 2027
@@ -3028,7 +3030,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/soboro.webp",
     seed: { execution: 7.6, mapSense: 7.5, combat: 7.5, resilience: 7.6, stability: 7.7, gameRead: 7.9 },
-    bestChampions: ["renekton", "jax", "ambessa", "jayce", "rumble"],
+    bestChampions: newPlayers2027BestChampions["soboro"] ?? ["renekton", "jax", "ambessa", "jayce", "rumble"],
     sortOrder: 1001,
   }),
   createPlayer({
@@ -3040,7 +3042,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/zest.webp",
     seed: { execution: 8.1, mapSense: 7.9, combat: 8.0, resilience: 8.2, stability: 8.2, gameRead: 8.2 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["zest"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1002,
   }),
   createPlayer({
@@ -3052,7 +3054,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/adam.webp",
     seed: { execution: 6.6, mapSense: 6.6, combat: 6.6, resilience: 6.5, stability: 6.8, gameRead: 6.7 },
-    bestChampions: ["ksante", "sion", "ornn", "rumble", "renekton"],
+    bestChampions: newPlayers2027BestChampions["adam"] ?? ["ksante", "sion", "ornn", "rumble", "renekton"],
     sortOrder: 1003,
   }),
   createPlayer({
@@ -3063,8 +3065,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["SE"],
     image: "/players/free-agents/kryze.webp",
-    seed: { execution: 7.0, mapSense: 6.6, combat: 6.8, resilience: 7.1, stability: 7.1, gameRead: 7.1 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    seed: { execution: 6.8, mapSense: 6.4, combat: 6.6, resilience: 6.9, stability: 6.9, gameRead: 6.9 },
+    bestChampions: newPlayers2027BestChampions["kryze"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1004,
   }),
   createPlayer({
@@ -3075,8 +3077,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["ES"],
     image: "/players/free-agents/oscarinin.webp",
-    seed: { execution: 6.9, mapSense: 6.8, combat: 6.8, resilience: 7.0, stability: 7.0, gameRead: 6.7 },
-    bestChampions: ["ksante", "sion", "ornn", "gwen", "gnar"],
+    seed: { execution: 7.1, mapSense: 7.0, combat: 7.0, resilience: 7.2, stability: 7.2, gameRead: 6.9 },
+    bestChampions: newPlayers2027BestChampions["oscarinin"] ?? ["ksante", "sion", "ornn", "gwen", "gnar"],
     sortOrder: 1005,
   }),
   createPlayer({
@@ -3087,8 +3089,8 @@ const newPlayers2027: Player[] = [
     role: "jungle",
     nationalities: ["ES"],
     image: "/players/free-agents/thayger.webp",
-    seed: { execution: 6.3, mapSense: 6.4, combat: 6.3, resilience: 6.6, stability: 6.5, gameRead: 6.6 },
-    bestChampions: ["jarvan-iv", "maokai", "sejuani", "wukong", "vi"],
+    seed: { execution: 6.5, mapSense: 6.6, combat: 6.5, resilience: 6.8, stability: 6.7, gameRead: 6.8 },
+    bestChampions: newPlayers2027BestChampions["thayger"] ?? ["jarvan-iv", "maokai", "sejuani", "wukong", "vi"],
     sortOrder: 1006,
   }),
   createPlayer({
@@ -3099,8 +3101,8 @@ const newPlayers2027: Player[] = [
     role: "jungle",
     nationalities: ["PL"],
     image: "/players/free-agents/daglas.webp",
-    seed: { execution: 6.0, mapSense: 6.5, combat: 6.2, resilience: 6.0, stability: 6.4, gameRead: 6.2 },
-    bestChampions: ["jarvan-iv", "maokai", "sejuani", "wukong", "vi"],
+    seed: { execution: 6.1, mapSense: 6.6, combat: 6.3, resilience: 6.1, stability: 6.5, gameRead: 6.3 },
+    bestChampions: newPlayers2027BestChampions["daglas"] ?? ["jarvan-iv", "maokai", "sejuani", "wukong", "vi"],
     sortOrder: 1007,
   }),
   createPlayer({
@@ -3112,7 +3114,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/zicssi.webp",
     seed: { execution: 6.0, mapSense: 6.1, combat: 6.0, resilience: 6.3, stability: 6.0, gameRead: 6.2 },
-    bestChampions: ["xin-zhao", "vi", "wukong", "lee-sin", "nidalee"],
+    bestChampions: newPlayers2027BestChampions["zicssi"] ?? ["xin-zhao", "vi", "wukong", "lee-sin", "nidalee"],
     sortOrder: 1008,
   }),
   createPlayer({
@@ -3124,7 +3126,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/feisty.webp",
     seed: { execution: 7.2, mapSense: 7.2, combat: 7.3, resilience: 7.4, stability: 7.5, gameRead: 7.4 },
-    bestChampions: ["ahri", "sylas", "yone", "azir", "akali"],
+    bestChampions: newPlayers2027BestChampions["feisty"] ?? ["ahri", "sylas", "yone", "azir", "akali"],
     sortOrder: 1009,
   }),
   createPlayer({
@@ -3136,7 +3138,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/guti.webp",
     seed: { execution: 6.7, mapSense: 6.5, combat: 6.6, resilience: 6.7, stability: 6.7, gameRead: 6.6 },
-    bestChampions: ["ahri", "sylas", "yone", "azir", "akali"],
+    bestChampions: newPlayers2027BestChampions["guti"] ?? ["ahri", "sylas", "yone", "azir", "akali"],
     sortOrder: 1010,
   }),
   createPlayer({
@@ -3148,7 +3150,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/fiesta.webp",
     seed: { execution: 6.9, mapSense: 6.7, combat: 6.7, resilience: 6.9, stability: 6.7, gameRead: 6.8 },
-    bestChampions: ["ahri", "sylas", "yone", "azir", "akali"],
+    bestChampions: newPlayers2027BestChampions["fiesta"] ?? ["ahri", "sylas", "yone", "azir", "akali"],
     sortOrder: 1011,
   }),
   createPlayer({
@@ -3160,7 +3162,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR", "DZ"],
     image: "/players/free-agents/kamiloo.webp",
     seed: { execution: 6.1, mapSense: 6.1, combat: 6.1, resilience: 6.1, stability: 6.1, gameRead: 6.1 },
-    bestChampions: ["sylas", "ahri", "yone", "taliyah", "akali"],
+    bestChampions: newPlayers2027BestChampions["kamiloo"] ?? ["sylas", "ahri", "yone", "taliyah", "akali"],
     sortOrder: 1012,
   }),
   createPlayer({
@@ -3172,7 +3174,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR", "SE"],
     image: "/players/free-agents/slowq.webp",
     seed: { execution: 6.2, mapSense: 6.2, combat: 6.1, resilience: 6.0, stability: 6.1, gameRead: 6.1 },
-    bestChampions: ["orianna", "azir", "taliyah", "ahri", "ryze"],
+    bestChampions: newPlayers2027BestChampions["slowq"] ?? ["orianna", "azir", "taliyah", "ahri", "ryze"],
     sortOrder: 1013,
   }),
   createPlayer({
@@ -3184,7 +3186,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["TW"],
     image: "/players/free-agents/doggo.webp",
     seed: { execution: 7.8, mapSense: 7.8, combat: 7.8, resilience: 7.7, stability: 7.7, gameRead: 7.8 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["doggo"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1014,
   }),
   createPlayer({
@@ -3196,7 +3198,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/hype.webp",
     seed: { execution: 7.1, mapSense: 7.0, combat: 7.2, resilience: 6.8, stability: 7.4, gameRead: 7.0 },
-    bestChampions: ["varus", "xayah", "aphelios", "kaisa", "jhin"],
+    bestChampions: newPlayers2027BestChampions["hype"] ?? ["varus", "xayah", "aphelios", "kaisa", "jhin"],
     sortOrder: 1015,
   }),
   createPlayer({
@@ -3208,7 +3210,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["PL"],
     image: "/players/free-agents/harpoon.webp",
     seed: { execution: 7.0, mapSense: 6.8, combat: 6.9, resilience: 7.1, stability: 6.8, gameRead: 7.0 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "varus", "draven"],
+    bestChampions: newPlayers2027BestChampions["harpoon"] ?? ["ezreal", "kaisa", "lucian", "varus", "draven"],
     sortOrder: 1016,
   }),
   createPlayer({
@@ -3220,7 +3222,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["ES"],
     image: "/players/free-agents/flakked.webp",
     seed: { execution: 6.9, mapSense: 7.1, combat: 7.1, resilience: 6.9, stability: 7.1, gameRead: 6.6 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "draven", "varus"],
+    bestChampions: newPlayers2027BestChampions["flakked"] ?? ["ezreal", "kaisa", "lucian", "draven", "varus"],
     sortOrder: 1017,
   }),
   createPlayer({
@@ -3232,7 +3234,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/3xa.webp",
     seed: { execution: 6.6, mapSense: 6.4, combat: 6.5, resilience: 6.4, stability: 6.6, gameRead: 6.4 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["3xa"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1018,
   }),
   createPlayer({
@@ -3244,7 +3246,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/piero.webp",
     seed: { execution: 6.3, mapSense: 6.0, combat: 5.9, resilience: 6.2, stability: 6.2, gameRead: 6.0 },
-    bestChampions: ["lulu", "nami", "karma", "braum", "rakan"],
+    bestChampions: newPlayers2027BestChampions["piero"] ?? ["lulu", "nami", "karma", "braum", "rakan"],
     sortOrder: 1019,
   }),
   createPlayer({
@@ -3256,7 +3258,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["BE"],
     image: "/players/free-agents/targamas.webp",
     seed: { execution: 6.2, mapSense: 6.2, combat: 6.2, resilience: 6.2, stability: 6.2, gameRead: 6.2 },
-    bestChampions: ["lulu", "nami", "karma", "braum", "rakan"],
+    bestChampions: newPlayers2027BestChampions["targamas"] ?? ["lulu", "nami", "karma", "braum", "rakan"],
     sortOrder: 1020,
   }),
   createPlayer({
@@ -3268,7 +3270,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/stend.webp",
     seed: { execution: 5.8, mapSense: 6.1, combat: 5.9, resilience: 5.7, stability: 5.8, gameRead: 6.0 },
-    bestChampions: ["nautilus", "rakan", "alistar", "neeko", "rell"],
+    bestChampions: newPlayers2027BestChampions["stend"] ?? ["nautilus", "rakan", "alistar", "neeko", "rell"],
     sortOrder: 1021,
   }),
 
@@ -3283,7 +3285,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/frog.webp",
     seed: { execution: 6.9, mapSense: 6.8, combat: 6.7, resilience: 6.7, stability: 7.1, gameRead: 6.9 },
-    bestChampions: ["renekton", "jax", "ambessa", "jayce", "rumble"],
+    bestChampions: newPlayers2027BestChampions["frog"] ?? ["renekton", "jax", "ambessa", "jayce", "rumble"],
     sortOrder: 1022,
   }),
   createPlayer({
@@ -3295,7 +3297,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CA"],
     image: "/players/free-agents/horder.webp",
     seed: { execution: 7.0, mapSense: 6.9, combat: 7.0, resilience: 7.2, stability: 7.2, gameRead: 7.1 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["horder"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1023,
   }),
   createPlayer({
@@ -3307,7 +3309,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CA"],
     image: "/players/free-agents/zamudo.webp",
     seed: { execution: 7.0, mapSense: 6.8, combat: 6.7, resilience: 7.1, stability: 6.9, gameRead: 7.1 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["zamudo"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1024,
   }),
   createPlayer({
@@ -3318,8 +3320,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["AU", "US"],
     image: "/players/free-agents/srtty.webp",
-    seed: { execution: 6.3, mapSense: 6.1, combat: 6.2, resilience: 6.1, stability: 6.3, gameRead: 6.2 },
-    bestChampions: ["ksante", "sion", "ornn", "gwen", "gnar"],
+    seed: { execution: 6.5, mapSense: 6.3, combat: 6.4, resilience: 6.3, stability: 6.5, gameRead: 6.4 },
+    bestChampions: newPlayers2027BestChampions["srtty"] ?? ["ksante", "sion", "ornn", "gwen", "gnar"],
     sortOrder: 1025,
   }),
   createPlayer({
@@ -3331,7 +3333,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["US"],
     image: "/players/free-agents/armao.webp",
     seed: { execution: 5.8, mapSense: 6.0, combat: 6.0, resilience: 6.3, stability: 6.1, gameRead: 5.8 },
-    bestChampions: ["maokai", "jarvan-iv", "sejuani", "vi", "xin-zhao"],
+    bestChampions: newPlayers2027BestChampions["armao"] ?? ["maokai", "jarvan-iv", "sejuani", "vi", "xin-zhao"],
     sortOrder: 1026,
   }),
   createPlayer({
@@ -3342,8 +3344,8 @@ const newPlayers2027: Player[] = [
     role: "jungle",
     nationalities: ["US"],
     image: "/players/free-agents/yukino.webp",
-    seed: { execution: 6.2, mapSense: 6.5, combat: 6.4, resilience: 6.6, stability: 6.3, gameRead: 6.6 },
-    bestChampions: ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
+    seed: { execution: 6.4, mapSense: 6.7, combat: 6.6, resilience: 6.8, stability: 6.5, gameRead: 6.8 },
+    bestChampions: newPlayers2027BestChampions["yukino"] ?? ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
     sortOrder: 1027,
   }),
   createPlayer({
@@ -3355,7 +3357,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/loki.webp",
     seed: { execution: 7.4, mapSense: 7.5, combat: 7.5, resilience: 7.4, stability: 7.6, gameRead: 7.4 },
-    bestChampions: ["sylas", "ahri", "yone", "akali", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["loki"] ?? ["sylas", "ahri", "yone", "akali", "taliyah"],
     sortOrder: 1028,
   }),
   createPlayer({
@@ -3367,7 +3369,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/hwichan.webp",
     seed: { execution: 6.4, mapSense: 6.2, combat: 6.4, resilience: 6.3, stability: 6.3, gameRead: 6.3 },
-    bestChampions: ["sylas", "ahri", "yone", "akali", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["hwichan"] ?? ["sylas", "ahri", "yone", "akali", "taliyah"],
     sortOrder: 1029,
   }),
   createPlayer({
@@ -3379,7 +3381,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["US"],
     image: "/players/free-agents/toasty.webp",
     seed: { execution: 6.2, mapSense: 5.9, combat: 6.1, resilience: 6.3, stability: 6.1, gameRead: 6.0 },
-    bestChampions: ["sylas", "ahri", "yone", "akali", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["toasty"] ?? ["sylas", "ahri", "yone", "akali", "taliyah"],
     sortOrder: 1030,
   }),
   createPlayer({
@@ -3391,7 +3393,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["US"],
     image: "/players/free-agents/tactical.webp",
     seed: { execution: 7.8, mapSense: 7.7, combat: 7.7, resilience: 7.7, stability: 7.9, gameRead: 7.7 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "varus", "draven"],
+    bestChampions: newPlayers2027BestChampions["tactical"] ?? ["ezreal", "kaisa", "lucian", "varus", "draven"],
     sortOrder: 1031,
   }),
   createPlayer({
@@ -3403,7 +3405,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["RO"],
     image: "/players/free-agents/yakkey.webp",
     seed: { execution: 6.3, mapSense: 6.2, combat: 6.3, resilience: 6.2, stability: 6.6, gameRead: 6.2 },
-    bestChampions: ["xayah", "varus", "aphelios", "jhin", "sivir"],
+    bestChampions: newPlayers2027BestChampions["yakkey"] ?? ["xayah", "varus", "aphelios", "jhin", "sivir"],
     sortOrder: 1032,
   }),
   createPlayer({
@@ -3415,7 +3417,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["AR"],
     image: "/players/free-agents/ackerman.webp",
     seed: { execution: 7.0, mapSense: 6.8, combat: 6.9, resilience: 7.0, stability: 7.1, gameRead: 6.8 },
-    bestChampions: ["lulu", "nami", "karma", "braum", "rakan"],
+    bestChampions: newPlayers2027BestChampions["ackerman"] ?? ["lulu", "nami", "karma", "braum", "rakan"],
     sortOrder: 1033,
   }),
   createPlayer({
@@ -3426,8 +3428,8 @@ const newPlayers2027: Player[] = [
     role: "support",
     nationalities: ["US"],
     image: "/players/free-agents/zeyzal.webp",
-    seed: { execution: 6.2, mapSense: 6.0, combat: 6.1, resilience: 6.0, stability: 6.4, gameRead: 6.0 },
-    bestChampions: ["lulu", "nami", "karma", "braum", "rakan"],
+    seed: { execution: 6.4, mapSense: 6.2, combat: 6.3, resilience: 6.2, stability: 6.6, gameRead: 6.2 },
+    bestChampions: newPlayers2027BestChampions["zeyzal"] ?? ["lulu", "nami", "karma", "braum", "rakan"],
     sortOrder: 1034,
   }),
   createPlayer({
@@ -3439,7 +3441,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["US"],
     image: "/players/free-agents/mixtsure.webp",
     seed: { execution: 5.7, mapSense: 5.7, combat: 5.8, resilience: 5.9, stability: 5.6, gameRead: 5.9 },
-    bestChampions: ["rakan", "nautilus", "alistar", "leona", "neeko"],
+    bestChampions: newPlayers2027BestChampions["mixtsure"] ?? ["rakan", "nautilus", "alistar", "leona", "neeko"],
     sortOrder: 1035,
   }),
 
@@ -3454,7 +3456,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/sharvel.webp",
     seed: { execution: 7.0, mapSense: 7.3, combat: 7.2, resilience: 7.4, stability: 7.2, gameRead: 7.3 },
-    bestChampions: ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
+    bestChampions: newPlayers2027BestChampions["sharvel"] ?? ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
     sortOrder: 1036,
   }),
   createPlayer({
@@ -3465,8 +3467,8 @@ const newPlayers2027: Player[] = [
     role: "jungle",
     nationalities: ["KR"],
     image: "/players/free-agents/vincenzo.webp",
-    seed: { execution: 6.3, mapSense: 6.4, combat: 6.5, resilience: 6.2, stability: 6.4, gameRead: 6.2 },
-    bestChampions: ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
+    seed: { execution: 6.5, mapSense: 6.6, combat: 6.7, resilience: 6.4, stability: 6.6, gameRead: 6.4 },
+    bestChampions: newPlayers2027BestChampions["vincenzo"] ?? ["jarvan-iv", "maokai", "sejuani", "poppy", "xin-zhao"],
     sortOrder: 1037,
   }),
   createPlayer({
@@ -3478,7 +3480,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/haetae.webp",
     seed: { execution: 7.3, mapSense: 6.9, combat: 7.0, resilience: 7.3, stability: 7.1, gameRead: 7.4 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["haetae"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1038,
   }),
   createPlayer({
@@ -3490,7 +3492,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/calix.webp",
     seed: { execution: 6.8, mapSense: 6.8, combat: 6.8, resilience: 6.8, stability: 6.8, gameRead: 6.8 },
-    bestChampions: ["sylas", "ahri", "yone", "taliyah", "akali"],
+    bestChampions: newPlayers2027BestChampions["calix"] ?? ["sylas", "ahri", "yone", "taliyah", "akali"],
     sortOrder: 1039,
   }),
   createPlayer({
@@ -3502,7 +3504,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/cloud.webp",
     seed: { execution: 6.9, mapSense: 6.9, combat: 7.0, resilience: 6.9, stability: 6.8, gameRead: 6.9 },
-    bestChampions: ["nautilus", "rakan", "alistar", "neeko", "rell"],
+    bestChampions: newPlayers2027BestChampions["cloud"] ?? ["nautilus", "rakan", "alistar", "neeko", "rell"],
     sortOrder: 1040,
   }),
   createPlayer({
@@ -3514,7 +3516,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/bluffing.webp",
     seed: { execution: 6.3, mapSense: 6.4, combat: 6.4, resilience: 6.1, stability: 6.4, gameRead: 6.4 },
-    bestChampions: ["rakan", "nautilus", "alistar", "leona", "neeko"],
+    bestChampions: newPlayers2027BestChampions["bluffing"] ?? ["rakan", "nautilus", "alistar", "leona", "neeko"],
     sortOrder: 1041,
   }),
   createPlayer({
@@ -3526,7 +3528,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/quantum.webp",
     seed: { execution: 5.8, mapSense: 5.7, combat: 5.8, resilience: 5.7, stability: 5.8, gameRead: 5.8 },
-    bestChampions: ["nami", "lulu", "karma", "bard", "rakan"],
+    bestChampions: newPlayers2027BestChampions["quantum"] ?? ["nami", "lulu", "karma", "bard", "rakan"],
     sortOrder: 1042,
   }),
 
@@ -3540,8 +3542,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["CN"],
     image: "/players/free-agents/zuian.webp",
-    seed: { execution: 8.4, mapSense: 8.4, combat: 8.3, resilience: 8.6, stability: 8.4, gameRead: 8.5 },
-    bestChampions: ["sion", "ksante", "ornn", "renekton", "gnar"],
+    seed: { execution: 8.6, mapSense: 8.6, combat: 8.5, resilience: 8.8, stability: 8.6, gameRead: 8.7 },
+    bestChampions: newPlayers2027BestChampions["zuian"] ?? ["sion", "ksante", "ornn", "renekton", "gnar"],
     sortOrder: 1043,
   }),
   createPlayer({
@@ -3553,7 +3555,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/wenbo.webp",
     seed: { execution: 6.9, mapSense: 6.8, combat: 6.8, resilience: 7.2, stability: 7.2, gameRead: 6.9 },
-    bestChampions: ["ksante", "sion", "ornn", "rumble", "renekton"],
+    bestChampions: newPlayers2027BestChampions["wenbo"] ?? ["ksante", "sion", "ornn", "rumble", "renekton"],
     sortOrder: 1044,
   }),
   createPlayer({
@@ -3565,7 +3567,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/beichuan.webp",
     seed: { execution: 6.7, mapSense: 6.7, combat: 6.7, resilience: 6.7, stability: 6.7, gameRead: 6.7 },
-    bestChampions: ["vi", "xin-zhao", "wukong", "pantheon", "lee-sin"],
+    bestChampions: newPlayers2027BestChampions["beichuan"] ?? ["vi", "xin-zhao", "wukong", "pantheon", "lee-sin"],
     sortOrder: 1045,
   }),
   createPlayer({
@@ -3576,8 +3578,8 @@ const newPlayers2027: Player[] = [
     role: "jungle",
     nationalities: ["CN"],
     image: "/players/free-agents/tyrion.webp",
-    seed: { execution: 6.2, mapSense: 6.2, combat: 6.2, resilience: 6.2, stability: 6.2, gameRead: 6.2 },
-    bestChampions: ["vi", "xin-zhao", "wukong", "naafiri", "nidalee"],
+    seed: { execution: 6.1, mapSense: 6.1, combat: 6.1, resilience: 6.1, stability: 6.1, gameRead: 6.1 },
+    bestChampions: newPlayers2027BestChampions["tyrion"] ?? ["vi", "xin-zhao", "wukong", "naafiri", "nidalee"],
     sortOrder: 1046,
   }),
   createPlayer({
@@ -3589,7 +3591,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/weiwei.webp",
     seed: { execution: 5.7, mapSense: 6.2, combat: 5.9, resilience: 5.6, stability: 5.9, gameRead: 5.9 },
-    bestChampions: ["maokai", "jarvan-iv", "sejuani", "vi", "xin-zhao"],
+    bestChampions: newPlayers2027BestChampions["weiwei"] ?? ["maokai", "jarvan-iv", "sejuani", "vi", "xin-zhao"],
     sortOrder: 1047,
   }),
   createPlayer({
@@ -3601,7 +3603,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/nia.webp",
     seed: { execution: 6.0, mapSense: 6.1, combat: 6.0, resilience: 5.8, stability: 6.1, gameRead: 5.9 },
-    bestChampions: ["azir", "orianna", "taliyah", "galio", "ahri"],
+    bestChampions: newPlayers2027BestChampions["nia"] ?? ["azir", "orianna", "taliyah", "galio", "ahri"],
     sortOrder: 1048,
   }),
   createPlayer({
@@ -3613,7 +3615,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/sinian.webp",
     seed: { execution: 6.2, mapSense: 6.1, combat: 6.2, resilience: 6.0, stability: 6.0, gameRead: 6.0 },
-    bestChampions: ["sylas", "ahri", "yone", "akali", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["sinian"] ?? ["sylas", "ahri", "yone", "akali", "taliyah"],
     sortOrder: 1049,
   }),
   createPlayer({
@@ -3625,7 +3627,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/lp.webp",
     seed: { execution: 7.1, mapSense: 7.1, combat: 7.1, resilience: 7.1, stability: 7.1, gameRead: 7.1 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "varus", "draven"],
+    bestChampions: newPlayers2027BestChampions["lp"] ?? ["ezreal", "kaisa", "lucian", "varus", "draven"],
     sortOrder: 1050,
   }),
   createPlayer({
@@ -3637,7 +3639,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/photic.webp",
     seed: { execution: 7.1, mapSense: 7.1, combat: 7.3, resilience: 7.3, stability: 7.3, gameRead: 7.0 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "draven", "varus"],
+    bestChampions: newPlayers2027BestChampions["photic"] ?? ["ezreal", "kaisa", "lucian", "draven", "varus"],
     sortOrder: 1051,
   }),
   createPlayer({
@@ -3648,8 +3650,8 @@ const newPlayers2027: Player[] = [
     role: "support",
     nationalities: ["CN"],
     image: "/players/free-agents/crisp.webp",
-    seed: { execution: 7.3, mapSense: 7.1, combat: 7.1, resilience: 7.1, stability: 7.4, gameRead: 7.0 },
-    bestChampions: ["nami", "lulu", "karma", "renata-glasc", "braum"],
+    seed: { execution: 7.4, mapSense: 7.2, combat: 7.2, resilience: 7.2, stability: 7.5, gameRead: 7.1 },
+    bestChampions: newPlayers2027BestChampions["crisp"] ?? ["nami", "lulu", "karma", "renata-glasc", "braum"],
     sortOrder: 1052,
   }),
   createPlayer({
@@ -3661,7 +3663,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/ming.webp",
     seed: { execution: 5.8, mapSense: 5.8, combat: 5.8, resilience: 5.8, stability: 5.8, gameRead: 5.8 },
-    bestChampions: ["nami", "lulu", "karma", "renata-glasc", "braum"],
+    bestChampions: newPlayers2027BestChampions["ming"] ?? ["nami", "lulu", "karma", "renata-glasc", "braum"],
     sortOrder: 1053,
   }),
   createPlayer({
@@ -3673,7 +3675,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CN"],
     image: "/players/free-agents/jwei.webp",
     seed: { execution: 5.8, mapSense: 5.9, combat: 5.7, resilience: 5.5, stability: 6.0, gameRead: 5.8 },
-    bestChampions: ["nami", "lulu", "karma", "bard", "rakan"],
+    bestChampions: newPlayers2027BestChampions["jwei"] ?? ["nami", "lulu", "karma", "bard", "rakan"],
     sortOrder: 1054,
   }),
 
@@ -3687,8 +3689,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["DK"],
     image: "/players/free-agents/carlsen.webp",
-    seed: { execution: 6.6, mapSense: 6.2, combat: 6.4, resilience: 6.8, stability: 6.8, gameRead: 6.7 },
-    bestChampions: ["jax", "renekton", "ambessa", "rumble", "aatrox"],
+    seed: { execution: 6.5, mapSense: 6.1, combat: 6.3, resilience: 6.7, stability: 6.7, gameRead: 6.6 },
+    bestChampions: newPlayers2027BestChampions["carlsen"] ?? ["jax", "renekton", "ambessa", "rumble", "aatrox"],
     sortOrder: 1055,
   }),
   createPlayer({
@@ -3700,7 +3702,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["IT", "CN"],
     image: "/players/free-agents/tao.webp",
     seed: { execution: 6.4, mapSense: 6.2, combat: 6.2, resilience: 6.6, stability: 6.5, gameRead: 6.2 },
-    bestChampions: ["renekton", "jax", "ambessa", "gnar", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["tao"] ?? ["renekton", "jax", "ambessa", "gnar", "aatrox"],
     sortOrder: 1056,
   }),
   createPlayer({
@@ -3712,7 +3714,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/jool.webp",
     seed: { execution: 6.2, mapSense: 6.1, combat: 6.1, resilience: 6.4, stability: 6.1, gameRead: 6.2 },
-    bestChampions: ["ahri", "sylas", "yone", "azir", "akali"],
+    bestChampions: newPlayers2027BestChampions["jool"] ?? ["ahri", "sylas", "yone", "azir", "akali"],
     sortOrder: 1057,
   }),
   createPlayer({
@@ -3724,7 +3726,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["CZ"],
     image: "/players/free-agents/omon.webp",
     seed: { execution: 6.3, mapSense: 6.0, combat: 6.2, resilience: 6.4, stability: 6.1, gameRead: 6.2 },
-    bestChampions: ["ahri", "sylas", "yone", "leblanc", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["omon"] ?? ["ahri", "sylas", "yone", "leblanc", "taliyah"],
     sortOrder: 1058,
   }),
   createPlayer({
@@ -3736,7 +3738,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["LT", "SE"],
     image: "/players/free-agents/toffe.webp",
     seed: { execution: 6.2, mapSense: 5.9, combat: 6.0, resilience: 6.1, stability: 6.2, gameRead: 6.1 },
-    bestChampions: ["sylas", "ahri", "yone", "akali", "taliyah"],
+    bestChampions: newPlayers2027BestChampions["toffe"] ?? ["sylas", "ahri", "yone", "akali", "taliyah"],
     sortOrder: 1059,
   }),
   createPlayer({
@@ -3748,7 +3750,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["TR"],
     image: "/players/free-agents/aetinoth.webp",
     seed: { execution: 6.9, mapSense: 6.7, combat: 6.8, resilience: 6.9, stability: 6.7, gameRead: 6.9 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["aetinoth"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1060,
   }),
   createPlayer({
@@ -3760,7 +3762,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["DE"],
     image: "/players/free-agents/looki.webp",
     seed: { execution: 6.5, mapSense: 6.3, combat: 6.5, resilience: 6.5, stability: 6.6, gameRead: 6.4 },
-    bestChampions: ["ezreal", "kaisa", "lucian", "varus", "draven"],
+    bestChampions: newPlayers2027BestChampions["looki"] ?? ["ezreal", "kaisa", "lucian", "varus", "draven"],
     sortOrder: 1061,
   }),
   createPlayer({
@@ -3772,7 +3774,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/cypher.webp",
     seed: { execution: 6.3, mapSense: 6.4, combat: 6.2, resilience: 6.5, stability: 6.2, gameRead: 6.1 },
-    bestChampions: ["varus", "xayah", "aphelios", "kaisa", "jhin"],
+    bestChampions: newPlayers2027BestChampions["cypher"] ?? ["varus", "xayah", "aphelios", "kaisa", "jhin"],
     sortOrder: 1062,
   }),
   createPlayer({
@@ -3784,7 +3786,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["TR"],
     image: "/players/free-agents/ruep.webp",
     seed: { execution: 6.3, mapSense: 6.3, combat: 6.4, resilience: 6.4, stability: 6.4, gameRead: 6.4 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["ruep"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1063,
   }),
   createPlayer({
@@ -3796,7 +3798,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR", "MA"],
     image: "/players/free-agents/myrtus.webp",
     seed: { execution: 5.8, mapSense: 5.7, combat: 5.7, resilience: 6.0, stability: 5.7, gameRead: 5.8 },
-    bestChampions: ["lulu", "nami", "karma", "rakan", "braum"],
+    bestChampions: newPlayers2027BestChampions["myrtus"] ?? ["lulu", "nami", "karma", "rakan", "braum"],
     sortOrder: 1064,
   }),
   createPlayer({
@@ -3808,7 +3810,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/prime.webp",
     seed: { execution: 5.9, mapSense: 5.7, combat: 5.7, resilience: 5.9, stability: 5.8, gameRead: 5.6 },
-    bestChampions: ["rakan", "nautilus", "alistar", "poppy", "rell"],
+    bestChampions: newPlayers2027BestChampions["prime"] ?? ["rakan", "nautilus", "alistar", "poppy", "rell"],
     sortOrder: 1065,
   }),
   createPlayer({
@@ -3820,7 +3822,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["TR"],
     image: "/players/free-agents/carry.webp",
     seed: { execution: 5.7, mapSense: 5.8, combat: 5.8, resilience: 5.8, stability: 5.7, gameRead: 5.9 },
-    bestChampions: ["nautilus", "rakan", "alistar", "neeko", "rell"],
+    bestChampions: newPlayers2027BestChampions["carry"] ?? ["nautilus", "rakan", "alistar", "neeko", "rell"],
     sortOrder: 1066,
   }),
   createPlayer({
@@ -3832,7 +3834,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/thumb.webp",
     seed: { execution: 5.5, mapSense: 5.5, combat: 5.5, resilience: 5.5, stability: 5.5, gameRead: 5.5 },
-    bestChampions: ["nami", "lulu", "karma", "renata-glasc", "braum"],
+    bestChampions: newPlayers2027BestChampions["thumb"] ?? ["nami", "lulu", "karma", "renata-glasc", "braum"],
     sortOrder: 1067,
   }),
 
@@ -3846,8 +3848,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["UA"],
     image: "/players/free-agents/nightslayer.webp",
-    seed: { execution: 6.6, mapSense: 6.3, combat: 6.4, resilience: 6.8, stability: 6.8, gameRead: 6.6 },
-    bestChampions: ["renekton", "jax", "ambessa", "jayce", "rumble"],
+    seed: { execution: 6.5, mapSense: 6.2, combat: 6.3, resilience: 6.7, stability: 6.7, gameRead: 6.5 },
+    bestChampions: newPlayers2027BestChampions["nightslayer"] ?? ["renekton", "jax", "ambessa", "jayce", "rumble"],
     sortOrder: 1068,
   }),
   createPlayer({
@@ -3859,7 +3861,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["PL"],
     image: "/players/free-agents/kozi.webp",
     seed: { execution: 6.5, mapSense: 6.3, combat: 6.3, resilience: 6.6, stability: 6.6, gameRead: 6.7 },
-    bestChampions: ["jax", "renekton", "ambessa", "rumble", "aatrox"],
+    bestChampions: newPlayers2027BestChampions["kozi"] ?? ["jax", "renekton", "ambessa", "rumble", "aatrox"],
     sortOrder: 1069,
   }),
   createPlayer({
@@ -3871,7 +3873,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["RS"],
     image: "/players/free-agents/app.webp",
     seed: { execution: 6.4, mapSense: 6.0, combat: 6.2, resilience: 6.6, stability: 6.5, gameRead: 6.6 },
-    bestChampions: ["jax", "renekton", "ambessa", "aatrox", "rumble"],
+    bestChampions: newPlayers2027BestChampions["app"] ?? ["jax", "renekton", "ambessa", "aatrox", "rumble"],
     sortOrder: 1070,
   }),
   createPlayer({
@@ -3882,8 +3884,8 @@ const newPlayers2027: Player[] = [
     role: "top",
     nationalities: ["ES"],
     image: "/players/free-agents/th3antonio.webp",
-    seed: { execution: 5.9, mapSense: 5.9, combat: 5.8, resilience: 5.9, stability: 5.9, gameRead: 5.8 },
-    bestChampions: ["sion", "ksante", "ornn", "renekton", "gnar"],
+    seed: { execution: 6.1, mapSense: 6.1, combat: 6.0, resilience: 6.1, stability: 6.1, gameRead: 6.0 },
+    bestChampions: newPlayers2027BestChampions["th3antonio"] ?? ["sion", "ksante", "ornn", "renekton", "gnar"],
     sortOrder: 1071,
   }),
   createPlayer({
@@ -3895,7 +3897,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["AD"],
     image: "/players/free-agents/pasameelcelo.webp",
     seed: { execution: 6.1, mapSense: 6.1, combat: 6.1, resilience: 6.1, stability: 6.1, gameRead: 6.1 },
-    bestChampions: ["renekton", "jax", "ambessa", "jayce", "rumble"],
+    bestChampions: newPlayers2027BestChampions["pasameelcelo"] ?? ["renekton", "jax", "ambessa", "jayce", "rumble"],
     sortOrder: 1072,
   }),
   createPlayer({
@@ -3907,7 +3909,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["FR"],
     image: "/players/free-agents/13.webp",
     seed: { execution: 6.5, mapSense: 6.3, combat: 6.4, resilience: 6.6, stability: 6.2, gameRead: 6.3 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["13"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1073,
   }),
 
@@ -3922,7 +3924,7 @@ const newPlayers2027: Player[] = [
     nationalities: ["KR"],
     image: "/players/free-agents/levy.webp",
     seed: { execution: 6.3, mapSense: 6.3, combat: 6.3, resilience: 6.3, stability: 6.3, gameRead: 6.3 },
-    bestChampions: ["kaisa", "ezreal", "lucian", "kalista", "varus"],
+    bestChampions: newPlayers2027BestChampions["levy"] ?? ["kaisa", "ezreal", "lucian", "kalista", "varus"],
     sortOrder: 1074,
   }),
 ];
@@ -3933,3 +3935,6 @@ assignPlayerTraits(basePlayers, playerProfileOverrides);
 assignPlayerTraitsAgainstReference(newPlayers2027, basePlayers, playerProfileOverrides);
 
 export const players: Player[] = [...basePlayers, ...newPlayers2027];
+
+/** Id-urile jucătorilor din NEW_PLAYERS_2027 (pentru validare). */
+export const newPlayers2027Ids: ReadonlySet<string> = new Set(newPlayers2027.map((player) => player.id));

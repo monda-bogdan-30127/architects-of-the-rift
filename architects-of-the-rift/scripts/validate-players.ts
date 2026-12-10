@@ -1,7 +1,8 @@
 // ROSTER_IMPORTS_AND_INFO §1.3 — validatorul datelor de jucător: fiecare jucător are cel puțin o naționalitate,
 // codurile sunt ISO 3166-1 alpha-2 valide, iar `residentRegions` conține doar regiuni de ligă. Rulat de `npm run check`.
 
-import { players } from "@/app/data/players";
+import { newPlayers2027Ids, players } from "@/app/data/players";
+import { newPlayers2027MasteryOverrides } from "@/app/data/newPlayers2027Champions";
 import { championsById } from "@/app/data/champions";
 import { LEAGUE_REGIONS, isLeagueRegion, isValidCountryCode } from "@/app/data/regions";
 import { teams } from "@/app/data/teams";
@@ -52,6 +53,32 @@ for (const region of LEAGUE_REGIONS) {
   for (const rp of [6, 7, 8]) {
     if ((counts[rp] ?? 0) < 3) errors.push(`${region}: doar ${counts[rp] ?? 0} jucători de ${rp} RP (minim 3)`);
   }
+}
+
+// NEW_PLAYERS_2027_DATA §3.3 — mastery-ul generat al jucătorilor noi: fiecare jucător nou are note, iar fiecare campion
+// notat există în joc.
+for (const playerId of newPlayers2027Ids) {
+  const grades = newPlayers2027MasteryOverrides[playerId];
+  if (!grades || Object.keys(grades).length === 0) {
+    errors.push(`${playerId}: jucător nou fără champion mastery`);
+    continue;
+  }
+  for (const championId of Object.keys(grades)) {
+    if (!championsById[championId]) errors.push(`${playerId}: campion inexistent „${championId}” în mastery`);
+  }
+}
+// bestChampions al jucătorilor noi: doar campioni de pe rolul jucătorului (§3.3).
+for (const player of players) {
+  if (!newPlayers2027Ids.has(player.id)) continue;
+  for (const championId of player.bestChampions) {
+    const champion = championsById[championId];
+    if (champion && !champion.roles.includes(player.role)) {
+      errors.push(`${player.id}: „${championId}” din bestChampions nu are rolul ${player.role}`);
+    }
+  }
+}
+for (const playerId of Object.keys(newPlayers2027MasteryOverrides)) {
+  if (!newPlayers2027Ids.has(playerId)) errors.push(`${playerId}: mastery generat pentru un jucător care nu e în newPlayers2027`);
 }
 
 if (errors.length) {

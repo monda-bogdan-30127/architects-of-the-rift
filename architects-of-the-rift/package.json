@@ -12,7 +12,8 @@
     "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players",
     "matchups": "npx tsx scripts/matchups-report.ts",
     "photos:list": "node scripts/fetch-player-photos.mjs --list",
-    "photos:convert": "node scripts/fetch-player-photos.mjs --convert"
+    "photos:convert": "node scripts/fetch-player-photos.mjs --convert",
+    "champions:new": "node scripts/fetch-new-player-champions.mjs"
   },
   "dependencies": {
     "flag-icons": "^7.2.3",

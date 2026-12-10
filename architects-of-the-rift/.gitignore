@@ -51,3 +51,6 @@ scripts/.calibration/
 # player photos workflow (scripts/fetch-player-photos.mjs)
 photos-raw/
 photos-todo.html
+
+# date brute de la scripts/fetch-new-player-champions.mjs
+scripts/out/
