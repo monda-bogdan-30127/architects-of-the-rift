@@ -33,6 +33,7 @@ import {
 } from "@/app/utils/leagueBracket";
 import { resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { getTeamFinalsMvpCandidate } from "@/app/utils/playoffUtils";
+import { waitForPaint } from "@/app/utils/waitForPaint";
 import {
   BE_AWARE_THRESHOLD,
   buildRecommendation,
@@ -430,20 +431,16 @@ function SeriesCard({
           </Button>
         )}
 
-        {!isCompleted && canSimulate && !isLoading && (
+        {/* INTERNATIONALS §1: în timpul simulării, același buton în loading (și în lot). */}
+        {!isCompleted && (canSimulate || isLoading) && (
           <Button
             variant="main"
             onClick={onSimulate}
+            loading={isLoading}
             className="absolute bottom-[16px] right-[16px] min-w-[117px]"
           >
             SIMULATE
           </Button>
-        )}
-
-        {!isCompleted && isLoading && (
-          <div className="absolute bottom-[16px] right-[16px] flex h-[48px] min-w-[117px] items-center justify-center rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)]">
-            <span className="spinner" aria-label="Loading simulation" />
-          </div>
         )}
       </div>
 
@@ -500,11 +497,15 @@ export default function SeriesSchedule({
   const [seriesState, setSeriesState] = useState<SeriesState>({});
   const [isAwardsDialogOpen, setIsAwardsDialogOpen] = useState(false);
   const [loadingSeriesId, setLoadingSeriesId] = useState<string | null>(null);
+  // Garda sincronă (state-ul se actualizează abia la următorul render): seria care se simulează acum.
+  const resolvingSeriesId = useRef<string | null>(null);
   const [pendingPlaySeries, setPendingPlaySeries] = useState<SeriesDefinition | null>(null);
   const [beAwareEntries, setBeAwareEntries] = useState<BeAwareEntry[]>([]);
   // UI_FIXES_1 §2: simularea în lot (progresul; null = nu rulează) și oprirea la demontare.
-  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number } | null>(null);
+  // INTERNATIONALS §1: eticheta butonului rămâne cea de la pornire (lista seriilor rămase se schimbă în timpul lotului).
+  const [batchProgress, setBatchProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   const batchCancelled = useRef(false);
+  const batchRunning = useRef(false);
   useEffect(() => {
     batchCancelled.current = false;
     return () => {
@@ -756,8 +757,11 @@ export default function SeriesSchedule({
     if (!leftTeam || !rightTeam) return;
 
     if (resolution === "simulated") {
+      // INTERNATIONALS §1: un click în plus în timpul simulării se ignoră.
+      if (resolvingSeriesId.current) return;
+      resolvingSeriesId.current = series.id;
       setLoadingSeriesId(series.id);
-      await new Promise((resolve) => window.setTimeout(resolve, 120));
+      await waitForPaint();
     }
 
     let result: SeriesResult | null = null;
@@ -789,6 +793,7 @@ export default function SeriesSchedule({
       // PLAYTEST_1_FIXES §1: dialogurile de rundă le deschide efectul derivat din state (mai sus).
     } finally {
       if (resolution === "simulated") {
+        resolvingSeriesId.current = null;
         setLoadingSeriesId((current) => (current === series.id ? null : current));
       }
     }
@@ -874,17 +879,21 @@ export default function SeriesSchedule({
 
   const handleSimulateBatch = async () => {
     const queue = batchSeries;
-    if (!queue.length || batchProgress) return;
-    setBatchProgress({ done: 0, total: queue.length });
+    // INTERNATIONALS §1: garda sincronă împotriva dublului click (batchProgress e state, deci vine abia la render).
+    if (!queue.length || batchProgress || batchRunning.current) return;
+    batchRunning.current = true;
+    const label = batchLabel;
+    setBatchProgress({ done: 0, total: queue.length, label });
     try {
       for (let index = 0; index < queue.length; index += 1) {
         if (batchCancelled.current) break;
         // Seria poate fi deja rezolvată (alt tab / refresh): se sare.
         if (readSeriesState()[queue[index].id]) continue;
         await handleResolveSeries(queue[index], "simulated");
-        setBatchProgress({ done: index + 1, total: queue.length });
+        setBatchProgress({ done: index + 1, total: queue.length, label });
       }
     } finally {
+      batchRunning.current = false;
       if (!batchCancelled.current) setBatchProgress(null);
     }
   };
@@ -1037,12 +1046,15 @@ export default function SeriesSchedule({
                 );
               })()}
               {/* UI_FIXES_1 §2.3: simularea în lot, doar când seria activă nu e a userului. */}
+              {/* INTERNATIONALS §1: în timpul lotului, același buton în loading, cu progresul lângă el. */}
               {batchProgress ? (
-                <div className="flex h-[40px] items-center gap-[10px] rounded-[12px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-[16px]">
-                  <span className="spinner" aria-hidden />
-                  <span className="label text-[var(--text-secondary)]">
+                <div className="flex items-center gap-[12px]">
+                  <span className="label whitespace-nowrap text-[var(--text-secondary)]" aria-live="polite">
                     Simulating {Math.min(batchProgress.done + 1, batchProgress.total)} / {batchProgress.total}…
                   </span>
+                  <Button variant="secondary" loading>
+                    {batchProgress.label}
+                  </Button>
                 </div>
               ) : batchSeries.length > 0 && !loadingSeriesId ? (
                 <Button variant="secondary" onClick={handleSimulateBatch}>

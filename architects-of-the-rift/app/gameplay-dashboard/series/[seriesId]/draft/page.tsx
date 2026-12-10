@@ -27,7 +27,9 @@ import {
   TeamAttributesPanel,
 } from "@/components/ui/DraftInsights";
 import MatchResultsDialog from "@/components/ui/MatchResultsDialog";
-import type { DraftGameState, DraftSave, DraftSimulationResult, DraftStep, Side } from "@/app/draft-engine/draftTypes";
+import { ButtonLabel, ButtonSpinner } from "@/components/ui/Button";
+import { waitForPaint } from "@/app/utils/waitForPaint";
+import type { ActiveDraftSeries, DraftGameState, DraftSave, DraftSimulationResult, DraftStep, Side } from "@/app/draft-engine/draftTypes";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
@@ -222,6 +224,11 @@ const DRAFT_STYLES = `
     box-shadow: none;
     cursor: not-allowed;
   }
+  .draft-ready-btn[aria-busy="true"] {
+    position: relative;
+    border-color: var(--primary);
+    cursor: wait;
+  }
   .draft-scroll::-webkit-scrollbar { width: 3px; }
   .draft-scroll::-webkit-scrollbar-track { background: transparent; }
   .draft-scroll::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 2px; }
@@ -297,6 +304,8 @@ export default function DraftPage() {
   const [resultsSeriesFinished, setResultsSeriesFinished] = useState(false);
   // DRAFT_PICK_ORDER_SLOTS §3.3: confirmarea pentru campioni pe roluri greșite, lângă DRAFT READY.
   const [confirmOffRole, setConfirmOffRole] = useState(false);
+  const [readyLoading, setReadyLoading] = useState(false);
+  const readyRunning = useRef(false);
   // FEEDBACK_FIXES §7.3: hover pe campion (grilă / sloturi), după ~250 ms.
   const [hovered, setHovered] = useState<{ championId: string; side: Side; rect: DOMRect } | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -368,13 +377,26 @@ export default function DraftPage() {
     setOpenSwapRole(null);
   }
 
-  function handleReady() {
-    if (!currentGame || !series) return;
+  async function handleReady() {
+    if (!currentGame || !series || readyRunning.current) return;
     // §3.3: campioni pe roluri pe care nu le joacă → o confirmare (nu blochează).
     if (offRoleSlots.length > 0 && !confirmOffRole) {
       setConfirmOffRole(true);
       return;
     }
+    // INTERNATIONALS §1: simularea jocului (~100–200 ms): spinner pe buton întâi, click-urile repetate se ignoră.
+    readyRunning.current = true;
+    setReadyLoading(true);
+    try {
+      await waitForPaint();
+      resolveReadyGame(currentGame, series);
+    } finally {
+      readyRunning.current = false;
+      setReadyLoading(false);
+    }
+  }
+
+  function resolveReadyGame(currentGame: DraftGameState, series: ActiveDraftSeries) {
     setConfirmOffRole(false);
     const completedGameNumber = currentGame.number;
     // Ce e în sloturi intră în simulare: asignarea userului salvată nu se recalculează.
@@ -807,9 +829,13 @@ export default function DraftPage() {
                   type="button"
                   className="draft-ready-btn"
                   onClick={handleReady}
-                  disabled={readyDisabled}
+                  disabled={readyDisabled || readyLoading}
+                  aria-busy={readyLoading || undefined}
                 >
-                  {confirmOffRole && offRoleSlots.length > 0 ? "CONTINUE" : "DRAFT READY"}
+                  <ButtonLabel hidden={readyLoading}>
+                    {confirmOffRole && offRoleSlots.length > 0 ? "CONTINUE" : "DRAFT READY"}
+                  </ButtonLabel>
+                  {readyLoading && <ButtonSpinner />}
                 </button>
               </div>
             )}

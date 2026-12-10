@@ -12,6 +12,8 @@ type Props = {
   results: string[];
   finalsMvp?: FinalsMvpResult;
   onContinue: () => void;
+  /** INTERNATIONALS §1: sfârșitul split-ului rulează (arhivare + reîncărcare). */
+  continueLoading?: boolean;
 };
 
 export default function PlayoffResultsDialog({
@@ -21,6 +23,7 @@ export default function PlayoffResultsDialog({
   results,
   finalsMvp,
   onContinue,
+  continueLoading = false,
 }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -75,6 +78,7 @@ export default function PlayoffResultsDialog({
         <Button
           variant="main"
           onClick={onContinue}
+          loading={continueLoading}
           className="min-w-[186px] !rounded-[16px]"
         >
           {buttonLabel}

@@ -7,7 +7,39 @@ type ButtonProps = {
   type?: "button" | "submit" | "reset";
   className?: string;
   disabled?: boolean;
+  /**
+   * INTERNATIONALS §1: acțiune lungă în curs. Eticheta e înlocuită de spinner (`.spinner`), dar rămâne în layout
+   * (invizibilă), deci butonul își păstrează dimensiunea; butonul e `disabled` și are `aria-busy`.
+   */
+  loading?: boolean;
 };
+
+/** Spinner-ul unui buton în loading, centrat peste eticheta ascunsă. Pe fundalul `--primary`, arcul e negru. */
+export function ButtonSpinner({ onPrimary = false }: { onPrimary?: boolean }) {
+  return (
+    <span
+      className="spinner"
+      aria-hidden
+      style={{
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        width: 20,
+        height: 20,
+        margin: -10,
+        ...(onPrimary ? { borderColor: "rgba(0, 0, 0, 0.2)", borderTopColor: "#000" } : {}),
+      }}
+    />
+  );
+}
+
+/** Eticheta, ascunsă cât rulează acțiunea (display: contents: layout-ul copiilor rămâne neschimbat). */
+export function ButtonLabel({ hidden, children }: { hidden: boolean; children: React.ReactNode }) {
+  return <span style={{ display: "contents", visibility: hidden ? "hidden" : undefined }}>{children}</span>;
+}
+
+/** Butonul are deja o poziție (ex. `absolute`): spinner-ul se raportează la el; altfel primește `relative`. */
+const HAS_POSITION = /(^|\s)(absolute|fixed|sticky|relative)(\s|$)/;
 
 export default function Button({
   children,
@@ -16,9 +48,12 @@ export default function Button({
   type = "button",
   className = "",
   disabled = false,
+  loading = false,
 }: ButtonProps) {
-  const baseClasses =
-    "rounded-[12px] px-[16px] py-[12px] transition-all duration-150 uppercase disabled:cursor-not-allowed disabled:opacity-40";
+  // În loading, butonul nu se estompează (spinner-ul trebuie să se vadă).
+  const baseClasses = `rounded-[12px] px-[16px] py-[12px] transition-all duration-150 uppercase ${
+    loading ? "cursor-wait" : "disabled:cursor-not-allowed disabled:opacity-40"
+  }`;
 
   const typographyClasses = "label";
 
@@ -64,14 +99,18 @@ export default function Button({
     `,
   };
 
+  const positionClass = loading && !HAS_POSITION.test(className) ? "relative" : "";
+
   return (
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled}
-      className={`${baseClasses} ${typographyClasses} ${variantClasses[variant]} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={`${baseClasses} ${typographyClasses} ${variantClasses[variant]} ${positionClass} ${className}`}
     >
-      {children}
+      <ButtonLabel hidden={loading}>{children}</ButtonLabel>
+      {loading && <ButtonSpinner onPrimary={variant === "main" || variant === "menu"} />}
     </button>
   );
 }

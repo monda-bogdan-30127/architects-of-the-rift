@@ -23,6 +23,7 @@ import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
 import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
+import { waitForPaint } from "@/app/utils/waitForPaint";
 import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 
@@ -54,6 +55,7 @@ export default function GameplayDashboardPage() {
   const [playoffAckVersion, setPlayoffAckVersion] = useState(0);
   // §1: al doilea click (înainte de reload-ul din startNextSplit) ar arhiva și split-ul nou.
   const startingNextSplit = useRef(false);
+  const [endingSplit, setEndingSplit] = useState(false);
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
@@ -82,13 +84,17 @@ export default function GameplayDashboardPage() {
 
   const dashboardLabel = getDashboardLabel(controlledTeam);
 
-  function handlePlayoffContinue() {
+  async function handlePlayoffContinue() {
     if (playoffDialog.isFinal && playoffDialog.finalsMvp) {
       if (startingNextSplit.current) return;
       startingNextSplit.current = true;
+      // INTERNATIONALS §1: spinner-ul pe buton înainte de arhivare; reîncărcarea din startNextSplit îl închide.
+      setEndingSplit(true);
+      await waitForPaint();
       const split = getCurrentSplit();
       // §1: protecție la dublu click / reload: un split se arhivează o singură dată.
       if (isSplitArchived(split)) {
+        setEndingSplit(false);
         setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
         return;
       }
@@ -148,6 +154,7 @@ export default function GameplayDashboardPage() {
         results={playoffDialog.results}
         finalsMvp={playoffDialog.finalsMvp}
         onContinue={handlePlayoffContinue}
+        continueLoading={endingSplit}
       />
     </DashboardLayout>
   );
