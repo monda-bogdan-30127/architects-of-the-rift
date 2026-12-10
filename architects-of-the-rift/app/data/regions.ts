@@ -90,7 +90,12 @@ export function countImports(players: Pick<Player, "nationalities" | "residentRe
 const countryNames = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
 
 /** Numele țării în engleză („KR” → „South Korea”); codul, dacă nu se poate traduce. */
+// Nume fixe unde datele ICU din Node și din browser diferă (Node: „Hong Kong SAR China”, Chrome: „Hong Kong”);
+// altfel textul randat pe server nu se potrivește cu cel din browser (eroare de hidratare).
+const FIXED_COUNTRY_NAMES: Record<string, string> = { HK: "Hong Kong", MO: "Macao" };
+
 export function getCountryName(code: string): string {
+  if (FIXED_COUNTRY_NAMES[code]) return FIXED_COUNTRY_NAMES[code];
   try {
     return countryNames?.of(code) ?? code;
   } catch {
