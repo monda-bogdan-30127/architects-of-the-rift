@@ -1,6 +1,6 @@
 import { champions } from "@/app/data/champions";
 import { getEffectiveFrontline } from "./effectiveFrontline";
-import { players } from "@/app/data/players";
+import { getBaselinePlayers, players } from "@/app/data/players";
 import { legacyStatScore, normalizeLegacyStats } from "@/app/utils/legacyStats";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { COMP_ATTRIBUTE_ORDER } from "@/app/types/compAttributes";
@@ -321,12 +321,13 @@ function evaluateCarryProtectionPenalty(championIds: string[], vector: TeamCompV
   return clamp((required - protectionSupply) * 0.2, 0, 5.5);
 }
 
-/** Percentila mechanics (`stats.mec`) a jucătorului în toată liga, 0–1 (calculată o singură dată). */
+/** Percentila mechanics (`stats.mec`) a jucătorului printre cei din echipe, 0–1 (calculată o singură dată). */
 let sortedMechanics: number[] | null = null;
 function mechanicsPercentile(player: Player | null) {
   const value = player?.stats?.mec;
   if (typeof value !== "number") return 0.5;
-  sortedMechanics ??= players.map((entry) => entry.stats?.mec).filter((entry): entry is number => typeof entry === "number").sort((a, b) => a - b);
+  // SIM_BASELINE_ROSTERED_ONLY: rangul doar printre jucătorii din echipe.
+  sortedMechanics ??= getBaselinePlayers().map((entry) => entry.stats?.mec).filter((entry): entry is number => typeof entry === "number").sort((a, b) => a - b);
   if (!sortedMechanics.length) return 0.5;
   const below = sortedMechanics.filter((entry) => entry < value).length;
   const equal = sortedMechanics.filter((entry) => entry === value).length;
@@ -433,11 +434,12 @@ function rawPlayerChampionFit(playerStats: PlayerStats, scaling?: ChampionPlayer
 }
 
 let medianFit: number | null = null;
-/** Mediana fit-ului brut pe ligă (jucător × campionii lui de bază). */
+/** Mediana fit-ului brut pe jucătorii din echipe (jucător × campionii lui de bază). */
 function getMedianFit(): number {
   if (medianFit !== null) return medianFit;
   const values: number[] = [];
-  for (const player of players) {
+  // SIM_BASELINE_ROSTERED_ONLY: mediana doar pe jucătorii din echipe.
+  for (const player of getBaselinePlayers()) {
     for (const championId of player.bestChampions) {
       const value = rawPlayerChampionFit(player.stats, championMap.get(championId)?.playerScaling);
       if (value !== null) values.push(value);

@@ -4,7 +4,7 @@ import type { PlayerPhaseSnapshot } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
 // (Note: Role might already be imported — check before duplicating)
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getBaselinePlayers, players } from "@/app/data/players";
 import type { Champion } from "@/app/types/champion";
 import type { Player, PlayerStats } from "@/app/types/player";
 import { legacyStatScore } from "@/app/utils/legacyStats";
@@ -64,7 +64,8 @@ const skillMedians = new Map<SkillKind, number>();
 export function skillAtLegacyBaseline(kind: SkillKind, value: number, raw: (player: Player) => number): number {
   let median = skillMedians.get(kind);
   if (median === undefined) {
-    const values = players.map(raw).sort((a, b) => a - b);
+    // SIM_BASELINE_ROSTERED_ONLY: mediana doar pe jucătorii din echipe (și pentru „star”, din matchSimulator).
+    const values = getBaselinePlayers().map(raw).sort((a, b) => a - b);
     median = values[Math.floor(values.length / 2)] ?? 7.5;
     skillMedians.set(kind, median);
   }

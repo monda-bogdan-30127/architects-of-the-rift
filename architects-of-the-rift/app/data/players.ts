@@ -3939,5 +3939,16 @@ assignPlayerTraitsAgainstReference(newPlayers2027, basePlayers, playerProfileOve
 
 export const players: Player[] = [...basePlayers, ...newPlayers2027];
 
+/**
+ * SIM_BASELINE_ROSTERED_ONLY: lista de referință pentru medianele, percentilele și mediile din draft și simulare —
+ * doar jucătorii din echipe, din datele de bază (agenții liberi nu joacă). Nu citește salvarea: dacă userul semnează
+ * un agent liber, referința nu se mișcă. Trait-urile au referința lor (cei 225, mai sus).
+ */
+let baselinePlayers: readonly Player[] | null = null;
+export function getBaselinePlayers(): readonly Player[] {
+  baselinePlayers ??= players.filter((player) => player.teamId !== "free-agent");
+  return baselinePlayers;
+}
+
 /** Id-urile jucătorilor din NEW_PLAYERS_2027 (pentru validare). */
 export const newPlayers2027Ids: ReadonlySet<string> = new Set(newPlayers2027.map((player) => player.id));

@@ -1,6 +1,6 @@
 import type { ChampionTag } from "@/app/types/championTags";
 import { teams } from "@/app/data/teams";
-import { players } from "@/app/data/players";
+import { getBaselinePlayers, players } from "@/app/data/players";
 import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -1627,7 +1627,8 @@ function roleGradeMean(role: Role, championId: string): number {
   }
   const cached = byChampion.get(championId);
   if (cached !== undefined) return cached;
-  const inRole = players.filter((player) => player.role === role);
+  // SIM_BASELINE_ROSTERED_ONLY: media doar pe jucătorii din echipe.
+  const inRole = getBaselinePlayers().filter((player) => player.role === role);
   const mean = inRole.reduce((sum, player) => sum + GRADE_RANK[getChampionGrade(player, championId)], 0) / Math.max(1, inRole.length);
   byChampion.set(championId, mean);
   return mean;
