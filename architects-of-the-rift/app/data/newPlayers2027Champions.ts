@@ -1942,7 +1942,7 @@ export const newPlayers2027MasteryOverrides: ChampionMasteryOverrides = {
     "rell": "A",
     "karma": "A",
     "alistar": "A",
-    "milio": "A",
+    "milio": "B",
     "rakan": "B",
     "leona": "B",
     "renata-glasc": "B",

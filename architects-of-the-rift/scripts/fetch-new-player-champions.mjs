@@ -67,7 +67,7 @@ const PLAYERS = [
   ["sinian", "Sinian", "mid", 63, ["sylas", "ahri", "yone", "akali", "taliyah"]],
   ["lp", "LP", "adc", 70, ["ezreal", "kaisa", "lucian", "varus", "draven"]],
   ["photic", "Photic", "adc", 70, ["ezreal", "kaisa", "lucian", "draven", "varus"]],
-  ["crisp", "Crisp", "support", 78, ["nami", "lulu", "karma", "renata-glasc", "braum"]],
+  ["crisp", "Crisp", "support", 77, ["nami", "lulu", "karma", "renata-glasc", "braum"]],
   ["ming", "Ming (Shi Sen-Ming)", "support", 64, ["nami", "lulu", "karma", "renata-glasc", "braum"]],
   ["jwei", "Jwei", "support", 64, ["nami", "lulu", "karma", "bard", "rakan"]],
   ["carlsen", "Carlsen", "top", 64, ["jax", "renekton", "ambessa", "rumble", "aatrox"]],
