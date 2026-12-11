@@ -8,6 +8,7 @@ import {
 import type { ActiveDraftSeries } from "./draftTypes";
 import { migrateLegacyStats } from "./gameLogStorage";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import { invalidateStorageCache } from "@/app/utils/storageCache";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
 export const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
@@ -90,6 +91,8 @@ function normalizeJsonAtKey<T>(storage: Storage, key: string, normalizer: (raw: 
     storage.setItem(key, JSON.stringify(normalized));
   } catch {
     storage.removeItem(key);
+  } finally {
+    invalidateStorageCache(key);
   }
 }
 
@@ -115,6 +118,7 @@ export function migrateAllRiftStorage() {
         safeSetItem(PLAYER_HISTORY_KEY, serializePlayerHistoryStore(normalizePlayerHistoryStore(JSON.parse(raw))));
       } catch {
         storage.removeItem(PLAYER_HISTORY_KEY);
+        invalidateStorageCache(PLAYER_HISTORY_KEY);
       }
     }
   }

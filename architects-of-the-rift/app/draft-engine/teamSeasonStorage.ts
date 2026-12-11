@@ -6,6 +6,7 @@ import type { Role } from "@/app/types/champion";
 import type { CompIdentity } from "./compIdentity";
 import { normalizeTeamSeasonStore } from "./storageMigration";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
 
 export type TeamChampionLine = {
   games: number;
@@ -47,20 +48,19 @@ export function emptyTeamSeasonRecord(): TeamSeasonRecord {
   return { games: 0, wins: 0, champions: {}, identities: {} };
 }
 
-// Draftul citește store-ul de multe ori pe tură: parsat o dată per conținut.
-let cachedRaw: string | null = null;
-let cachedStore: TeamSeasonStore = {};
-
+// Draftul citește store-ul de multe ori pe tură. INTERNATIONALS A: parsat o dată per scriere, fără să recitească
+// textul din localStorage la fiecare apel (înainte: getItem + comparația textului întreg la fiecare citire).
 export function readTeamSeasonStore(): TeamSeasonStore {
   if (storeOverride) return storeOverride;
   if (typeof window === "undefined") return {};
+  return readCached(TEAM_SEASON_STORAGE_KEY, parseTeamSeasonStore);
+}
+
+function parseTeamSeasonStore(): TeamSeasonStore {
   const raw = window.localStorage.getItem(TEAM_SEASON_STORAGE_KEY);
   if (!raw) return {};
-  if (raw === cachedRaw) return cachedStore;
   try {
-    cachedStore = normalizeTeamSeasonStore(JSON.parse(raw));
-    cachedRaw = raw;
-    return cachedStore;
+    return normalizeTeamSeasonStore(JSON.parse(raw));
   } catch {
     return {};
   }
@@ -120,4 +120,5 @@ export function resetTeamSeasonStore() {
   pendingGames = [];
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TEAM_SEASON_STORAGE_KEY);
+  invalidateStorageCache(TEAM_SEASON_STORAGE_KEY);
 }

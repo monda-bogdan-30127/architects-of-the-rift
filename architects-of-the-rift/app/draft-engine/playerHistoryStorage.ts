@@ -9,6 +9,7 @@ import type {
 } from "./playerHistoryTypes";
 import { ROLE_ORDER } from "./draftTypes";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
 
 export const PLAYER_HISTORY_STORAGE_KEY = "rift-player-history";
 const RECENT_WINDOW = 6;
@@ -47,6 +48,11 @@ export function readPlayerHistoryStore(): PlayerHistoryStore {
   const storage = getLocalStorageSafe();
   if (!storage) return {};
 
+  // INTERNATIONALS A: parsat o dată per scriere (AI-ul din draft citește istoricul de mii de ori pe draft).
+  return readCached(PLAYER_HISTORY_STORAGE_KEY, () => parsePlayerHistoryStore(storage));
+}
+
+function parsePlayerHistoryStore(storage: Storage): PlayerHistoryStore {
   try {
     const raw = storage.getItem(PLAYER_HISTORY_STORAGE_KEY);
     if (!raw) return {};
@@ -113,6 +119,7 @@ export function resetPlayerHistoryStore() {
   const storage = getLocalStorageSafe();
   if (!storage) return;
   storage.removeItem(PLAYER_HISTORY_STORAGE_KEY);
+  invalidateStorageCache(PLAYER_HISTORY_STORAGE_KEY);
 }
 
 export function buildChampionMatchupKey(championId: string, enemyChampionId: string) {

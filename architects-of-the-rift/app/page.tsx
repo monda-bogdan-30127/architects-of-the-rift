@@ -7,6 +7,7 @@ import { useStoredString } from "@/app/hooks/useClientStorage";
 import PageContainer from "@/components/ui/PageContainer";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import { invalidateStorageCache } from "@/app/utils/storageCache";
 
 const SAVE_KEY = "rift-draft-save";
 const SERIES_SAVE_KEY = "rift-series-state";
@@ -52,6 +53,8 @@ export default function HomePage() {
     localStorage.removeItem("rift-split-history");
     localStorage.removeItem("rift-playoff-champion");
     localStorage.removeItem("rift-finals-mvp");
+    // INTERNATIONALS A: store-urile parsate din memorie (istoricul, sezonul pe echipă) nu mai sunt valabile.
+    invalidateStorageCache();
     Object.keys(localStorage)
       .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-regular-season-awards-shown"))
       .forEach((key) => localStorage.removeItem(key));
