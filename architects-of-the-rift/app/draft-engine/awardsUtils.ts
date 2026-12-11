@@ -160,12 +160,13 @@ export function getRegularSeasonTeamGames(teamSlug: string): number {
   return games.size;
 }
 
-export const getMvpRace     = () => buildEntries().slice(0, 3);
-export const getBestTop     = () => buildEntries("top").slice(0, 3);
-export const getBestJungle  = () => buildEntries("jungle").slice(0, 3);
-export const getBestMid     = () => buildEntries("mid").slice(0, 3);
-export const getBestAdc     = () => buildEntries("adc").slice(0, 3);
-export const getBestSupport = () => buildEntries("support").slice(0, 3);
+// INTERNATIONALS §3: jurnalul are și jocurile celorlalte ligi, deci cursa la premii se face pe liga dată (a userului).
+export const getMvpRace     = (competitionId?: string) => buildEntries(undefined, { competitionId }).slice(0, 3);
+export const getBestTop     = (competitionId?: string) => buildEntries("top", { competitionId }).slice(0, 3);
+export const getBestJungle  = (competitionId?: string) => buildEntries("jungle", { competitionId }).slice(0, 3);
+export const getBestMid     = (competitionId?: string) => buildEntries("mid", { competitionId }).slice(0, 3);
+export const getBestAdc     = (competitionId?: string) => buildEntries("adc", { competitionId }).slice(0, 3);
+export const getBestSupport = (competitionId?: string) => buildEntries("support", { competitionId }).slice(0, 3);
 
 /** §10.1: Season MVP (minimum 6 jocuri în sezonul regulat, ca la LEC). */
 export const SEASON_MVP_MIN_GAMES = 6;

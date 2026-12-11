@@ -102,6 +102,12 @@ export function recordTeamSeasonGames(games: TeamSeasonGame[]) {
   saveTeamSeasonStore(store);
 }
 
+/** INTERNATIONALS §3.2: înregistrările echipelor din celelalte ligi, calculate în worker, înlocuiesc pe cele de aici. */
+export function mergeTeamSeasonRecords(records: Record<string, TeamSeasonRecord>) {
+  if (storeOverride || typeof window === "undefined" || Object.keys(records).length === 0) return;
+  saveTeamSeasonStore({ ...readTeamSeasonStore(), ...records });
+}
+
 export function beginTeamSeasonBatch() {
   batchDepth += 1;
 }

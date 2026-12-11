@@ -80,6 +80,12 @@ export function recordPlayerSeriesMvp(playerId: string): void {
   writeStore(store);
 }
 
+/** INTERNATIONALS §3.2: totalurile jucătorilor din celelalte ligi, calculate în worker, le înlocuiesc pe cele de aici. */
+export function mergeMvpRecords(records: Record<string, MvpRecord>): void {
+  if (Object.keys(records).length === 0) return;
+  writeStore({ ...readStore(), ...records });
+}
+
 // ── Read APIs ────────────────────────────────────────────────────────────────
 
 export function getPlayerGameMvpCount(playerId: string): number {

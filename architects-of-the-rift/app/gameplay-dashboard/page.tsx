@@ -24,6 +24,8 @@ import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { startNextSplit } from "@/app/utils/startNextSplit";
 import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
 import { waitForPaint } from "@/app/utils/waitForPaint";
+import { whenOtherLeaguesDone } from "@/app/utils/otherLeaguesController";
+import { LEAGUE_REGIONS } from "@/app/utils/otherLeagues";
 import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 
@@ -98,7 +100,10 @@ export default function GameplayDashboardPage() {
         setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
         return;
       }
-      const regularSeasonMvp = getMvpRace()?.[0]?.name ?? "Player Name";
+      // INTERNATIONALS §3: arhiva și premiile de an au nevoie de split-ul complet al celorlalte ligi (până la ecranul
+      // „Preparing” din §5, butonul rămâne în loading cât se termină simularea lor).
+      await whenOtherLeaguesDone();
+      const regularSeasonMvp = getMvpRace(standingsRegion.toLowerCase())?.[0]?.name ?? "Player Name";
 
       addSplitHistory({
         split,
@@ -111,7 +116,10 @@ export default function GameplayDashboardPage() {
       archiveGameLog();
       // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
       const splitInfo = getCurrentSplitInfo();
-      if (splitInfo.split === "summer") recordRookieOfTheYear({ type: "league", id: standingsRegion.toLowerCase() }, splitInfo.year);
+      // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
+      if (splitInfo.split === "summer") {
+        for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
+      }
       incrementSplit();
       startNextSplit();
       return;

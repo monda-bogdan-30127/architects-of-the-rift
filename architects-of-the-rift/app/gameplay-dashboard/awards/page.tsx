@@ -450,12 +450,14 @@ export default function AwardsPage() {
   const dashboardLabel = getDashboardLabel(controlledTeam);
 
   const gamesPlayed = controlledTeam ? getRegularSeasonTeamGames(controlledTeam.slug) : 0;
-  const mvp     = getMvpRace();
-  const top     = getBestTop();
-  const jungle  = getBestJungle();
-  const mid     = getBestMid();
-  const adc     = getBestAdc();
-  const support = getBestSupport();
+  // INTERNATIONALS §3: doar liga userului (jurnalul are și celelalte ligi).
+  const league  = standingsRegion.toLowerCase();
+  const mvp     = getMvpRace(league);
+  const top     = getBestTop(league);
+  const jungle  = getBestJungle(league);
+  const mid     = getBestMid(league);
+  const adc     = getBestAdc(league);
+  const support = getBestSupport(league);
 
   return (
     <DashboardLayout
