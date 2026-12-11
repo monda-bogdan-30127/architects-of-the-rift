@@ -21,7 +21,8 @@ export type BracketMatchTemplate = {
 };
 
 export type BracketTemplate = {
-  id: "double-6" | "double-8" | "legacy-single-8";
+  /** `gsl-4`, `single-4`, `single-8`: turneele internaționale (app/data/internationalFormats.ts). */
+  id: "double-6" | "double-8" | "legacy-single-8" | "gsl-4" | "single-4" | "single-8";
   teams: number;
   matches: BracketMatchTemplate[];
   /** Cheia meciului care decide campioana. */
