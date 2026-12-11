@@ -3932,23 +3932,27 @@ const newPlayers2027: Player[] = [
   }),
 ];
 
-// PLAYER_TRAITS §1.3: trait-urile manuale (playerProfileOverrides) și cele derivate, relative la rol.
-// NEW_PLAYERS_2027 §4: percentilele se calculează doar pe jucătorii existenți; cei noi sunt plasați față de ei.
-assignPlayerTraits(basePlayers, playerProfileOverrides);
-assignPlayerTraitsAgainstReference(newPlayers2027, basePlayers, playerProfileOverrides);
-
 export const players: Player[] = [...basePlayers, ...newPlayers2027];
 
 /**
- * SIM_BASELINE_ROSTERED_ONLY: lista de referință pentru medianele, percentilele și mediile din draft și simulare —
- * doar jucătorii din echipe, din datele de bază (agenții liberi nu joacă). Nu citește salvarea: dacă userul semnează
- * un agent liber, referința nu se mișcă. Trait-urile au referința lor (cei 225, mai sus).
+ * SIM_BASELINE_ROSTERED_ONLY: lista de referință pentru medianele, percentilele și mediile din draft și simulare, și
+ * pentru trait-uri: doar jucătorii din echipe, din datele de bază (agenții liberi nu joacă). Nu citește salvarea: dacă
+ * userul semnează un agent liber, referința nu se mișcă.
  */
-let baselinePlayers: readonly Player[] | null = null;
+const baselinePlayers: Player[] = players.filter((player) => player.teamId !== "free-agent");
 export function getBaselinePlayers(): readonly Player[] {
-  baselinePlayers ??= players.filter((player) => player.teamId !== "free-agent");
   return baselinePlayers;
 }
+
+// PLAYER_TRAITS §1.3: trait-urile manuale (playerProfileOverrides) și cele derivate, relative la rol.
+// SIM_BASELINE_ROSTERED_ONLY: percentilele se calculează doar pe jucătorii din echipe; toți agenții liberi (vechi și
+// NEW_PLAYERS_2027) sunt plasați față de ei, ca să nu mute trait-urile celor care joacă.
+assignPlayerTraits(baselinePlayers, playerProfileOverrides);
+assignPlayerTraitsAgainstReference(
+  players.filter((player) => player.teamId === "free-agent"),
+  baselinePlayers,
+  playerProfileOverrides,
+);
 
 /** Id-urile jucătorilor din NEW_PLAYERS_2027 (pentru validare). */
 export const newPlayers2027Ids: ReadonlySet<string> = new Set(newPlayers2027.map((player) => player.id));
