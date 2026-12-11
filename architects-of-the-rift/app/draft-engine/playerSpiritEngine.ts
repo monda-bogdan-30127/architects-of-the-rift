@@ -27,6 +27,7 @@ import type {
   PlayerStreaks,
 } from "@/app/types/spirit";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
+import type { SeriesBestOf } from "./draftTypes";
 
 // ─── Tunables (collected here for easy iteration) ───────────────────────────
 //
@@ -181,7 +182,7 @@ export type SpiritSeriesContext = {
   controlledTeamSlug: string;
   controlledRoster: Partial<Record<Role, string>>;
   playersById: Map<string, Player>;
-  bo: 3 | 5;
+  bo: SeriesBestOf;
   games: SpiritGameSnapshot[];
   seriesMvpPlayerId: string | null;
   /** From storage — current spirits per controlled-team player. */
@@ -274,7 +275,7 @@ function applySeriesResult(
   playerId: string,
   rows: PlayerGameRow[],
   seriesId: string,
-  bo: 3 | 5,
+  bo: SeriesBestOf,
 ): { wins: number; losses: number; isSweep: boolean; isWin: boolean; isLoss: boolean; isCloseLoss: boolean } {
   const wins = rows.filter((r) => r.isWinner).length;
   const losses = rows.filter((r) => !r.isWinner).length;
@@ -284,12 +285,14 @@ function applySeriesResult(
   // games, wins >= winsToClinch implies a series win for them.
   const isWin = wins >= winsToClinch;
   const isLoss = losses >= winsToClinch;
+  // INTERNATIONALS §2: un Bo1 (Swiss) e o victorie / înfrângere simplă: nici „sweep”, nici „close loss”.
   const isSweep =
-    (isWin && losses === 0 && wins === winsToClinch) ||
-    (isLoss && wins === 0 && losses === winsToClinch);
+    bo > 1 &&
+    ((isWin && losses === 0 && wins === winsToClinch) ||
+      (isLoss && wins === 0 && losses === winsToClinch));
   // "Close loss" = lost by exactly 1 game (Bo3 1-2, Bo5 2-3) — fought hard,
   // shouldn't sting as much as a sweep.  Cushion event added below.
-  const isCloseLoss = isLoss && !isSweep && (winsToClinch - wins) === 1;
+  const isCloseLoss = bo > 1 && isLoss && !isSweep && (winsToClinch - wins) === 1;
 
   if (isWin && isSweep) {
     events.push(buildEvent(playerId, DELTA_SWEEP_WIN, "sweep_win", `Series sweep ${wins}-0`, seriesId));

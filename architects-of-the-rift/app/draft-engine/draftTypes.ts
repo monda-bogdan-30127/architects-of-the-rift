@@ -4,6 +4,7 @@ import type { Player } from "@/app/types/player";
 import type { Team } from "@/app/types/team";
 import type { CompAttribute } from "@/app/types/compAttributes";
 import type { DraftPhaseId } from "./draftPhase";
+import type { Competition, GameStage } from "./gameLogStorage";
 
 export type Side = "blue" | "red";
 export type DraftAction = "ban" | "pick";
@@ -78,9 +79,18 @@ export type DraftGameState = {
   simulation?: DraftSimulationResult;
 };
 
+/** INTERNATIONALS §2: Bo1 (Swiss la Worlds), Bo3, Bo5. */
+export type SeriesBestOf = 1 | 3 | 5;
+
 export type ActiveDraftSeries = {
   seriesId: string;
-  bo: 3 | 5;
+  bo: SeriesBestOf;
+  /**
+   * INTERNATIONALS §2: competiția și stage-ul, explicite (game log, statistici). Lipsesc în seriile salvate înainte
+   * de §2: atunci se deduc din id (regiunea echipei, „playoff” în id).
+   */
+  competition?: Competition;
+  stage?: GameStage;
   currentGameNumber: number;
   blueTeamSlug: string;
   redTeamSlug: string;

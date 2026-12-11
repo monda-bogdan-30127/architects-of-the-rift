@@ -102,7 +102,8 @@ import {
 } from "./playerHistoryEvaluator";
 import { updatePlayerHistoryFromResolvedGame } from "./playerHistoryStorage";
 import { recordTeamSeasonGames } from "./teamSeasonStorage";
-import { recordGameLogRows } from "./gameLogStorage";
+import { recordGameLogRows, type Competition, type GameStage } from "./gameLogStorage";
+import { inferSeriesCompetition, inferSeriesStage } from "./seriesMeta";
 import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 import {
   computeLaneSnowball,
@@ -1107,8 +1108,8 @@ function buildPlayerScores(args: {
 }
 
 /**
- * PLAYTEST_1_FIXES §9 — un rând în jurnalul de joc pe jucător. Competiția: liga echipei (turneele internaționale
- * vor scrie `international` + id-ul turneului); stage-ul din id-ul seriei; anul și split-ul din calendar.
+ * PLAYTEST_1_FIXES §9 — un rând în jurnalul de joc pe jucător. INTERNATIONALS §2: competiția și stage-ul din
+ * definiția seriei (fallback pentru seriile vechi: liga echipei, „playoff” în id); anul și split-ul din calendar.
  */
 function recordGameLog(args: {
   playerScores: PlayerGameScore[];
@@ -1118,11 +1119,14 @@ function recordGameLog(args: {
   mvpPlayerId: string | null;
   seriesId: string;
   gameNumber: number;
+  /** INTERNATIONALS §2: din definiția seriei; lipsesc doar la seriile salvate înainte de §2. */
+  competition?: Competition;
+  stage?: GameStage;
 }) {
   if (typeof window === "undefined") return;
-  const region = teams.find((team) => team.slug === args.blueTeamSlug)?.region.toLowerCase() ?? "unknown";
+  const competition = args.competition ?? inferSeriesCompetition(args.blueTeamSlug);
   const { year, split } = getCurrentSplitInfo();
-  const stage = args.seriesId.toLowerCase().includes("playoff") ? "playoff" : "regular";
+  const stage = args.stage ?? inferSeriesStage(args.seriesId);
   recordGameLogRows(
     args.playerScores.map((entry) => {
       const isBlue = entry.side === "blue";
@@ -1139,7 +1143,7 @@ function recordGameLog(args: {
         score: entry.score,
         result: entry.side === args.winnerSide ? "win" : "loss",
         isGameMvp: entry.playerId === args.mvpPlayerId,
-        competition: { type: "league", id: region },
+        competition,
         stage,
         seriesId: args.seriesId,
         gameNumber: args.gameNumber,
@@ -1636,6 +1640,8 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     mvpPlayerId: mvp?.playerId ?? null,
     seriesId: input.series.seriesId,
     gameNumber: input.game.number,
+    competition: input.series.competition,
+    stage: input.series.stage,
   });
 
   updatePlayerHistoryFromResolvedGame({
@@ -1702,7 +1708,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
 
     appendGameToSpiritAccumulator({
       seriesId: input.series.seriesId,
-      bo: input.series.bo as 3 | 5,
+      bo: input.series.bo,
       controlledTeamSlug: controlledSlug,
       controlledRoster: controlledSide === "blue" ? blueRoster : redRoster,
       snapshot: {

@@ -26,11 +26,12 @@ import {
   type SpiritDeltaInput,
 } from "./playerSpiritStorage";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import type { SeriesBestOf } from "./draftTypes";
 
 const SPIRIT_ACCUMULATOR_KEY = "rift-spirit-accumulator";
 
 type AccumulatedSeriesEntry = {
-  bo: 3 | 5;
+  bo: SeriesBestOf;
   controlledTeamSlug: string;
   controlledRoster: Partial<Record<Role, string>>;
   games: SpiritGameSnapshot[];
@@ -89,7 +90,7 @@ function clearSeriesEntry(seriesId: string): void {
  */
 export function appendGameToSpiritAccumulator(args: {
   seriesId: string;
-  bo: 3 | 5;
+  bo: SeriesBestOf;
   controlledTeamSlug: string;
   controlledRoster: Partial<Record<Role, string>>;
   snapshot: SpiritGameSnapshot;

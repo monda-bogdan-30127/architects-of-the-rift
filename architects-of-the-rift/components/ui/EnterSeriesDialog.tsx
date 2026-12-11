@@ -4,6 +4,7 @@
 // (fostul dialog „Be Aware!”) apar în același dialog, sub antet, ca să nu se deschidă două dialoguri la rând.
 
 import { createPortal } from "react-dom";
+import type { SeriesBestOf } from "@/app/draft-engine/draftTypes";
 import { useEffect } from "react";
 import Button from "@/components/ui/Button";
 import TeamLogo from "@/components/ui/TeamLogo";
@@ -15,7 +16,7 @@ type Props = {
   open: boolean;
   leftTeam: Team | null;
   rightTeam: Team | null;
-  bestOf: 3 | 5;
+  bestOf: SeriesBestOf;
   /** „Regular Season · Round 4”, „Playoff · Upper Final”. */
   phaseLabel: string;
   beAwareEntries: BeAwareEntry[];

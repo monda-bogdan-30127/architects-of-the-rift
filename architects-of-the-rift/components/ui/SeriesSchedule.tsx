@@ -10,7 +10,9 @@ import {
   createInitialSeries,
   readJson,
   SAVE_KEY,
+  writeJson,
 } from "@/app/draft-engine/draftEngine";
+import type { SeriesBestOf } from "@/app/draft-engine/draftTypes";
 import { simulateAiVsAiSeries } from "@/app/draft-engine/aiSeriesSimulator";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import { getRegularSeasonAwards, recordRegularSeasonAwards, recordSplitEndAwards } from "@/app/draft-engine/awardsStorage";
@@ -25,6 +27,7 @@ import {
   getCurrentPlayoffRound,
   getPlayoffChampionSlug,
   getRoundCount,
+  getSeriesMeta,
   isRoundComplete,
   resolveBracket,
   type SeriesDefinition,
@@ -70,7 +73,7 @@ const STORAGE_KEY = "rift-series-state";
 const ACTIVE_DRAFT_SERIES_KEY = "rift-active-series-draft";
 const REGULAR_SEASON_AWARDS_SHOWN_KEY_PREFIX = "rift-regular-season-awards-shown";
 
-function getWinsNeeded(bestOf: 3 | 5) {
+function getWinsNeeded(bestOf: SeriesBestOf) {
   return Math.ceil(bestOf / 2);
 }
 
@@ -138,7 +141,7 @@ function getDeterministicSeriesResult(
     return {
       winnerTeamSlug: leftTeam.slug,
       leftWins: winsNeeded,
-      rightWins: isClose ? winsNeeded - 1 : winsNeeded - 2,
+      rightWins: Math.max(0, isClose ? winsNeeded - 1 : winsNeeded - 2),
       completedAt: Date.now(),
       resolution,
     };
@@ -146,7 +149,7 @@ function getDeterministicSeriesResult(
 
   return {
     winnerTeamSlug: rightTeam.slug,
-    leftWins: isClose ? winsNeeded - 1 : winsNeeded - 2,
+    leftWins: Math.max(0, isClose ? winsNeeded - 1 : winsNeeded - 2),
     rightWins: winsNeeded,
     completedAt: Date.now(),
     resolution,
@@ -769,7 +772,7 @@ export default function SeriesSchedule({
     try {
       if (resolution === "simulated") {
         const save = readJson<DraftSave>(SAVE_KEY);
-        const initialSeries = createInitialSeries(series.id, "__ai__");
+        const initialSeries = createInitialSeries(series.id, "__ai__", getSeriesMeta(series));
         result = simulateAiVsAiSeries(initialSeries, save).result;
       } else {
         result = getDeterministicSeriesResult(
@@ -831,7 +834,9 @@ export default function SeriesSchedule({
 
   const navigateToSeriesDraft = (series: SeriesDefinition) => {
     if (typeof window !== "undefined") {
-      window.localStorage.removeItem(ACTIVE_DRAFT_SERIES_KEY);
+      // INTERNATIONALS §2: seria nouă pornește cu formatul și competiția din definiție (draftul o citește de aici;
+      // fără ea, pagina de draft deduce formatul din id).
+      writeJson(ACTIVE_DRAFT_SERIES_KEY, createInitialSeries(series.id, controlledTeamSlug, getSeriesMeta(series)));
     }
     router.push(`/gameplay-dashboard/series/${series.id}/draft`);
   };

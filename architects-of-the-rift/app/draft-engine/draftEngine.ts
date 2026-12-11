@@ -10,9 +10,11 @@ import type {
   DraftSave,
   DraftSimulationResult,
   DraftStep,
+  SeriesBestOf,
   SeriesResult,
   Side,
 } from "./draftTypes";
+import { inferSeriesBo, type SeriesMeta } from "./seriesMeta";
 import {
   DEFAULT_AI_CONFIG,
   DRAFT_SEQUENCE,
@@ -53,7 +55,7 @@ export function writeJson(key: string, value: unknown) {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
-export function getRequiredWins(bo: 3 | 5) {
+export function getRequiredWins(bo: SeriesBestOf) {
   return Math.ceil(bo / 2);
 }
 
@@ -69,11 +71,7 @@ export function getTeamSlugsFromSeriesId(seriesId: string) {
   };
 }
 
-export function inferSeriesBo(seriesId: string): 3 | 5 {
-  const normalized = seriesId.toLowerCase();
-  if (normalized.includes("bo5") || normalized.includes("playoff")) return 5;
-  return 3;
-}
+export { inferSeriesBo, type SeriesMeta } from "./seriesMeta";
 
 export function getGameTeamSlugsForGameNumber(seriesId: string, gameNumber: number) {
   const { leftTeamSlug, rightTeamSlug } = getTeamSlugsFromSeriesId(seriesId);
@@ -109,7 +107,8 @@ export function createEmptyGame(number: number): DraftGameState {
 
 export function createInitialSeries(
   seriesId: string,
-  controlledTeamSlug: string
+  controlledTeamSlug: string,
+  meta?: SeriesMeta
 ): ActiveDraftSeries {
   const { leftTeamSlug, rightTeamSlug } = getTeamSlugsFromSeriesId(seriesId);
   // Echipa controlată nu e în serie (ex. „__ai__” din SeriesSchedule) → serie fără user.
@@ -122,7 +121,9 @@ export function createInitialSeries(
 
   return {
     seriesId,
-    bo: inferSeriesBo(seriesId),
+    // INTERNATIONALS §2: formatul din definiția seriei; fără definiție, dedus din id (ca înainte).
+    bo: meta?.bestOf ?? inferSeriesBo(seriesId),
+    ...(meta ? { competition: meta.competition, stage: meta.stage } : {}),
     currentGameNumber: 1,
     blueTeamSlug: leftTeamSlug,
     redTeamSlug: rightTeamSlug,

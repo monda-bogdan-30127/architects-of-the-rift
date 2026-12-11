@@ -4,11 +4,17 @@
 import { teams } from "@/app/data/teams";
 import type { Team } from "@/app/types/team";
 import type { BracketMatchTemplate, BracketSource, BracketTemplate, LeagueFormat, SplitFormatMode } from "@/app/data/leagueFormats";
+import type { SeriesBestOf } from "@/app/draft-engine/draftTypes";
+import type { Competition, GameStage } from "@/app/draft-engine/gameLogStorage";
+import type { SeriesMeta } from "@/app/draft-engine/seriesMeta";
 
 export type SeriesDefinition = {
   id: string;
   region: string;
-  bestOf: 3 | 5;
+  bestOf: SeriesBestOf;
+  /** INTERNATIONALS §2: liga (sau turneul) și stage-ul seriei, explicite. */
+  competition: Competition;
+  stage: GameStage;
   stageLabel: string;
   leftTeamSlug: string;
   rightTeamSlug: string;
@@ -33,6 +39,13 @@ export type StandingRow = {
   gameWins: number;
   gameLosses: number;
 };
+
+/** INTERNATIONALS §2: ce primește seria activă (createInitialSeries) din definiția ei. */
+export function getSeriesMeta(series: SeriesDefinition): SeriesMeta {
+  return { bestOf: series.bestOf, competition: series.competition, stage: series.stage };
+}
+
+const leagueCompetition = (region: string): Competition => ({ type: "league", id: region.toLowerCase() });
 
 export function isPlayoffSeriesId(seriesId: string) {
   return seriesId.toLowerCase().includes("playoff");
@@ -73,6 +86,8 @@ export function buildRoundRobinSchedule(region: string, legs: 1 | 2): SeriesDefi
         id: `${region}-round-${roundIndex + 1}-match-${matchIndex + 1}-leg-1-${left.slug}-${right.slug}`,
         region,
         bestOf: 3,
+        competition: leagueCompetition(region),
+        stage: "regular",
         stageLabel: `Round ${roundIndex + 1}`,
         leftTeamSlug: left.slug,
         rightTeamSlug: right.slug,
@@ -184,6 +199,8 @@ export function resolveBracket(region: string, format: LeagueFormat, seeds: stri
             id: playoffSeriesId(region, template.key, left, right),
             region,
             bestOf: format.playoffBestOf,
+            competition: leagueCompetition(region),
+            stage: "playoff",
             stageLabel: bracket.id === "legacy-single-8" ? "Playoff" : template.label,
             leftTeamSlug: left,
             rightTeamSlug: right,
