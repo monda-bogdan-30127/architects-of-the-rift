@@ -1,4 +1,4 @@
-import { safeSetItem } from "./safeStorage";
+import { safeSetItem, readStorageItem } from "./safeStorage";
 
 export const SPLIT_HISTORY_KEY = "rift-split-history";
 export const CURRENT_SPLIT_KEY = "rift-current-split";
@@ -60,7 +60,7 @@ function parseCurrentSplit(raw: string | null): CurrentSplit | null {
 
 export function getCurrentSplitInfo(): CurrentSplit {
   if (typeof window === "undefined") return getSplitInfoFromIndex(1);
-  const raw = window.localStorage.getItem(CURRENT_SPLIT_KEY);
+  const raw = readStorageItem(CURRENT_SPLIT_KEY);
   const info = parseCurrentSplit(raw) ?? getSplitInfoFromIndex(1);
   // Migrarea din formatul vechi (număr): se scrie obiectul.
   const serialized = JSON.stringify(info);
@@ -82,7 +82,7 @@ export function incrementSplit(): boolean {
 function readHistory(): SplitHistoryEntry[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(SPLIT_HISTORY_KEY);
+    const raw = readStorageItem(SPLIT_HISTORY_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as SplitHistoryEntry[]) : [];
   } catch {

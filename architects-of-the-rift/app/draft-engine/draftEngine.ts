@@ -1,4 +1,4 @@
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
@@ -43,7 +43,7 @@ export function readJson<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
 
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readStorageItem(key);
     if (!raw) return null;
     return JSON.parse(raw) as T;
   } catch {

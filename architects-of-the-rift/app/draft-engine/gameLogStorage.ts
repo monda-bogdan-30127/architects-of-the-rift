@@ -21,7 +21,7 @@ import type { Role } from "@/app/types/champion";
 import type { PlayerHistoryStatLine } from "./playerHistoryTypes";
 import { normalizePlayerHistoryStore } from "./playerHistoryCodec";
 import type { SplitName } from "@/app/utils/splitHistoryStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 
 export const GAME_LOG_KEY = "rift-game-log";
 export const SPLIT_ARCHIVE_KEY = "rift-split-archive";
@@ -122,7 +122,7 @@ function readJson<T>(key: string, fallback: T): T {
   const store = storage();
   if (!store) return fallback;
   try {
-    const raw = store.getItem(key);
+    const raw = readStorageItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -140,12 +140,12 @@ const finite = (value: unknown) => (typeof value === "number" && Number.isFinite
 export function migrateLegacyStats() {
   const store = storage();
   if (!store) return;
-  const seasonRaw = store.getItem(LEGACY_SEASON_STATS_KEY);
-  const kdaRaw = store.getItem(LEGACY_KDA_KEY);
+  const seasonRaw = readStorageItem(LEGACY_SEASON_STATS_KEY);
+  const kdaRaw = readStorageItem(LEGACY_KDA_KEY);
   if (seasonRaw === null && kdaRaw === null) return;
-  if (store.getItem(LEGACY_STATS_KEY) !== null) {
-    store.removeItem(LEGACY_SEASON_STATS_KEY);
-    store.removeItem(LEGACY_KDA_KEY);
+  if (readStorageItem(LEGACY_STATS_KEY) !== null) {
+    safeRemoveItem(LEGACY_SEASON_STATS_KEY);
+    safeRemoveItem(LEGACY_KDA_KEY);
     return;
   }
 
@@ -214,8 +214,8 @@ export function migrateLegacyStats() {
 
   if (Object.keys(players).length > 0 && !safeSetItem(LEGACY_STATS_KEY, JSON.stringify({ players } satisfies LegacyStats))) return;
   safeSetItem(LEGACY_MVP_KEY, JSON.stringify(remainingMvp));
-  store.removeItem(LEGACY_SEASON_STATS_KEY);
-  store.removeItem(LEGACY_KDA_KEY);
+  safeRemoveItem(LEGACY_SEASON_STATS_KEY);
+  safeRemoveItem(LEGACY_KDA_KEY);
 }
 
 export function readLegacyStats(): LegacyStats | null {
@@ -414,7 +414,7 @@ export function archiveGameLog() {
 
   // Jurnalul se golește doar dacă arhiva s-a scris (altfel userul vede „Save storage is full” și nu pierde jocurile).
   if (!safeSetItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive))) return;
-  store.removeItem(GAME_LOG_KEY);
+  safeRemoveItem(GAME_LOG_KEY);
 }
 
 // ─── Agregarea pentru afișare ────────────────────────────────────────────────
@@ -598,5 +598,5 @@ export function listStatCompetitions(sources: StatSources, splitSelection: strin
 export function resetGameLog() {
   batchDepth = 0;
   pendingRows = [];
-  storage()?.removeItem(GAME_LOG_KEY);
+  safeRemoveItem(GAME_LOG_KEY);
 }

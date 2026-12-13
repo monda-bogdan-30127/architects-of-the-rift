@@ -5,7 +5,7 @@
 import type { Role } from "@/app/types/champion";
 import type { CompIdentity } from "./compIdentity";
 import { normalizeTeamSeasonStore } from "./storageMigration";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
 
 export type TeamChampionLine = {
@@ -57,7 +57,7 @@ export function readTeamSeasonStore(): TeamSeasonStore {
 }
 
 function parseTeamSeasonStore(): TeamSeasonStore {
-  const raw = window.localStorage.getItem(TEAM_SEASON_STORAGE_KEY);
+  const raw = readStorageItem(TEAM_SEASON_STORAGE_KEY);
   if (!raw) return {};
   try {
     return normalizeTeamSeasonStore(JSON.parse(raw));
@@ -125,6 +125,6 @@ export function resetTeamSeasonStore() {
   batchDepth = 0;
   pendingGames = [];
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(TEAM_SEASON_STORAGE_KEY);
+  safeRemoveItem(TEAM_SEASON_STORAGE_KEY);
   invalidateStorageCache(TEAM_SEASON_STORAGE_KEY);
 }

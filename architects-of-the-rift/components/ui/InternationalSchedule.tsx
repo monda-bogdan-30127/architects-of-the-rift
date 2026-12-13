@@ -32,7 +32,7 @@ import { readGameLog } from "@/app/draft-engine/gameLogStorage";
 import { getSeriesMeta, type SeriesResult, type SeriesState } from "@/app/utils/leagueBracket";
 import type { InternationalSeries, InternationalState, InternationalView } from "@/app/utils/internationalBracket";
 import { readInternationalRecord, resolveStoredInternational } from "@/app/utils/internationalStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { afterCommit, readStorageItem, runAtomically, safeSetItem } from "@/app/utils/safeStorage";
 import { waitForPaint } from "@/app/utils/waitForPaint";
 
 const SERIES_STATE_KEY = "rift-series-state";
@@ -42,7 +42,7 @@ const teamsBySlug: Record<string, Team> = Object.fromEntries(teams.map((team) =>
 
 function readSeriesState(): SeriesState {
   try {
-    return JSON.parse(window.localStorage.getItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
+    return JSON.parse(readStorageItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
   } catch {
     return {};
   }
@@ -50,7 +50,7 @@ function readSeriesState(): SeriesState {
 
 function saveSeriesResult(seriesId: string, result: SeriesResult): boolean {
   if (!safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...readSeriesState(), [seriesId]: result }))) return false;
-  window.dispatchEvent(new Event("rift-series-state-updated"));
+  afterCommit(() => window.dispatchEvent(new Event("rift-series-state-updated")));
   return true;
 }
 
@@ -129,8 +129,13 @@ export default function InternationalSchedule({ state, view, seriesState, contro
     try {
       if (readSeriesState()[series.id]) return true;
       const save = readJson<DraftSave>(SAVE_KEY);
-      const result = simulateAiVsAiSeries(createInitialSeries(series.id, "__ai__", getSeriesMeta(series)), save).result;
-      return result ? saveSeriesResult(series.id, result) : false;
+      // STORAGE_SAFETY §2: jocurile și rezultatul seriei împreună sau deloc.
+      let hasResult = false;
+      const saved = runAtomically(() => {
+        const result = simulateAiVsAiSeries(createInitialSeries(series.id, "__ai__", getSeriesMeta(series)), save).result;
+        if (result) hasResult = saveSeriesResult(series.id, result);
+      });
+      return saved && hasResult;
     } finally {
       resolving.current = false;
       setLoadingSeriesId(null);

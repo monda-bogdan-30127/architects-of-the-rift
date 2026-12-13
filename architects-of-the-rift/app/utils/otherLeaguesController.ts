@@ -1,3 +1,4 @@
+import { readStorageItem } from "@/app/utils/safeStorage";
 // INTERNATIONALS §3.2 — pe firul principal: pornește worker-ul celorlalte ligi cu o copie a cheilor de care are
 // nevoie, aplică scrierile lui în ordinea în care vin (applyWorkerWrites, cu verificarea ligii) și ține progresul.
 // Montat din app/gameplay-dashboard/layout.tsx, deci rulează și cât userul e în draft. La reîncărcare pornește din nou,
@@ -60,7 +61,7 @@ function userRegionOf(save: DraftSave): string {
 function snapshotKeys(extra: string[] = []): Record<string, string> {
   const snapshot: Record<string, string> = {};
   for (const key of [...WORKER_SNAPSHOT_KEYS, ...extra]) {
-    const value = window.localStorage.getItem(key);
+    const value = readStorageItem(key);
     if (value !== null) snapshot[key] = value;
   }
   return snapshot;
@@ -76,7 +77,14 @@ function launch(task: BackgroundTask, scope: WorkerScope, save: DraftSave, snaps
     if (message.type === "writes") {
       // Scrieri din alt split (split-ul s-a schimbat între timp): se aruncă.
       if (message.writes.splitIndex !== getCurrentSplit()) return;
-      applyWorkerWrites(message.writes, scope, ownership);
+      // STORAGE_SAFETY §2: lotul nu s-a salvat (memoria plină). Worker-ul a mers deja mai departe cu el, deci se
+      // oprește: la următoarea pornire reia din ce e salvat.
+      if (applyWorkerWrites(message.writes, scope, ownership) === null) {
+        console.warn("[background simulation] stopped: the results could not be saved (storage is full)");
+        setProgress({ ...progress, status: "error" });
+        stopOtherLeagues();
+        return;
+      }
       setProgress({
         task: task.kind,
         status: "running",

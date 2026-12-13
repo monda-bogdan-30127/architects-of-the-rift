@@ -1,3 +1,4 @@
+import { readStorageItem } from "@/app/utils/safeStorage";
 // INTERNATIONALS §2 / §5 — definiția unei serii după id, când pagina de draft nu are seria activă salvată
 // (`rift-active-series-draft` lipsă sau a altei serii): formatul, competiția și stage-ul vin din definiție (starea
 // turneului sau programul ligii), nu din id. Un meci Swiss e Bo1 sau Bo3 după scor, ceea ce id-ul nu spune.
@@ -12,7 +13,7 @@ import { getCurrentSplit } from "./splitHistoryStorage";
 
 function readSeriesState(): SeriesState {
   try {
-    return JSON.parse(window.localStorage.getItem("rift-series-state") ?? "{}") as SeriesState;
+    return JSON.parse(readStorageItem("rift-series-state") ?? "{}") as SeriesState;
   } catch {
     return {};
   }

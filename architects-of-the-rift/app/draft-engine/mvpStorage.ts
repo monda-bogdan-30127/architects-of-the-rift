@@ -7,7 +7,7 @@
 // FILE: app/draft-engine/mvpStorage.ts
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 
 const MVP_STORAGE_KEY = "rift-player-mvp-stats";
 
@@ -23,7 +23,7 @@ type MvpStore = Record<string, MvpRecord>;
 function readStore(): MvpStore {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(MVP_STORAGE_KEY);
+    const raw = readStorageItem(MVP_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, unknown>;
 
@@ -108,7 +108,7 @@ export function getAllMvpStats(): Map<string, MvpRecord> {
 /** Reset all MVP records (call when starting a fresh save / draft). */
 export function clearMvpStore(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(MVP_STORAGE_KEY);
+  safeRemoveItem(MVP_STORAGE_KEY);
 }
 
 // ── Series MVP computation ───────────────────────────────────────────────────
@@ -236,7 +236,7 @@ type SeriesProgressStore = Record<string, SeriesGameSummary[]>;
 function readSeriesProgress(): SeriesProgressStore {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(SERIES_PROGRESS_KEY);
+    const raw = readStorageItem(SERIES_PROGRESS_KEY);
     return raw ? JSON.parse(raw) as SeriesProgressStore : {};
   } catch {
     return {};
@@ -284,5 +284,5 @@ export function trackSeriesGame(
 /** Clear the per-series progress accumulator (call on fresh save / reset). */
 export function clearSeriesProgress(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(SERIES_PROGRESS_KEY);
+  safeRemoveItem(SERIES_PROGRESS_KEY);
 }

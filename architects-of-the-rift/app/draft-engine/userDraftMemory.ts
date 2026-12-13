@@ -1,4 +1,4 @@
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
@@ -64,7 +64,7 @@ function readMemory(): StoredUserDraftMemory {
   if (typeof window === "undefined") return createDefaultMemory();
 
   try {
-    const raw = window.localStorage.getItem(USER_DRAFT_MEMORY_KEY);
+    const raw = readStorageItem(USER_DRAFT_MEMORY_KEY);
     if (!raw) return createDefaultMemory();
 
     const parsed = JSON.parse(raw) as Partial<StoredUserDraftMemory>;

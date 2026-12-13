@@ -1,5 +1,7 @@
 "use client";
 
+import { readStorageItem } from "@/app/utils/safeStorage";
+
 // Citiri din browser fără `setState` în `useEffect` (regula react-hooks/set-state-in-effect).
 // `useSyncExternalStore` dă valoarea de server (`false` / `null`) la SSR și la
 // hidratare, apoi valoarea reală pe client — fără mismatch de hidratare.
@@ -20,7 +22,7 @@ function subscribeStorage(onChange: () => void) {
 
 function readStorage(key: string): string | null {
   try {
-    return window.localStorage.getItem(key);
+    return readStorageItem(key);
   } catch {
     return null;
   }

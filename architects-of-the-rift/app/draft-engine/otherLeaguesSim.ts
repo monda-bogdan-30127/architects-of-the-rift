@@ -11,12 +11,12 @@ import { simulateAiVsAiSeries } from "./aiSeriesSimulator";
 import { recordRegularSeasonAwards, recordSplitEndAwards } from "./awardsStorage";
 import { createInitialSeries } from "./draftEngine";
 import type { DraftSave } from "./draftTypes";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { SERIES_STATE_KEY } from "./workerWrites";
 
 function readSeriesState(): SeriesState {
   try {
-    return JSON.parse(window.localStorage.getItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
+    return JSON.parse(readStorageItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
   } catch {
     return {};
   }

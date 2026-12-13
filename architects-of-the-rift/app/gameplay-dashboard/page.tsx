@@ -1,5 +1,7 @@
 "use client";
 
+import { readStorageItem, runAtomically } from "@/app/utils/safeStorage";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
 import DashboardLayout from "@/components/ui/DashboardLayout";
@@ -21,7 +23,7 @@ import {
 import { describeLeagueFormat, summarizeLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
-import { startNextSplit } from "@/app/utils/startNextSplit";
+import { clearSplitKeys, startNextSplit } from "@/app/utils/startNextSplit";
 import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
 import { waitForPaint } from "@/app/utils/waitForPaint";
 import { whenOtherLeaguesDone } from "@/app/utils/otherLeaguesController";
@@ -153,33 +155,44 @@ export default function GameplayDashboardPage() {
       return;
     }
     await whenOtherLeaguesDone();
-    const splitInfo = getCurrentSplitInfo();
-    const record = readInternationalRecord(international.international, international.year);
-    if (record) recordInternationalAwards(record, splitInfo, readJson(SAVE_KEY));
+    // STORAGE_SAFETY §2: premiile turneului, istoricul split-ului, arhiva jurnalului, Rookie of the Year, faza,
+    // split-ul următor și curățarea cheilor split-ului se salvează împreună sau deloc. Nesalvat → userul rămâne pe
+    // dialogul de rezultate (banner-ul spune de ce) și poate încerca din nou.
+    const saved = runAtomically(() => {
+      const splitInfo = getCurrentSplitInfo();
+      const record = readInternationalRecord(international.international, international.year);
+      if (record) recordInternationalAwards(record, splitInfo, readJson(SAVE_KEY));
 
-    const regularSeasonMvp = getMvpRace(standingsRegion.toLowerCase())?.[0]?.name ?? "Player Name";
-    let leagueFinalsMvp: FinalsMvpResult | null = null;
-    try {
-      leagueFinalsMvp = JSON.parse(window.localStorage.getItem(PLAYOFF_MVP_KEY) ?? "null") as FinalsMvpResult | null;
-    } catch {
-      leagueFinalsMvp = null;
-    }
-    addSplitHistory({
-      split,
-      champion: leagueFinalsMvp?.team ?? window.localStorage.getItem(PLAYOFF_CHAMPION_KEY) ?? "",
-      finalsMvp: leagueFinalsMvp?.playerName ?? "",
-      regularSeasonMvp,
+      const regularSeasonMvp = getMvpRace(standingsRegion.toLowerCase())?.[0]?.name ?? "Player Name";
+      let leagueFinalsMvp: FinalsMvpResult | null = null;
+      try {
+        leagueFinalsMvp = JSON.parse(readStorageItem(PLAYOFF_MVP_KEY) ?? "null") as FinalsMvpResult | null;
+      } catch {
+        leagueFinalsMvp = null;
+      }
+      addSplitHistory({
+        split,
+        champion: leagueFinalsMvp?.team ?? readStorageItem(PLAYOFF_CHAMPION_KEY) ?? "",
+        finalsMvp: leagueFinalsMvp?.playerName ?? "",
+        regularSeasonMvp,
+      });
+
+      // §9: jurnalul split-ului (cu jocurile turneului) intră în arhivă (statisticile rămân în selectorul din Roster).
+      archiveGameLog();
+      // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
+      // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
+      if (splitInfo.split === "summer") {
+        for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
+      }
+      writeSeasonPhase("split");
+      incrementSplit();
+      clearSplitKeys();
     });
-
-    // §9: jurnalul split-ului (cu jocurile turneului) intră în arhivă (statisticile rămân în selectorul din Roster).
-    archiveGameLog();
-    // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
-    // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
-    if (splitInfo.split === "summer") {
-      for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
+    if (!saved) {
+      setEndingSplit(false);
+      startingNextSplit.current = false;
+      return;
     }
-    writeSeasonPhase("split");
-    incrementSplit();
     startNextSplit();
   }
 

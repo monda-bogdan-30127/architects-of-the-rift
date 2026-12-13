@@ -14,7 +14,7 @@ import { mergeTeamSeasonRecords, readTeamSeasonStore, type TeamSeasonRecord } fr
 import { getAllMvpStats, mergeMvpRecords, type MvpRecord } from "./mvpStorage";
 import { beginGameLogBatch, flushGameLogBatch, readGameLog, recordGameLogRows, type GameLogRow } from "./gameLogStorage";
 import { addAwards, readAwards, type AwardRecord } from "./awardsStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { readStorageItem, runAtomically, safeSetItem } from "@/app/utils/safeStorage";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
 
 export const SERIES_STATE_KEY = "rift-series-state";
@@ -153,9 +153,9 @@ export type WorkerScope =
 /**
  * Aplică scrierile worker-ului (în ordinea cozii). O entitate din afara scope-ului (liga userului, echipa userului sau
  * fără ligă cunoscută) e o eroare: în dezvoltare aruncă, în producție e ignorată, cu console.warn. Întoarce numărul de
- * serii aplicate.
+ * serii aplicate, sau null dacă nu s-a salvat nimic (STORAGE_SAFETY §2: tot lotul într-un singur commit; memoria plină).
  */
-export function applyWorkerWrites(writes: WorkerWrites, scope: WorkerScope, ownership: LeagueOwnership): number {
+export function applyWorkerWrites(writes: WorkerWrites, scope: WorkerScope, ownership: LeagueOwnership): number | null {
   const reject = (what: string) => {
     const message =
       scope.kind === "leagues"
@@ -200,29 +200,31 @@ export function applyWorkerWrites(writes: WorkerWrites, scope: WorkerScope, owne
       : reject(`award ${award.award} ${award.playerId}`),
   );
 
-  if (Object.keys(playerHistory).length > 0) {
-    writePlayerHistoryStore({ ...readPlayerHistoryStore(), ...playerHistory });
-  }
-  mergeTeamSeasonRecords(teamSeason);
-  mergeMvpRecords(mvpStats);
-  if (gameLogRows.length > 0) {
-    beginGameLogBatch();
-    try {
-      recordGameLogRows(gameLogRows);
-    } finally {
-      flushGameLogBatch();
+  const saved = runAtomically(() => {
+    if (Object.keys(playerHistory).length > 0) {
+      writePlayerHistoryStore({ ...readPlayerHistoryStore(), ...playerHistory });
     }
-  }
-  addAwards(awards);
-  if (Object.keys(seriesState).length > 0) {
-    let current: Record<string, SeriesResult> = {};
-    try {
-      current = JSON.parse(window.localStorage.getItem(SERIES_STATE_KEY) ?? "{}");
-    } catch {
-      current = {};
+    mergeTeamSeasonRecords(teamSeason);
+    mergeMvpRecords(mvpStats);
+    if (gameLogRows.length > 0) {
+      beginGameLogBatch();
+      try {
+        recordGameLogRows(gameLogRows);
+      } finally {
+        flushGameLogBatch();
+      }
     }
-    safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...current, ...seriesState }));
-  }
+    addAwards(awards);
+    if (Object.keys(seriesState).length > 0) {
+      let current: Record<string, SeriesResult> = {};
+      try {
+        current = JSON.parse(readStorageItem(SERIES_STATE_KEY) ?? "{}");
+      } catch {
+        current = {};
+      }
+      safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...current, ...seriesState }));
+    }
+  });
   invalidateStorageCache();
-  return Object.keys(seriesState).length;
+  return saved ? Object.keys(seriesState).length : null;
 }

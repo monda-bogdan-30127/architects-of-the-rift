@@ -7,7 +7,7 @@ import {
 } from "./playerHistoryCodec";
 import type { ActiveDraftSeries } from "./draftTypes";
 import { migrateLegacyStats } from "./gameLogStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
@@ -82,7 +82,7 @@ export function normalizeTeamSeasonStore(raw: unknown): TeamSeasonStore {
 }
 
 function normalizeJsonAtKey<T>(storage: Storage, key: string, normalizer: (raw: unknown) => T) {
-  const raw = storage.getItem(key);
+  const raw = readStorageItem(key);
   if (!raw) return;
 
   try {
@@ -90,19 +90,19 @@ function normalizeJsonAtKey<T>(storage: Storage, key: string, normalizer: (raw: 
     const normalized = normalizer(parsed);
     safeSetItem(key, JSON.stringify(normalized));
   } catch {
-    storage.removeItem(key);
+    safeRemoveItem(key);
   } finally {
     invalidateStorageCache(key);
   }
 }
 
 function validateJsonAtKey(storage: Storage, key: string) {
-  const raw = storage.getItem(key);
+  const raw = readStorageItem(key);
   if (!raw) return;
   try {
     JSON.parse(raw);
   } catch {
-    storage.removeItem(key);
+    safeRemoveItem(key);
   }
 }
 
@@ -112,12 +112,12 @@ export function migrateAllRiftStorage() {
 
   // Istoricul se rescrie în formatul compact (citește și formatul vechi).
   {
-    const raw = storage.getItem(PLAYER_HISTORY_KEY);
+    const raw = readStorageItem(PLAYER_HISTORY_KEY);
     if (raw) {
       try {
         safeSetItem(PLAYER_HISTORY_KEY, serializePlayerHistoryStore(normalizePlayerHistoryStore(JSON.parse(raw))));
       } catch {
-        storage.removeItem(PLAYER_HISTORY_KEY);
+        safeRemoveItem(PLAYER_HISTORY_KEY);
         invalidateStorageCache(PLAYER_HISTORY_KEY);
       }
     }
@@ -139,14 +139,14 @@ export function migrateAllRiftStorage() {
 export function resetRiftStorageVersion() {
   const storage = localStorageSafe();
   if (!storage) return;
-  storage.removeItem(RIFT_STORAGE_VERSION_KEY);
+  safeRemoveItem(RIFT_STORAGE_VERSION_KEY);
 }
 
 export function resetSpiritStorage() {
   const storage = localStorageSafe();
   if (!storage) return;
-  storage.removeItem(PLAYER_SPIRIT_KEY);
-  storage.removeItem(SPIRIT_ACCUMULATOR_KEY);
+  safeRemoveItem(PLAYER_SPIRIT_KEY);
+  safeRemoveItem(SPIRIT_ACCUMULATOR_KEY);
 }
 
 export function makeSafeStatLine(line?: Partial<PlayerHistoryStatLine> | null): PlayerHistoryStatLine {
@@ -162,7 +162,7 @@ export function resolveSplitFormatMode(splitIndex: number, seriesState: Record<s
   const storage = localStorageSafe();
   if (!storage) return "current";
   const key = `${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`;
-  const stored = storage.getItem(key);
+  const stored = readStorageItem(key);
   if (stored === "current" || stored === "legacy") return stored;
   const mode = Object.keys(seriesState).length > 0 ? "legacy" : "current";
   safeSetItem(key, mode);
@@ -171,6 +171,5 @@ export function resolveSplitFormatMode(splitIndex: number, seriesState: Record<s
 
 /** Fără scriere: formatul deja hotărât pentru split (sau „current”, dacă programul nu a fost încă deschis). */
 export function readSplitFormatMode(splitIndex: number): "current" | "legacy" {
-  const storage = localStorageSafe();
-  return storage?.getItem(`${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`) === "legacy" ? "legacy" : "current";
+  return readStorageItem(`${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`) === "legacy" ? "legacy" : "current";
 }

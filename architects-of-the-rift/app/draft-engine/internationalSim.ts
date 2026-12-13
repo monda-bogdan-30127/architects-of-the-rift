@@ -8,7 +8,7 @@ import { INTERNATIONAL_SERIES_COUNT } from "@/app/data/internationalFormats";
 import { getSeriesMeta, type SeriesState } from "@/app/utils/leagueBracket";
 import { getPlayableSeries, resolveInternational, type InternationalSeries } from "@/app/utils/internationalBracket";
 import { readInternationalRecord } from "@/app/utils/internationalStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { simulateAiVsAiSeries } from "./aiSeriesSimulator";
 import { createInitialSeries } from "./draftEngine";
 import type { DraftSave } from "./draftTypes";
@@ -16,7 +16,7 @@ import { SERIES_STATE_KEY } from "./workerWrites";
 
 function readSeriesState(): SeriesState {
   try {
-    return JSON.parse(window.localStorage.getItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
+    return JSON.parse(readStorageItem(SERIES_STATE_KEY) ?? "{}") as SeriesState;
   } catch {
     return {};
   }

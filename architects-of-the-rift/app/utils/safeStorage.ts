@@ -1,10 +1,24 @@
-// PLAYTEST_1_FIXES §9 (după aprobare): scrierea în localStorage cu protecție la cotă. Browserul dă unui site ~5 MB
-// pentru tot jocul; când e depășit, `setItem` aruncă și salvarea ar pica fără avertisment. Aici eroarea se prinde,
-// iar `StorageFullBanner` (în layout) arată mesajul „Save storage is full”.
+// PLAYTEST_1_FIXES §9 (după aprobare): scrierea în localStorage cu protecție la cotă. Browserul dă unui site
+// 5.242.880 de caractere (chei + valori, măsurat în Chrome, Edge și Firefox) pentru tot jocul; când e depășit, `setItem`
+// aruncă și salvarea ar pica fără avertisment. Aici eroarea se prinde, iar `StorageFullBanner` (în layout) arată
+// mesajul „Save storage is full”.
+//
+// STORAGE_SAFETY §2: scrierile care trebuie să ajungă împreună (rezultatul unei serii cu jurnalul de joc, istoricul și
+// Spirit-ul; sfârșitul split-ului; pașii internaționalei; scrierile din worker) se salvează complet sau deloc:
+// - `writeAtomically(entries)` verifică întâi spațiul (nimic nu se scrie dacă n-ar încăpea), scrie jurnalul
+//   `rift-commit-journal` cu valorile noi, aplică fiecare cheie, apoi șterge jurnalul. Dacă pagina se oprește la
+//   jumătate, jurnalul se aplică din nou la următoarea pornire (`recoverCommitJournal`, idempotent).
+// - `runAtomically(fn)`: codul existent (modulele de stocare) scrie ca de obicei prin `safeSetItem`; cât rulează `fn`,
+//   scrierile se țin deoparte (citirile prin `readStorageItem` le văd), apoi merg toate într-un singur
+//   `writeAtomically`. Dacă nu încap sau `fn` aruncă, nu se scrie nimic.
 
 import { invalidateStorageCache } from "./storageCache";
 
 export const STORAGE_FULL_EVENT = "rift-storage-full";
+
+/** Limita măsurată (STORAGE_SAFETY: Chrome 158, Edge 159, Firefox 162), în caractere, chei + valori. */
+export const STORAGE_LIMIT = 5_242_880;
+export const COMMIT_JOURNAL_KEY = "rift-commit-journal";
 
 type StorageFullState = { key: string; at: number } | null;
 let lastFailure: StorageFullState = null;
@@ -24,21 +38,277 @@ function isQuotaError(error: unknown): boolean {
   return name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || code === 22 || code === 1014;
 }
 
+function getStore(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function reportFull(key: string) {
+  lastFailure = { key, at: Date.now() };
+  window.dispatchEvent(new CustomEvent(STORAGE_FULL_EVENT, { detail: { key } }));
+}
+
+// ─── Tranzacția (scrierile ținute deoparte) ──────────────────────────────────
+let staged: Map<string, string | null> | null = null;
+let afterCommitQueue: (() => void)[] = [];
+
+/** Citirea unei chei; în `runAtomically` vede și scrierile încă nesalvate. */
+export function readStorageItem(key: string): string | null {
+  const store = getStore();
+  if (!store) return null;
+  recoverCommitJournal();
+  if (staged?.has(key)) return staged.get(key)!;
+  try {
+    return store.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Cheile din localStorage (cu cele adăugate / șterse în tranzacția curentă). */
+export function listStorageKeys(): string[] {
+  const store = getStore();
+  if (!store) return [];
+  recoverCommitJournal();
+  const keys = new Set<string>();
+  for (let index = 0; index < store.length; index += 1) {
+    const key = store.key(index);
+    if (key !== null) keys.add(key);
+  }
+  for (const [key, value] of staged ?? []) {
+    if (value === null) keys.delete(key);
+    else keys.add(key);
+  }
+  return [...keys];
+}
+
 /** `setItem` care nu aruncă. false = nu s-a scris (la cotă depășită, userul vede mesajul). */
 export function safeSetItem(key: string, value: string): boolean {
-  if (typeof window === "undefined") return false;
+  const store = getStore();
+  if (!store) return false;
   // INTERNATIONALS A: valoarea din cache nu mai e cea din storage (și dacă scrierea eșuează mai jos).
   invalidateStorageCache(key);
-  try {
-    window.localStorage.setItem(key, value);
+  if (staged) {
+    staged.set(key, value);
     return true;
-  } catch (error) {
-    if (isQuotaError(error)) {
-      lastFailure = { key, at: Date.now() };
-      window.dispatchEvent(new CustomEvent(STORAGE_FULL_EVENT, { detail: { key } }));
-    } else {
-      console.error(`localStorage.setItem(${key}) failed`, error);
-    }
+  }
+  // O scriere peste un commit rămas la jumătate l-ar amesteca: întâi jurnalul.
+  if (!recoverCommitJournal()) {
+    reportFull(key);
     return false;
   }
+  try {
+    store.setItem(key, value);
+    return true;
+  } catch (error) {
+    if (isQuotaError(error)) reportFull(key);
+    else console.error(`localStorage.setItem(${key}) failed`, error);
+    return false;
+  }
+}
+
+/** `removeItem` (în tranzacție: ștergerea se aplică odată cu restul). */
+export function safeRemoveItem(key: string) {
+  const store = getStore();
+  if (!store) return;
+  invalidateStorageCache(key);
+  if (staged) {
+    staged.set(key, null);
+    return;
+  }
+  recoverCommitJournal();
+  try {
+    store.removeItem(key);
+  } catch {
+    // removeItem nu aruncă la cotă; alt motiv (storage dezactivat): nimic de făcut
+  }
+}
+
+/** `fn` după ce tranzacția curentă s-a salvat (evenimentele care fac UI-ul să recitească); fără tranzacție, imediat. */
+export function afterCommit(fn: () => void) {
+  if (staged) afterCommitQueue.push(fn);
+  else fn();
+}
+
+/**
+ * Rulează `fn` (sincron) cu scrierile ținute deoparte, apoi le salvează pe toate cu `writeAtomically`. false = nu s-a
+ * salvat nimic (memoria plină; banner-ul e deja afișat). Dacă `fn` aruncă, nu se salvează nimic și eroarea merge mai
+ * departe. Imbricat: face parte din tranzacția exterioară.
+ */
+export function runAtomically(fn: () => void): boolean {
+  if (staged) {
+    fn();
+    return true;
+  }
+  if (!getStore()) return false;
+  staged = new Map();
+  afterCommitQueue = [];
+  let entries: Map<string, string | null>;
+  let queue: (() => void)[];
+  try {
+    fn();
+  } catch (error) {
+    const discarded = staged;
+    staged = null;
+    afterCommitQueue = [];
+    for (const key of discarded.keys()) invalidateStorageCache(key);
+    throw error;
+  } finally {
+    entries = staged ?? new Map();
+    queue = afterCommitQueue;
+    staged = null;
+    afterCommitQueue = [];
+  }
+  const saved = writeAtomically(Object.fromEntries(entries));
+  if (!saved) {
+    // Cache-ul a putut citi valorile ținute deoparte: se recitește din storage.
+    for (const key of entries.keys()) invalidateStorageCache(key);
+    return false;
+  }
+  queue.forEach((callback) => callback());
+  return true;
+}
+
+// ─── Scrierea atomică și jurnalul ────────────────────────────────────────────
+/** Caracterele folosite acum (chei + valori), cum le numără browserul pentru limită. */
+export function getStorageUsage(): number {
+  const store = getStore();
+  if (!store) return 0;
+  let total = 0;
+  for (let index = 0; index < store.length; index += 1) {
+    const key = store.key(index);
+    if (key === null) continue;
+    total += key.length + (store.getItem(key)?.length ?? 0);
+  }
+  return total;
+}
+
+const entrySize = (key: string, value: string | null) => (value === null ? 0 : key.length + value.length);
+
+/** Aplică intrările, întâi cele care eliberează spațiu (pe parcurs, totalul nu trece de cel final). */
+function applyEntries(store: Storage, entries: [string, string | null][], afterEach?: (applied: number) => void) {
+  const sized = entries.map(([key, value]) => ({ key, value, delta: entrySize(key, value) - entrySize(key, store.getItem(key)) }));
+  sized.sort((left, right) => left.delta - right.delta);
+  sized.forEach(({ key, value }, index) => {
+    if (value === null) store.removeItem(key);
+    else store.setItem(key, value);
+    invalidateStorageCache(key);
+    afterEach?.(index + 1);
+  });
+}
+
+/**
+ * Doar pentru testul de recuperare (STORAGE_SAFETY §5 pct. 2): după atâtea chei aplicate, `writeAtomically` se oprește
+ * ca o pagină închisă la jumătate (jurnalul rămâne).
+ */
+type TestHooks = { __RIFT_ABORT_ATOMIC_AFTER__?: number };
+
+/** Un commit rămas la jumătate (aplicarea a eșuat): până nu se aplică jurnalul, nu se mai scrie nimic. */
+let journalPending = false;
+let journalChecked = false;
+
+/**
+ * Scrie toate cheile sau niciuna (`null` = ștergere). false = nu s-a scris nimic (n-ar încăpea; banner-ul e afișat).
+ * Într-o tranzacție (`runAtomically`), intrările se adaugă la ea.
+ */
+export function writeAtomically(entries: Record<string, string | null>): boolean {
+  const store = getStore();
+  if (!store) return false;
+  if (staged) {
+    for (const [key, value] of Object.entries(entries)) {
+      staged.set(key, value);
+      invalidateStorageCache(key);
+    }
+    return true;
+  }
+  const firstKey = Object.keys(entries)[0] ?? COMMIT_JOURNAL_KEY;
+  if (!recoverCommitJournal()) {
+    reportFull(firstKey);
+    return false;
+  }
+  const changed = Object.entries(entries).filter(([key, value]) => store.getItem(key) !== value);
+  if (changed.length === 0) return true;
+
+  // 1. Spațiul: valorile noi în locul celor vechi, plus jurnalul (care stă în storage până la sfârșit).
+  const journal = JSON.stringify({ entries: Object.fromEntries(changed), at: Date.now() });
+  const delta = changed.reduce((sum, [key, value]) => sum + entrySize(key, value) - entrySize(key, store.getItem(key)), 0);
+  const usage = getStorageUsage();
+  if (usage + delta + COMMIT_JOURNAL_KEY.length + journal.length > STORAGE_LIMIT) {
+    reportFull(changed[0][0]);
+    return false;
+  }
+
+  // 2. Jurnalul.
+  try {
+    store.setItem(COMMIT_JOURNAL_KEY, journal);
+  } catch (error) {
+    if (isQuotaError(error)) reportFull(changed[0][0]);
+    else console.error("rift-commit-journal could not be written", error);
+    return false;
+  }
+
+  // 3. Cheile. 4. Jurnalul se șterge.
+  const abortAfter = (globalThis as TestHooks).__RIFT_ABORT_ATOMIC_AFTER__;
+  try {
+    applyEntries(store, changed, (applied) => {
+      if (abortAfter !== undefined && applied >= abortAfter) throw new TestAbort();
+    });
+  } catch (error) {
+    if (error instanceof TestAbort) throw new Error(`[test] writeAtomically stopped after ${abortAfter} key(s); the journal stays`);
+    // Nu trebuia să se întâmple (spațiul a fost verificat): jurnalul rămâne și se aplică înaintea oricărei alte scrieri.
+    journalPending = true;
+    console.error("[storage] a commit stopped halfway; the journal will be applied again", error);
+    reportFull(changed[0][0]);
+    return false;
+  }
+  store.removeItem(COMMIT_JOURNAL_KEY);
+  return true;
+}
+
+class TestAbort extends Error {}
+
+/**
+ * Un commit întrerupt (pagina închisă la jumătate): jurnalul se aplică din nou și se șterge. Idempotent; rulează o dată
+ * la pornire (și din nou cât timp un commit a rămas neaplicat). false = jurnalul încă n-a putut fi aplicat.
+ */
+export function recoverCommitJournal(): boolean {
+  if (journalChecked && !journalPending) return true;
+  const store = getStore();
+  if (!store) return true;
+  journalChecked = true;
+  let raw: string | null;
+  try {
+    raw = store.getItem(COMMIT_JOURNAL_KEY);
+  } catch {
+    return true;
+  }
+  if (raw === null) {
+    journalPending = false;
+    return true;
+  }
+  let entries: [string, string | null][] = [];
+  try {
+    const parsed = JSON.parse(raw) as { entries?: Record<string, unknown> };
+    entries = Object.entries(parsed.entries ?? {}).filter(
+      (entry): entry is [string, string | null] => typeof entry[1] === "string" || entry[1] === null,
+    );
+  } catch {
+    // Jurnal stricat: scrierea lui a fost întreruptă înainte de orice cheie, deci nu e nimic de aplicat.
+    entries = [];
+  }
+  try {
+    applyEntries(store, entries);
+  } catch (error) {
+    journalPending = true;
+    console.error("[storage] the commit journal could not be applied", error);
+    return false;
+  }
+  store.removeItem(COMMIT_JOURNAL_KEY);
+  journalPending = false;
+  invalidateStorageCache();
+  return true;
 }

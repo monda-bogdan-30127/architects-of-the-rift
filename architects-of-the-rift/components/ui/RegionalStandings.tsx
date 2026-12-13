@@ -1,5 +1,7 @@
 "use client";
 
+import { readStorageItem } from "@/app/utils/safeStorage";
+
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useEffect, useMemo, useState } from "react";
 import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
@@ -18,7 +20,7 @@ function readSeriesState(): SeriesState {
   if (typeof window === "undefined") return {};
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = readStorageItem(STORAGE_KEY);
     if (!raw) return {};
     return JSON.parse(raw) as SeriesState;
   } catch {

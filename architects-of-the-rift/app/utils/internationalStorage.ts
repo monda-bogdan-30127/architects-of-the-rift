@@ -30,7 +30,7 @@ import {
   type QualifiedTeam,
 } from "./internationalBracket";
 import type { CurrentSplit } from "./splitHistoryStorage";
-import { safeSetItem } from "./safeStorage";
+import { afterCommit, readStorageItem, safeSetItem } from "./safeStorage";
 import { readGameLog, splitKey } from "@/app/draft-engine/gameLogStorage";
 import { addAwards, type AwardRecord } from "@/app/draft-engine/awardsStorage";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
@@ -50,7 +50,7 @@ export type SeasonPhase = "split" | InternationalPhase;
 export function readSeasonPhase(): SeasonPhase {
   if (typeof window === "undefined") return "split";
   try {
-    const raw = window.localStorage.getItem(SEASON_PHASE_KEY);
+    const raw = readStorageItem(SEASON_PHASE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : "split";
     if (parsed && typeof parsed === "object") {
       const phase = parsed as Partial<InternationalPhase>;
@@ -70,7 +70,7 @@ const INTERNATIONAL_FORMATS_BY_ID: Record<InternationalId, true> = { "first-stan
 export function writeSeasonPhase(phase: SeasonPhase): boolean {
   if (typeof window === "undefined") return false;
   if (!safeSetItem(SEASON_PHASE_KEY, JSON.stringify(phase))) return false;
-  window.dispatchEvent(new Event(SEASON_PHASE_EVENT));
+  afterCommit(() => window.dispatchEvent(new Event(SEASON_PHASE_EVENT)));
   return true;
 }
 
@@ -105,7 +105,7 @@ export const internationalKey = (id: InternationalId, year: number) => `rift-int
 export function readInternationalRecord(id: InternationalId, year: number): InternationalRecord | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(internationalKey(id, year));
+    const raw = readStorageItem(internationalKey(id, year));
     return raw ? (JSON.parse(raw) as InternationalRecord) : null;
   } catch {
     return null;

@@ -18,6 +18,8 @@
 
 "use client";
 
+import { readStorageItem } from "@/app/utils/safeStorage";
+
 import { useEffect, useMemo, useState } from "react";
 import { teams } from "@/app/data/teams";
 import {
@@ -265,7 +267,7 @@ export default function SpiritLogTab({ playerId }: Props) {
   const controlledTeamSlug = useMemo(() => {
     if (typeof window === "undefined") return "";
     try {
-      const raw = window.localStorage.getItem("rift-draft-save");
+      const raw = readStorageItem("rift-draft-save");
       if (!raw) return "";
       const parsed = JSON.parse(raw);
       return typeof parsed?.controlledTeamSlug === "string" ? parsed.controlledTeamSlug : "";

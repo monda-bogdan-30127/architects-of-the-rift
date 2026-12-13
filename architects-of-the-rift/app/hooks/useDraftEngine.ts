@@ -1,5 +1,7 @@
 "use client";
 
+import { afterCommit, runAtomically, safeRemoveItem } from "@/app/utils/safeStorage";
+
 import { findSeriesMeta } from "@/app/utils/seriesLookup";
 import { useEffect, useMemo, useState } from "react";
 import { teams } from "@/app/data/teams";
@@ -143,28 +145,37 @@ export function useDraftEngine(seriesId: string) {
   function finishCurrentGame(): "series-finished" | "next-game" | "idle" | "unsaved" {
     if (!series || !currentGame) return "idle";
 
-    const completedSeries = completeCurrentGame(series, draftSave);
-    const nextWins = countSeriesWins(completedSeries);
-    const hitRequiredWins =
-      nextWins.blueWins >= getRequiredWins(completedSeries.bo) ||
-      nextWins.redWins >= getRequiredWins(completedSeries.bo);
+    // STORAGE_SAFETY §2: jocul (jurnalul de joc, istoricul, Spirit-ul, MVP-ul) și starea seriei se salvează împreună
+    // sau deloc. Nesalvat → seria rămâne cum era înainte de READY.
+    let outcome: { series: ActiveDraftSeries; finished: boolean } | null = null;
+    const saved = runAtomically(() => {
+      const completedSeries = completeCurrentGame(series, draftSave);
+      const nextWins = countSeriesWins(completedSeries);
+      const hitRequiredWins =
+        nextWins.blueWins >= getRequiredWins(completedSeries.bo) ||
+        nextWins.redWins >= getRequiredWins(completedSeries.bo);
 
-    if (hitRequiredWins || seriesIsFinished(completedSeries)) {
-      const existingSeriesState = readJson<Record<string, import("@/app/draft-engine/draftTypes").SeriesResult>>(SERIES_STATE_KEY) ?? {};
-      const resolved = resolveSeriesResult(completedSeries);
-
-      if (resolved) {
-        if (!writeJson(SERIES_STATE_KEY, { ...existingSeriesState, [completedSeries.seriesId]: resolved })) return "unsaved";
-        window.dispatchEvent(new Event("rift-series-state-updated"));
+      if (hitRequiredWins || seriesIsFinished(completedSeries)) {
+        const existingSeriesState = readJson<Record<string, import("@/app/draft-engine/draftTypes").SeriesResult>>(SERIES_STATE_KEY) ?? {};
+        const resolved = resolveSeriesResult(completedSeries);
+        if (resolved) {
+          writeJson(SERIES_STATE_KEY, { ...existingSeriesState, [completedSeries.seriesId]: resolved });
+          afterCommit(() => window.dispatchEvent(new Event("rift-series-state-updated")));
+        }
+        safeRemoveItem(ACTIVE_DRAFT_SERIES_KEY);
+        outcome = { series: completedSeries, finished: true };
+        return;
       }
 
-      window.localStorage.removeItem(ACTIVE_DRAFT_SERIES_KEY);
-      setSeries(completedSeries);
-      return "series-finished";
-    }
-
-    setSeries(advanceSeries(completedSeries));
-    return "next-game";
+      const nextSeries = advanceSeries(completedSeries);
+      // Seria activă cu jocul nou, în același commit (altfel, după reload jocul s-ar juca din nou).
+      writeJson(ACTIVE_DRAFT_SERIES_KEY, nextSeries);
+      outcome = { series: nextSeries, finished: false };
+    });
+    const result = outcome as { series: ActiveDraftSeries; finished: boolean } | null;
+    if (!saved || !result) return "unsaved";
+    setSeries(result.series);
+    return result.finished ? "series-finished" : "next-game";
   }
 
   useEffect(() => {

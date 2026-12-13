@@ -46,7 +46,7 @@ import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
 import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { afterCommit, readStorageItem, runAtomically, safeRemoveItem, safeSetItem } from "@/app/utils/safeStorage";
 import { readGameLog, type GameLogRow } from "@/app/draft-engine/gameLogStorage";
 import { getChampionById } from "@/app/draft-engine/draftEvaluator";
 
@@ -85,7 +85,7 @@ function readSeriesState(): SeriesState {
   if (typeof window === "undefined") return {};
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = readStorageItem(STORAGE_KEY);
     if (!raw) return {};
     return JSON.parse(raw) as SeriesState;
   } catch {
@@ -97,7 +97,7 @@ function saveSeriesState(state: SeriesState): boolean {
   if (typeof window === "undefined") return false;
 
   if (!safeSetItem(STORAGE_KEY, JSON.stringify(state))) return false;
-  window.dispatchEvent(new Event("rift-series-state-updated"));
+  afterCommit(() => window.dispatchEvent(new Event("rift-series-state-updated")));
   return true;
 }
 
@@ -656,13 +656,13 @@ export default function SeriesSchedule({
     if (!regularSeasonComplete) return;
 
     const { year, split } = getCurrentSplitInfo();
-    recordRegularSeasonAwards(league, year, split);
-
-    const alreadyShown = window.localStorage.getItem(awardsShownStorageKey) === "true";
-    if (alreadyShown) return;
-
-    // Fără marcaj salvat, dialogul ar apărea din nou la reload: se arată doar dacă s-a salvat.
-    if (!safeSetItem(awardsShownStorageKey, "true")) return;
+    const alreadyShown = readStorageItem(awardsShownStorageKey) === "true";
+    // STORAGE_SAFETY §2: premiile și marcajul împreună; nesalvat → dialogul nu apare (ar apărea din nou la reload).
+    const saved = runAtomically(() => {
+      recordRegularSeasonAwards(league, year, split);
+      if (!alreadyShown) safeSetItem(awardsShownStorageKey, "true");
+    });
+    if (alreadyShown || !saved) return;
     setSeasonAwards(getRegularSeasonAwards(league, year, split));
     setIsAwardsDialogOpen(true);
   }, [awardsShownStorageKey, league, regularSeasonComplete]);
@@ -750,20 +750,24 @@ export default function SeriesSchedule({
         team: winnerTeam.name,
         grade: 8.5,
       };
-    savePlayoffChampion(winnerTeam.name);
-    saveFinalsMvp(finalsMvp);
     // §10.1: titlul pe fiecare jucător al echipei campioane și Finals MVP (idempotent, deci și după reload).
-    const { year, split: splitName } = getCurrentSplitInfo();
-    recordRegularSeasonAwards(league, year, splitName);
-    const save = readJson<DraftSave>(SAVE_KEY);
-    recordSplitEndAwards({
-      league,
-      year,
-      split: splitName,
-      championTeamSlug: winnerTeam.slug,
-      rosterPlayerIds: Object.values(save?.updatedTeamRosters?.[winnerTeam.id] ?? {}),
-      finalsMvpPlayerId: finalsMvp.playerId ?? null,
+    // STORAGE_SAFETY §2: campioana, Finals MVP și premiile se salvează împreună; nesalvat → dialogul nu apare.
+    const saved = runAtomically(() => {
+      savePlayoffChampion(winnerTeam.name);
+      saveFinalsMvp(finalsMvp);
+      const { year, split: splitName } = getCurrentSplitInfo();
+      recordRegularSeasonAwards(league, year, splitName);
+      const save = readJson<DraftSave>(SAVE_KEY);
+      recordSplitEndAwards({
+        league,
+        year,
+        split: splitName,
+        championTeamSlug: winnerTeam.slug,
+        rosterPlayerIds: Object.values(save?.updatedTeamRosters?.[winnerTeam.id] ?? {}),
+        finalsMvpPlayerId: finalsMvp.playerId ?? null,
+      });
     });
+    if (!saved) return;
     open(`${split}-finals`, {
       open: true,
       round: roundCount,
@@ -795,31 +799,24 @@ export default function SeriesSchedule({
       await waitForPaint();
     }
 
-    let result: SeriesResult | null = null;
-
     try {
-      if (resolution === "simulated") {
-        const save = readJson<DraftSave>(SAVE_KEY);
-        const initialSeries = createInitialSeries(series.id, "__ai__", getSeriesMeta(series));
-        result = simulateAiVsAiSeries(initialSeries, save).result;
-      } else {
-        result = getDeterministicSeriesResult(
-          series,
-          leftTeam,
-          rightTeam,
-          resolution
-        );
-      }
-
-      if (!result) return false;
-
-      const nextState = {
-        ...readSeriesState(),
-        [series.id]: result,
-      };
-
-      // STORAGE_SAFETY §1: nesalvat (memoria plină) → seria rămâne nejucată, banner-ul spune de ce.
-      if (!saveSeriesState(nextState)) return false;
+      // STORAGE_SAFETY §2: jocurile seriei (jurnal, istoric, sezonul echipelor, MVP) și rezultatul ei se salvează
+      // împreună sau deloc. Nesalvat (memoria plină) → seria rămâne nejucată, banner-ul spune de ce.
+      let nextState: SeriesState | null = null;
+      const saved = runAtomically(() => {
+        let result: SeriesResult | null;
+        if (resolution === "simulated") {
+          const save = readJson<DraftSave>(SAVE_KEY);
+          const initialSeries = createInitialSeries(series.id, "__ai__", getSeriesMeta(series));
+          result = simulateAiVsAiSeries(initialSeries, save).result;
+        } else {
+          result = getDeterministicSeriesResult(series, leftTeam, rightTeam, resolution);
+        }
+        if (!result) return;
+        nextState = { ...readSeriesState(), [series.id]: result };
+        saveSeriesState(nextState);
+      });
+      if (!saved || !nextState) return false;
       setSeriesState(nextState);
       return true;
 
@@ -940,9 +937,9 @@ export default function SeriesSchedule({
 
   const handleReset = () => {
     if (typeof window !== "undefined") {
-      window.localStorage.removeItem(STORAGE_KEY);
-      window.localStorage.removeItem(ACTIVE_DRAFT_SERIES_KEY);
-      window.localStorage.removeItem(awardsShownStorageKey);
+      safeRemoveItem(STORAGE_KEY);
+      safeRemoveItem(ACTIVE_DRAFT_SERIES_KEY);
+      safeRemoveItem(awardsShownStorageKey);
     }
 
     setIsAwardsDialogOpen(false);

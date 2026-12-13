@@ -17,7 +17,7 @@ import {
   type SpiritLabel,
   type SpiritLabelConfig,
 } from "@/app/types/spirit";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -154,7 +154,7 @@ export function readSpiritStore(): PlayerSpiritStore {
   const storage = getLocalStorageSafe();
   if (!storage) return emptyStore();
 
-  const raw = storage.getItem(SPIRIT_STORAGE_KEY);
+  const raw = readStorageItem(SPIRIT_STORAGE_KEY);
   if (!raw) return emptyStore();
 
   try {
@@ -179,7 +179,7 @@ export function writeSpiritStore(store: PlayerSpiritStore): void {
 export function resetSpiritStore(): void {
   const storage = getLocalStorageSafe();
   if (!storage) return;
-  storage.removeItem(SPIRIT_STORAGE_KEY);
+  safeRemoveItem(SPIRIT_STORAGE_KEY);
 }
 
 // ─── Read helpers ───────────────────────────────────────────────────────────

@@ -1,5 +1,7 @@
 "use client";
 
+import { readStorageItem } from "@/app/utils/safeStorage";
+
 import { useEffect, useMemo, useState } from "react";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
@@ -773,7 +775,7 @@ export default function RostersPage() {
   useEffect(() => {
     // Salvarea și statisticile, recitite și când alt tab scrie în localStorage (evenimentul `storage`).
     const loadFromStorage = (resetSelection: boolean) => {
-      const rawSave = localStorage.getItem("rift-draft-save");
+      const rawSave = readStorageItem("rift-draft-save");
       let parsed: DraftSave | null = null;
       try {
         parsed = rawSave ? (JSON.parse(rawSave) as DraftSave) : null;

@@ -8,7 +8,7 @@ import type {
   ResolvedHistoryGameInput,
 } from "./playerHistoryTypes";
 import { ROLE_ORDER } from "./draftTypes";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
 
 export const PLAYER_HISTORY_STORAGE_KEY = "rift-player-history";
@@ -49,12 +49,12 @@ export function readPlayerHistoryStore(): PlayerHistoryStore {
   if (!storage) return {};
 
   // INTERNATIONALS A: parsat o dată per scriere (AI-ul din draft citește istoricul de mii de ori pe draft).
-  return readCached(PLAYER_HISTORY_STORAGE_KEY, () => parsePlayerHistoryStore(storage));
+  return readCached(PLAYER_HISTORY_STORAGE_KEY, () => parsePlayerHistoryStore());
 }
 
-function parsePlayerHistoryStore(storage: Storage): PlayerHistoryStore {
+function parsePlayerHistoryStore(): PlayerHistoryStore {
   try {
-    const raw = storage.getItem(PLAYER_HISTORY_STORAGE_KEY);
+    const raw = readStorageItem(PLAYER_HISTORY_STORAGE_KEY);
     if (!raw) return {};
 
     const parsed = JSON.parse(raw) as unknown;
@@ -118,7 +118,7 @@ export function resetPlayerHistoryStore() {
 
   const storage = getLocalStorageSafe();
   if (!storage) return;
-  storage.removeItem(PLAYER_HISTORY_STORAGE_KEY);
+  safeRemoveItem(PLAYER_HISTORY_STORAGE_KEY);
   invalidateStorageCache(PLAYER_HISTORY_STORAGE_KEY);
 }
 

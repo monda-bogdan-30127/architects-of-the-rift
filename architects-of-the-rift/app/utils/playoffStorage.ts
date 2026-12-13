@@ -1,5 +1,5 @@
 import type { FinalsMvpResult } from "./playoffTypes";
-import { safeSetItem } from "./safeStorage";
+import { safeSetItem, readStorageItem } from "./safeStorage";
 
 export const PLAYOFF_CHAMPION_KEY = "rift-playoff-champion";
 export const PLAYOFF_MVP_KEY = "rift-finals-mvp";
@@ -21,7 +21,7 @@ const playoffAckKey = (region: string, split: number) => `rift-playoff-ack-${reg
 
 export function getPlayoffAck(region: string, split: number): number {
   if (typeof window === "undefined") return 0;
-  const value = Number(window.localStorage.getItem(playoffAckKey(region, split)));
+  const value = Number(readStorageItem(playoffAckKey(region, split)));
   return Number.isFinite(value) ? value : 0;
 }
 

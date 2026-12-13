@@ -15,7 +15,7 @@ import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { FIRST_SPLIT_YEAR, SPLIT_ORDER, type SplitName } from "@/app/utils/splitHistoryStorage";
-import { safeSetItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { getAllProByRole, getMostPlayerOfTheMatch, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
 import { getAllPlayerStatSummaries, readGameLog, readStatSources, splitKey, type Competition } from "./gameLogStorage";
 
@@ -46,7 +46,7 @@ const awardKey = (award: AwardRecord) =>
 export function readAwards(): AwardRecord[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(AWARDS_KEY);
+    const raw = readStorageItem(AWARDS_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as AwardRecord[]).filter((entry) => entry && typeof entry.playerId === "string" && entry.league) : [];
   } catch {

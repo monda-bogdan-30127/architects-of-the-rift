@@ -1,14 +1,21 @@
-export function startNextSplit() {
+import { listStorageKeys, safeRemoveItem } from "@/app/utils/safeStorage";
+
+/** Cheile split-ului care se încheie (programul, draftul activ, marcajele premiilor de sezon). */
+export function clearSplitKeys() {
   if (typeof window === "undefined") return;
 
-  window.localStorage.removeItem("rift-series-state");
-  window.localStorage.removeItem("rift-active-series-draft");
+  safeRemoveItem("rift-series-state");
+  safeRemoveItem("rift-active-series-draft");
 
-  Object.keys(window.localStorage).forEach((key) => {
+  listStorageKeys().forEach((key) => {
     if (key.startsWith("rift-regular-season-awards-shown")) {
-      window.localStorage.removeItem(key);
+      safeRemoveItem(key);
     }
   });
+}
 
+/** STORAGE_SAFETY §2: apelantul curăță cheile în același commit cu restul sfârșitului de split, apoi reîncarcă. */
+export function startNextSplit() {
+  if (typeof window === "undefined") return;
   window.location.reload();
 }

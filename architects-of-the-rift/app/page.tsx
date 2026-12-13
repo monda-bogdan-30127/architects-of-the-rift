@@ -1,5 +1,7 @@
 "use client";
 
+import { safeRemoveItem, listStorageKeys } from "@/app/utils/safeStorage";
+
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -30,34 +32,37 @@ export default function HomePage() {
   }, []);
 
   const handleStartFreshGame = () => {
-    localStorage.removeItem(SAVE_KEY);
-    localStorage.removeItem(SERIES_SAVE_KEY);
-    localStorage.removeItem(ACTIVE_DRAFT_SERIES_KEY);
-    localStorage.removeItem(PLAYER_HISTORY_KEY);
-    localStorage.removeItem(PLAYER_SEASON_STATS_KEY);
-    localStorage.removeItem(PLAYER_SPIRIT_KEY);
-    localStorage.removeItem(SPIRIT_ACCUMULATOR_KEY);
-    localStorage.removeItem("rift-storage-version");
-    localStorage.removeItem("rift-player-kda-stats");
-    localStorage.removeItem("rift-player-mvp-stats");
-    localStorage.removeItem("rift-series-mvp-progress");
-    localStorage.removeItem("rift-team-season-champions"); // DRAFT_THINKING §7: favoriții de sezon pe echipă
+    safeRemoveItem(SAVE_KEY);
+    safeRemoveItem(SERIES_SAVE_KEY);
+    safeRemoveItem(ACTIVE_DRAFT_SERIES_KEY);
+    safeRemoveItem(PLAYER_HISTORY_KEY);
+    safeRemoveItem(PLAYER_SEASON_STATS_KEY);
+    safeRemoveItem(PLAYER_SPIRIT_KEY);
+    safeRemoveItem(SPIRIT_ACCUMULATOR_KEY);
+    safeRemoveItem("rift-storage-version");
+    safeRemoveItem("rift-player-kda-stats");
+    safeRemoveItem("rift-player-mvp-stats");
+    safeRemoveItem("rift-series-mvp-progress");
+    safeRemoveItem("rift-team-season-champions"); // DRAFT_THINKING §7: favoriții de sezon pe echipă
     // PLAYTEST_1_FIXES §9: jurnalul de joc, arhiva pe split și statisticile Legacy.
-    localStorage.removeItem("rift-game-log");
-    localStorage.removeItem("rift-split-archive");
-    localStorage.removeItem("rift-legacy-stats");
-    localStorage.removeItem("rift-awards"); // §10: premiile din joc
+    safeRemoveItem("rift-game-log");
+    safeRemoveItem("rift-split-archive");
+    safeRemoveItem("rift-legacy-stats");
+    safeRemoveItem("rift-awards"); // §10: premiile din joc
     // PLAYTEST_1_FIXES §7: calendarul o ia de la Winter 2027 (split-ul curent, istoricul, confirmările de rundă,
     // formatul pe split, campioana și Finals MVP ale ultimului split, dialogul de premii).
-    localStorage.removeItem("rift-current-split");
-    localStorage.removeItem("rift-split-history");
-    localStorage.removeItem("rift-playoff-champion");
-    localStorage.removeItem("rift-finals-mvp");
+    safeRemoveItem("rift-current-split");
+    safeRemoveItem("rift-split-history");
+    safeRemoveItem("rift-playoff-champion");
+    safeRemoveItem("rift-finals-mvp");
+    // INTERNATIONALS §5: faza sezonului și turneele; STORAGE_SAFETY §2: un jurnal rămas s-ar aplica peste jocul nou.
+    safeRemoveItem("rift-season-phase");
+    safeRemoveItem("rift-commit-journal");
     // INTERNATIONALS A: store-urile parsate din memorie (istoricul, sezonul pe echipă) nu mai sunt valabile.
     invalidateStorageCache();
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-regular-season-awards-shown"))
-      .forEach((key) => localStorage.removeItem(key));
+    listStorageKeys()
+      .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-regular-season-awards-shown") || key.startsWith("rift-international-"))
+      .forEach((key) => safeRemoveItem(key));
 
     router.push("/select-region");
   };

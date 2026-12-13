@@ -1,5 +1,7 @@
 "use client";
 
+import { safeRemoveItem } from "@/app/utils/safeStorage";
+
 import TeamLogo from "@/components/ui/TeamLogo";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -417,7 +419,7 @@ export default function DraftPage() {
   }
 
   function handleExitDraft() {
-    if (typeof window !== "undefined") window.localStorage.removeItem("rift-active-series-draft");
+    if (typeof window !== "undefined") safeRemoveItem("rift-active-series-draft");
     router.push("/gameplay-dashboard");
   }
 
