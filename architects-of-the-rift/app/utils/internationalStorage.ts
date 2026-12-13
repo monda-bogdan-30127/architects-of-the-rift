@@ -184,18 +184,40 @@ export function createInternationalRecord(id: InternationalId, year: number, pla
 
 /** Calificarea din liga userului (dialogul din §5.1), înainte ca celelalte ligi să termine. */
 export function getRegionQualification(id: InternationalId, year: number, region: InternationalRegion, regionPlacings: string[]): QualifiedTeam[] {
-  if (id !== "worlds") return regionQualifiers(id, region, regionPlacings);
-  // MSI-ul anului e deja jucat; fallback-ul de mai sus are nevoie de toate ligile doar când lipsește MSI-ul.
+  return getRegionQualifyRule(id, year, region)(regionPlacings);
+}
+
+/**
+ * Regula de calificare a unei ligi (aceeași ca la crearea turneului): din locurile din playoff, echipele calificate.
+ * La Worlds include câștigătoarea MSI (exclusă din locurile ligii ei) și locul în plus al regiunii de la MSI.
+ * QUALIFICATION_RACE §4.4: pagina „Road to” o aplică pe toate rezultatele posibile ale playoff-ului.
+ */
+export function getRegionQualifyRule(id: InternationalId, year: number, region: InternationalRegion): (regionPlacings: string[]) => QualifiedTeam[] {
+  if (id !== "worlds") return (regionPlacings) => regionQualifiers(id, region, regionPlacings);
+  const msi = readMsiOutcome(year);
+  // MSI-ul anului e deja jucat; fallback-ul (salvare fără MSI) are nevoie de toate ligile doar când lipsește MSI-ul.
+  return (regionPlacings) =>
+    regionQualifiers(
+      id,
+      region,
+      regionPlacings,
+      msi ?? {
+        champion: { slug: region === INTERNATIONAL_REGIONS[0] ? regionPlacings[0] : "", region: INTERNATIONAL_REGIONS[0] },
+        regionRanking: [...INTERNATIONAL_REGIONS],
+      },
+    );
+}
+
+/** Câștigătoarea și clasamentul regiunilor de la MSI-ul anului (null dacă salvarea nu are MSI-ul). */
+export function readMsiOutcome(year: number): MsiOutcome | null {
   const result = readInternationalRecord("msi", year)?.result;
   const championRegion = result ? (teams.find((team) => team.slug === result.championSlug)?.region as InternationalRegion | undefined) : undefined;
-  const msi: MsiOutcome =
-    result && championRegion
-      ? { champion: { slug: result.championSlug, region: championRegion }, regionRanking: result.regionRanking }
-      : {
-          champion: { slug: region === INTERNATIONAL_REGIONS[0] ? regionPlacings[0] : "", region: INTERNATIONAL_REGIONS[0] },
-          regionRanking: [...INTERNATIONAL_REGIONS],
-        };
-  return regionQualifiers(id, region, regionPlacings, msi);
+  return result && championRegion ? { champion: { slug: result.championSlug, region: championRegion }, regionRanking: result.regionRanking } : null;
+}
+
+/** Clasamentul regiunilor de la First Stand-ul anului (null dacă lipsește: salvare veche). */
+export function readFirstStandRanking(year: number): InternationalRegion[] | null {
+  return readInternationalRecord("first-stand", year)?.result?.regionRanking ?? null;
 }
 
 /** „LCK's 2nd seed”, „MSI champion”, „LEC's 4th seed (MSI extra slot)”. */
