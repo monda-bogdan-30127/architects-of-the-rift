@@ -1,5 +1,6 @@
 "use client";
 
+import { findSeriesMeta } from "@/app/utils/seriesLookup";
 import { useEffect, useMemo, useState } from "react";
 import { teams } from "@/app/data/teams";
 import type { Role } from "@/app/types/champion";
@@ -51,7 +52,9 @@ export function useDraftEngine(seriesId: string) {
     setSeries(
       savedActiveSeries && savedActiveSeries.seriesId === seriesId
         ? normalizeActiveDraftSeries(savedActiveSeries, save?.controlledTeamSlug ?? null)
-        : createInitialSeries(seriesId, save?.controlledTeamSlug ?? "")
+        : // INTERNATIONALS §2: fără seria activă salvată, formatul vine din definiția seriei (programul ligii sau
+          // starea turneului), nu din id (un Swiss Bo1 ar deveni Bo3).
+          createInitialSeries(seriesId, save?.controlledTeamSlug ?? "", findSeriesMeta(seriesId))
     );
   }
 
