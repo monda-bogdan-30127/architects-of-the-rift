@@ -304,6 +304,24 @@ function gameDiffs(series: InternationalSeries[], seriesState: SeriesState): Map
 /** Locurile din playoff-ul fiecărei ligi (§4.1), de la locul 1 în jos. */
 export type LeaguePlacings = Record<InternationalRegion, string[]>;
 
+/** Ce intră în calificarea la Worlds din MSI: câștigătoarea și clasamentul regiunilor. */
+export type MsiOutcome = { champion: { slug: string; region: InternationalRegion }; regionRanking: InternationalRegion[] };
+
+/**
+ * Echipele calificate dintr-o singură ligă (dialogul de calificare din §5.1 o știe înaintea celorlalte ligi), cu
+ * aceleași reguli ca la crearea turneului. La Worlds include câștigătoarea MSI, dacă e din liga asta.
+ */
+export function regionQualifiers(id: InternationalId, region: InternationalRegion, regionPlacings: string[], msi?: MsiOutcome): QualifiedTeam[] {
+  const slots = INTERNATIONAL_FORMATS[id].slots[region];
+  if (id !== "worlds" || !msi) return qualify({ [region]: regionPlacings } as LeaguePlacings, region, slots);
+  const extraRegion = msi.regionRanking.find((entry) => entry !== msi.champion.region);
+  const quota = slots + (region === extraRegion ? 1 : 0);
+  const league = qualify({ [region]: regionPlacings } as LeaguePlacings, region, quota, msi.champion.slug).map((team) =>
+    team.leagueSeed > slots ? { ...team, via: "msi-extra" as const } : team,
+  );
+  return msi.champion.region === region ? [{ slug: msi.champion.slug, region, leagueSeed: 0, via: "msi-champion" }, ...league] : league;
+}
+
 function qualify(placings: LeaguePlacings, region: InternationalRegion, count: number, exclude?: string): QualifiedTeam[] {
   return placings[region]
     .filter((slug) => slug !== exclude)
@@ -358,16 +376,9 @@ export function createWorlds(
   msiChampion: { slug: string; region: InternationalRegion },
   msiRegionRanking: InternationalRegion[],
 ): InternationalState {
-  const format = INTERNATIONAL_FORMATS.worlds;
-  const extraRegion = msiRegionRanking.find((region) => region !== msiChampion.region)!;
-  const leagueTeams = INTERNATIONAL_REGIONS.flatMap((region) => {
-    const quota = format.slots[region] + (region === extraRegion ? 1 : 0);
-    return qualify(placings, region, quota, msiChampion.slug).map((team) =>
-      team.leagueSeed > format.slots[region] ? { ...team, via: "msi-extra" as const } : team,
-    );
-  });
-  const champion: QualifiedTeam = { slug: msiChampion.slug, region: msiChampion.region, leagueSeed: 0, via: "msi-champion" };
-  const teams = [champion, ...leagueTeams];
+  const msi: MsiOutcome = { champion: msiChampion, regionRanking: msiRegionRanking };
+  const all = INTERNATIONAL_REGIONS.flatMap((region) => regionQualifiers("worlds", region, placings[region], msi));
+  const teams = [...all.filter((team) => team.via === "msi-champion"), ...all.filter((team) => team.via !== "msi-champion")];
   const seeding = [...teams]
     .sort((a, b) => a.leagueSeed - b.leagueSeed || msiRegionRanking.indexOf(a.region) - msiRegionRanking.indexOf(b.region))
     .map((team) => team.slug);

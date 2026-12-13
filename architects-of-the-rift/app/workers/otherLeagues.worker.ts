@@ -5,10 +5,11 @@
 import { loadWorkerSnapshot, workerStore } from "./workerStorage";
 import { WorkerWriteTracker } from "@/app/draft-engine/workerWrites";
 import { catchUpOtherLeagueAwards, simulateNextOtherLeagueSeries } from "@/app/draft-engine/otherLeaguesSim";
+import { getInternationalProgress, simulateNextInternationalSeries } from "@/app/draft-engine/internationalSim";
 import { planOtherLeagues } from "@/app/utils/otherLeagues";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
-import type { OtherLeaguesWorkerRequest, OtherLeaguesWorkerResponse } from "./otherLeaguesMessages";
+import type { BackgroundTask, OtherLeaguesWorkerRequest, OtherLeaguesWorkerResponse } from "./otherLeaguesMessages";
 
 const SERIES_PER_POST = 5;
 
@@ -26,12 +27,21 @@ function wake() {
 const post = (message: OtherLeaguesWorkerResponse) => (self as unknown as Worker).postMessage(message);
 const yieldToMessages = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-function progress(userRegion: string) {
-  const plan = planOtherLeagues(userRegion, JSON.parse(workerStore.get("rift-series-state") ?? "{}"));
+function progress(task: BackgroundTask) {
+  const seriesState = JSON.parse(workerStore.get("rift-series-state") ?? "{}");
+  if (task.kind === "international") return getInternationalProgress(task.id, task.year, seriesState);
+  const plan = planOtherLeagues(task.userRegion, seriesState);
   return { doneSeries: plan.doneSeries, totalSeries: plan.totalSeries };
 }
 
-async function run(snapshot: Record<string, string>, userRegion: string, splitIndex: number) {
+/** Un pas: următoarea serie a sarcinii (null = gata). La ligi, `milestone` = o ligă și-a terminat o etapă. */
+function step(task: BackgroundTask, save: DraftSave | null): { games: number; milestone: boolean } | null {
+  if (task.kind === "leagues") return simulateNextOtherLeagueSeries(task.userRegion, save);
+  const next = simulateNextInternationalSeries(task.id, task.year, save, task.userTeamSlug);
+  return next ? { games: next.games, milestone: false } : null;
+}
+
+async function run(snapshot: Record<string, string>, task: BackgroundTask, splitIndex: number) {
   const runId = ++generation;
   loadWorkerSnapshot(snapshot);
   invalidateStorageCache();
@@ -40,21 +50,22 @@ async function run(snapshot: Record<string, string>, userRegion: string, splitIn
   let sincePost = 0;
   let games = 0;
   try {
-    catchUpOtherLeagueAwards(userRegion, save);
+    if (task.kind === "leagues") catchUpOtherLeagueAwards(task.userRegion, save);
     for (;;) {
       while (paused && runId === generation) await new Promise<void>((resolve) => resumeWaiters.push(resolve));
       if (runId !== generation) return;
-      const step = simulateNextOtherLeagueSeries(userRegion, save);
-      if (step) {
+      const done = step(task, save);
+      if (done) {
         sincePost += 1;
-        games += step.games;
+        games += done.games;
       }
-      if (!step || step.milestone || sincePost >= SERIES_PER_POST) {
-        post({ type: "writes", writes: tracker.collect(), games, ...progress(userRegion) });
+      // La turneu, fiecare serie se trimite imediat (progresul pe meciuri de pe ecranul „Preparing”).
+      if (!done || done.milestone || task.kind === "international" || sincePost >= SERIES_PER_POST) {
+        post({ type: "writes", writes: tracker.collect(), games, ...progress(task) });
         sincePost = 0;
         games = 0;
       }
-      if (!step) {
+      if (!done) {
         post({ type: "done" });
         return;
       }
@@ -70,7 +81,7 @@ self.onmessage = (event: MessageEvent<OtherLeaguesWorkerRequest>) => {
   if (message.type === "start") {
     paused = false;
     wake();
-    void run(message.snapshot, message.userRegion, message.splitIndex);
+    void run(message.snapshot, message.task, message.splitIndex);
   } else if (message.type === "pause") {
     paused = true;
   } else if (message.type === "resume") {

@@ -199,3 +199,13 @@ export function describeInternationalFormat(id: InternationalId): string[] {
       ];
   }
 }
+
+/** Câte serii are fiecare turneu (progresul simulării pe ecranul „Preparing”): grupe 2 × 5 + 3; Play-In 5 + 14; Swiss 33 + 7. */
+export const INTERNATIONAL_SERIES_COUNT: Record<InternationalId, number> = {
+  "first-stand": 2 * GSL_4.matches.length + SINGLE_ELIMINATION_4.matches.length,
+  msi: GSL_4.matches.length + MSI_BRACKET.matches.length,
+  worlds: 8 + 8 + 8 + 6 + 3 + SINGLE_ELIMINATION_8.matches.length,
+};
+
+/** „MSI 2027”. */
+export const formatInternationalLabel = (id: InternationalId, year: number) => `${INTERNATIONAL_FORMATS[id].name} ${year}`;

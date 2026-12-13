@@ -127,41 +127,77 @@ export function buildLeagueOwnership(save: DraftSave | null) {
   const teamRegion = new Map(teams.map((team) => [team.slug, team.region.toLowerCase()]));
   const teamsById = new Map(teams.map((team) => [team.id, team]));
   const playerRegion = new Map<string, string>();
+  const playerTeam = new Map<string, string>();
   for (const [teamId, roster] of Object.entries(save?.updatedTeamRosters ?? {})) {
-    const region = teamsById.get(teamId)?.region.toLowerCase();
-    if (!region) continue;
-    for (const playerId of Object.values(roster as Record<Role, string>)) if (playerId) playerRegion.set(playerId, region);
+    const team = teamsById.get(teamId);
+    if (!team) continue;
+    for (const playerId of Object.values(roster as Record<Role, string>)) {
+      if (!playerId) continue;
+      playerRegion.set(playerId, team.region.toLowerCase());
+      playerTeam.set(playerId, team.slug);
+    }
   }
-  return { teamRegion, playerRegion };
+  return { teamRegion, playerRegion, playerTeam };
 }
 
 export type LeagueOwnership = ReturnType<typeof buildLeagueOwnership>;
 
 /**
- * Aplică scrierile worker-ului (în ordinea cozii). O entitate din liga userului (sau fără ligă cunoscută) e o eroare:
- * în dezvoltare aruncă, în producție e ignorată, cu console.warn. Întoarce numărul de serii aplicate.
+ * Ce are voie să scrie worker-ul: celelalte ligi (tot ce nu e din liga userului) sau un turneu internațional (seriile
+ * turneului și tot ce nu e al echipei userului; userul nu joacă în timpul simulării, deci nimic nu se suprapune).
  */
-export function applyWorkerWrites(writes: WorkerWrites, userRegion: string, ownership: LeagueOwnership): number {
-  const own = userRegion.toLowerCase();
-  const allowed = (region: string | undefined, what: string) => {
-    if (region && region !== own) return true;
-    const message = `[other leagues] the worker touched ${what} (${region ?? "unknown league"}), which belongs to the user's league or none`;
+export type WorkerScope =
+  | { kind: "leagues"; userRegion: string }
+  | { kind: "international"; competitionId: string; seriesPrefix: string; userTeamSlug: string };
+
+/**
+ * Aplică scrierile worker-ului (în ordinea cozii). O entitate din afara scope-ului (liga userului, echipa userului sau
+ * fără ligă cunoscută) e o eroare: în dezvoltare aruncă, în producție e ignorată, cu console.warn. Întoarce numărul de
+ * serii aplicate.
+ */
+export function applyWorkerWrites(writes: WorkerWrites, scope: WorkerScope, ownership: LeagueOwnership): number {
+  const reject = (what: string) => {
+    const message =
+      scope.kind === "leagues"
+        ? `[other leagues] the worker touched ${what}, which belongs to the user's league or none`
+        : `[international] the worker touched ${what}, which belongs to the user's team or is outside the tournament`;
     if (process.env.NODE_ENV !== "production") throw new Error(message);
     console.warn(message);
     return false;
   };
-  const pick = <T>(entries: Record<string, T>, regionOf: (id: string) => string | undefined, kind: string) =>
-    Object.fromEntries(Object.entries(entries).filter(([id]) => allowed(regionOf(id), `${kind} ${id}`)));
+  const own = scope.kind === "leagues" ? scope.userRegion.toLowerCase() : "";
+  const userTeam = scope.kind === "international" ? scope.userTeamSlug : "";
+  const leagueOk = (region: string | undefined, what: string) => (region && region !== own ? true : reject(`${what} (${region ?? "unknown league"})`));
+  const teamOk = (teamSlug: string | undefined, what: string) => (teamSlug && teamSlug !== userTeam ? true : reject(`${what} (${teamSlug ?? "no team"})`));
+  // În turneu, un jucător fără echipă în salvare (liber de contract) nu are cum să joace: tot o eroare.
+  const allowedSeries = (id: string) => {
+    if (scope.kind === "leagues") return leagueOk(id.split("-")[0], `series ${id}`);
+    const { leftTeamSlug, rightTeamSlug } = { leftTeamSlug: id.split("-").at(-2), rightTeamSlug: id.split("-").at(-1) };
+    return id.startsWith(scope.seriesPrefix) && leftTeamSlug !== userTeam && rightTeamSlug !== userTeam ? true : reject(`series ${id}`);
+  };
+  const allowedPlayer = (id: string, kind: string) =>
+    scope.kind === "leagues" ? leagueOk(ownership.playerRegion.get(id), `${kind} ${id}`) : teamOk(ownership.playerTeam.get(id), `${kind} ${id}`);
+  const allowedTeam = (id: string, kind: string) =>
+    scope.kind === "leagues" ? leagueOk(ownership.teamRegion.get(id), `${kind} ${id}`) : teamOk(ownership.teamRegion.has(id) ? id : undefined, `${kind} ${id}`);
+  const pick = <T>(entries: Record<string, T>, allowed: (id: string) => boolean) =>
+    Object.fromEntries(Object.entries(entries).filter(([id]) => allowed(id)));
 
-  const seriesState = pick(writes.seriesState, (id) => id.split("-")[0], "series");
-  const playerHistory = pick(writes.playerHistory, (id) => ownership.playerRegion.get(id), "player history");
-  const teamSeason = pick(writes.teamSeason, (id) => ownership.teamRegion.get(id), "team season");
-  const mvpStats = pick(writes.mvpStats, (id) => ownership.playerRegion.get(id), "MVP stats");
+  const seriesState = pick(writes.seriesState, allowedSeries);
+  const playerHistory = pick(writes.playerHistory, (id) => allowedPlayer(id, "player history"));
+  const teamSeason = pick(writes.teamSeason, (id) => allowedTeam(id, "team season"));
+  const mvpStats = pick(writes.mvpStats, (id) => allowedPlayer(id, "MVP stats"));
   const gameLogRows = writes.gameLogRows.filter((row) =>
-    allowed(row.competition.type === "league" ? row.competition.id : undefined, `game log row ${row.seriesId}`),
+    scope.kind === "leagues"
+      ? leagueOk(row.competition.type === "league" ? row.competition.id : undefined, `game log row ${row.seriesId}`)
+      : row.competition.type === "international" && row.competition.id === scope.competitionId
+        ? teamOk(row.teamSlug, `game log row ${row.seriesId}`)
+        : reject(`game log row ${row.seriesId}`),
   );
+  // Premiile turneului le scrie firul principal (§5.4), deci în turneu worker-ul nu scrie niciunul.
   const awards = writes.awards.filter((award) =>
-    allowed(award.league.type === "league" ? award.league.id : undefined, `award ${award.award} ${award.playerId}`),
+    scope.kind === "leagues"
+      ? leagueOk(award.league.type === "league" ? award.league.id : undefined, `award ${award.award} ${award.playerId}`)
+      : reject(`award ${award.award} ${award.playerId}`),
   );
 
   if (Object.keys(playerHistory).length > 0) {

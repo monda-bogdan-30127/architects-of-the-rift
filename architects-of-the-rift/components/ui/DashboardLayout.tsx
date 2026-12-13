@@ -11,9 +11,11 @@ type DashboardLayoutProps = {
   header: React.ReactNode;
   region: string;
   children: React.ReactNode;
+  /** INTERNATIONALS §5.2: coloana din dreapta în modul turneu (grupele, Swiss-ul, bracket-ul) în locul clasamentului. */
+  aside?: React.ReactNode;
 };
 
-export default function DashboardLayout({ header, region, children }: DashboardLayoutProps) {
+export default function DashboardLayout({ header, region, children, aside }: DashboardLayoutProps) {
   return (
     <main className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       <div
@@ -39,7 +41,7 @@ export default function DashboardLayout({ header, region, children }: DashboardL
         </div>
 
         <div style={{ position: "sticky", top: 16, alignSelf: "start" }}>
-          <RegionalStandings region={region} />
+          {aside ?? <RegionalStandings region={region} />}
         </div>
       </div>
     </main>

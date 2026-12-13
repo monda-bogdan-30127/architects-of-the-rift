@@ -236,7 +236,7 @@ function AwardsDialog({
 }
 
 /** UI_FIXES_2 B3: un joc dintr-o serie terminată, din `rift-game-log` (doar citire). */
-type GameDetail = {
+export type GameDetail = {
   gameNumber: number;
   winnerTeamSlug: string;
   blueTeamSlug: string;
@@ -245,7 +245,7 @@ type GameDetail = {
 };
 
 /** Rândurile jurnalului grupate pe serie și pe joc (câștigătorul, partea albastră, kill-urile, MVP-ul). */
-function buildGameDetails(rows: GameLogRow[]): Record<string, GameDetail[]> {
+export function buildGameDetails(rows: GameLogRow[]): Record<string, GameDetail[]> {
   const bySeries: Record<string, Record<number, GameDetail>> = {};
   for (const row of rows) {
     const games = (bySeries[row.seriesId] ??= {});
@@ -292,11 +292,13 @@ type SeriesCardProps = {
   games: GameDetail[];
   expanded: boolean;
   onToggle: () => void;
+  /** INTERNATIONALS §5.2: regiunea fiecărei echipe („LCK”), în label mic lângă abreviere. */
+  teamTags?: { left: string; right: string };
 };
 
 const LOSER_OPACITY = 0.45;
 
-function SeriesCard({
+export function SeriesCard({
   series,
   leftTeam,
   rightTeam,
@@ -313,6 +315,7 @@ function SeriesCard({
   games,
   expanded,
   onToggle,
+  teamTags,
 }: SeriesCardProps) {
   const isCompleted = Boolean(result);
   // B3: se extinde doar dacă jurnalul are jocurile seriei (salvările vechi / rezultatul determinist nu au).
@@ -367,6 +370,7 @@ function SeriesCard({
               <p className="label text-[var(--text-primary)]" style={sideStyle(leftTeam)}>
                 {leftTeam.abbreviation}
               </p>
+              {teamTags && <RegionTag region={teamTags.left} />}
 
               <span style={logoStyle(leftTeam)}>
                 <TeamLogo team={leftTeam} size={40} />
@@ -398,6 +402,7 @@ function SeriesCard({
                 <TeamLogo team={rightTeam} size={40} />
               </span>
 
+              {teamTags && <RegionTag region={teamTags.right} />}
               <p className="label text-[var(--text-primary)]" style={sideStyle(rightTeam)}>
                 {rightTeam.abbreviation}
               </p>
@@ -487,6 +492,27 @@ function SeriesCard({
         </p>
       </div>
     </div>
+  );
+}
+
+/** INTERNATIONALS §5.2: regiunea unei echipe la turneele internaționale, în label mic. */
+export function RegionTag({ region }: { region: string }) {
+  return (
+    <span
+      className="uppercase"
+      style={{
+        fontSize: 10,
+        lineHeight: "14px",
+        fontWeight: 700,
+        letterSpacing: "0.06em",
+        padding: "0 5px",
+        borderRadius: 4,
+        border: "1px solid var(--border-default)",
+        color: "var(--text-secondary)",
+      }}
+    >
+      {region}
+    </span>
   );
 }
 

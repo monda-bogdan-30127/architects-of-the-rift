@@ -28,6 +28,20 @@ import { whenOtherLeaguesDone } from "@/app/utils/otherLeaguesController";
 import { LEAGUE_REGIONS } from "@/app/utils/otherLeagues";
 import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
+import FormatDetails from "@/components/ui/FormatDetails";
+import { PreparingStep, QualificationStep, SimulatingStep, TournamentMode } from "@/components/InternationalFlow";
+import {
+  getInternationalAfterSplit,
+  readInternationalRecord,
+  readSeasonPhase,
+  recordInternationalAwards,
+  SEASON_PHASE_EVENT,
+  writeSeasonPhase,
+  type SeasonPhase,
+} from "@/app/utils/internationalStorage";
+import { PLAYOFF_CHAMPION_KEY, PLAYOFF_MVP_KEY } from "@/app/utils/playoffStorage";
+import { readJson, SAVE_KEY } from "@/app/draft-engine/draftEngine";
+import type { FinalsMvpResult } from "@/app/utils/playoffTypes";
 
 type DraftSave = {
   region: string;
@@ -86,42 +100,31 @@ export default function GameplayDashboardPage() {
 
   const dashboardLabel = getDashboardLabel(controlledTeam);
 
+  // INTERNATIONALS §5.5: faza sezonului (split sau pasul internaționalei de după el).
+  const [phase, setPhase] = useState<SeasonPhase | null>(null);
+  useEffect(() => {
+    const sync = () => setPhase(readSeasonPhase());
+    sync();
+    window.addEventListener(SEASON_PHASE_EVENT, sync);
+    return () => window.removeEventListener(SEASON_PHASE_EVENT, sync);
+  }, []);
+  const international = phase && phase !== "split" ? phase : null;
+
   async function handlePlayoffContinue() {
     if (playoffDialog.isFinal && playoffDialog.finalsMvp) {
       if (startingNextSplit.current) return;
       startingNextSplit.current = true;
-      // INTERNATIONALS §1: spinner-ul pe buton înainte de arhivare; reîncărcarea din startNextSplit îl închide.
-      setEndingSplit(true);
-      await waitForPaint();
-      const split = getCurrentSplit();
       // §1: protecție la dublu click / reload: un split se arhivează o singură dată.
-      if (isSplitArchived(split)) {
-        setEndingSplit(false);
+      if (isSplitArchived(getCurrentSplit())) {
         setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
         return;
       }
-      // INTERNATIONALS §3: arhiva și premiile de an au nevoie de split-ul complet al celorlalte ligi (până la ecranul
-      // „Preparing” din §5, butonul rămâne în loading cât se termină simularea lor).
-      await whenOtherLeaguesDone();
-      const regularSeasonMvp = getMvpRace(standingsRegion.toLowerCase())?.[0]?.name ?? "Player Name";
-
-      addSplitHistory({
-        split,
-        champion: playoffDialog.finalsMvp.team,
-        finalsMvp: playoffDialog.finalsMvp.playerName,
-        regularSeasonMvp,
-      });
-
-      // §9: jurnalul split-ului intră în arhivă (statisticile split-ului rămân în selectorul din Roster).
-      archiveGameLog();
-      // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
-      const splitInfo = getCurrentSplitInfo();
-      // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
-      if (splitInfo.split === "summer") {
-        for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
-      }
-      incrementSplit();
-      startNextSplit();
+      // INTERNATIONALS §5.1: după finală, calificarea la turneul de după split. Sfârșitul split-ului (premiile de an,
+      // arhiva, split-ul următor, §3.4) vine după dialogul de rezultate al turneului (finishSeason).
+      const { id, year } = getInternationalAfterSplit(getCurrentSplitInfo());
+      setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
+      startingNextSplit.current = false;
+      writeSeasonPhase({ international: id, year, step: "qualification" });
       return;
     }
 
@@ -129,6 +132,60 @@ export default function GameplayDashboardPage() {
     setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round);
     setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
     setPlayoffAckVersion((version) => version + 1);
+  }
+
+  /**
+   * INTERNATIONALS §5.3: CONTINUE din dialogul de rezultate al turneului: premiile turneului (§5.4), apoi sfârșitul
+   * split-ului mutat aici (§3.4): istoricul, arhiva jurnalului, Rookie of the Year după Summer, split-ul următor.
+   */
+  async function finishSeason() {
+    if (!international || startingNextSplit.current) return;
+    startingNextSplit.current = true;
+    // INTERNATIONALS §1: spinner-ul pe buton înainte de arhivare; reîncărcarea din startNextSplit îl închide.
+    setEndingSplit(true);
+    await waitForPaint();
+    const split = getCurrentSplit();
+    if (isSplitArchived(split)) {
+      writeSeasonPhase("split");
+      setEndingSplit(false);
+      startingNextSplit.current = false;
+      return;
+    }
+    await whenOtherLeaguesDone();
+    const splitInfo = getCurrentSplitInfo();
+    const record = readInternationalRecord(international.international, international.year);
+    if (record) recordInternationalAwards(record, splitInfo, readJson(SAVE_KEY));
+
+    const regularSeasonMvp = getMvpRace(standingsRegion.toLowerCase())?.[0]?.name ?? "Player Name";
+    let leagueFinalsMvp: FinalsMvpResult | null = null;
+    try {
+      leagueFinalsMvp = JSON.parse(window.localStorage.getItem(PLAYOFF_MVP_KEY) ?? "null") as FinalsMvpResult | null;
+    } catch {
+      leagueFinalsMvp = null;
+    }
+    addSplitHistory({
+      split,
+      champion: leagueFinalsMvp?.team ?? window.localStorage.getItem(PLAYOFF_CHAMPION_KEY) ?? "",
+      finalsMvp: leagueFinalsMvp?.playerName ?? "",
+      regularSeasonMvp,
+    });
+
+    // §9: jurnalul split-ului (cu jocurile turneului) intră în arhivă (statisticile rămân în selectorul din Roster).
+    archiveGameLog();
+    // §10.1: după Summer (ultimul split al anului), Rookie of the Year pe cele trei sezoane regulate ale anului.
+    // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
+    if (splitInfo.split === "summer") {
+      for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
+    }
+    writeSeasonPhase("split");
+    incrementSplit();
+    startNextSplit();
+  }
+
+  if (international && (international.step === "playing" || international.step === "results")) {
+    return (
+      <TournamentMode phase={international} controlledTeamSlug={controlledTeamSlug} finishing={endingSplit} onFinishSeason={finishSeason} />
+    );
   }
 
   return (
@@ -151,9 +208,18 @@ export default function GameplayDashboardPage() {
       <SeriesSchedule
         region={standingsRegion}
         controlledTeamSlug={controlledTeamSlug}
-        onOpenPlayoffResults={setPlayoffDialog}
+        // INTERNATIONALS §5: după finală (split-ul nu e încă arhivat) dialogul de playoff nu mai apare.
+        onOpenPlayoffResults={phase === "split" ? setPlayoffDialog : undefined}
         playoffAckVersion={playoffAckVersion}
       />
+
+      {international?.step === "qualification" && (
+        <QualificationStep phase={international} userRegion={standingsRegion} controlledTeamSlug={controlledTeamSlug} />
+      )}
+      {international?.step === "preparing" && (
+        <PreparingStep phase={international} userRegion={standingsRegion} controlledTeamSlug={controlledTeamSlug} />
+      )}
+      {international?.step === "simulating" && <SimulatingStep phase={international} />}
 
       <PlayoffResultsDialog
         open={playoffDialog.open}
@@ -165,54 +231,5 @@ export default function GameplayDashboardPage() {
         continueLoading={endingSplit}
       />
     </DashboardLayout>
-  );
-}
-
-/** UI_FIXES_2 A3: popover cu descrierea completă a formatului (închidere: click în afară sau Escape). */
-function FormatDetails({ lines }: { lines: string[] }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("mousedown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
-
-  return (
-    <div ref={containerRef} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="label cursor-pointer whitespace-nowrap text-[var(--primary)] hover:text-[var(--text-highlight)]"
-      >
-        FORMAT DETAILS
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Format details"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 flex w-[420px] flex-col gap-[6px] rounded-[12px] border bg-[var(--bg-elevated)] p-[16px] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
-          style={{ borderColor: "var(--border-strong)" }}
-        >
-          {lines.map((line) => (
-            <p key={line} className="body-small text-[var(--text-secondary)]">
-              {line}
-            </p>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }

@@ -1124,7 +1124,7 @@ function recordGameLog(args: {
   stage?: GameStage;
 }) {
   if (typeof window === "undefined") return;
-  const competition = args.competition ?? inferSeriesCompetition(args.blueTeamSlug);
+  const competition = args.competition ?? inferSeriesCompetition(args.blueTeamSlug, args.seriesId);
   const { year, split } = getCurrentSplitInfo();
   const stage = args.stage ?? inferSeriesStage(args.seriesId);
   recordGameLogRows(

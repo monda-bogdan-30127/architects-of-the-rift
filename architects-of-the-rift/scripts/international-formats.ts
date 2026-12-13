@@ -24,6 +24,7 @@ import {
   createWorlds,
   getLeaguePlacings,
   getPlayableSeries,
+  regionQualifiers,
   resolveInternational,
   swissBestOf,
   type InternationalState,
@@ -271,6 +272,12 @@ for (let index = 0; index < YEARS; index += 1) {
     for (const series of quarterfinals) {
       if (regionOf(series.leftTeamSlug) === regionOf(series.rightTeamSlug)) stats.quarterfinalSameRegion += 1;
       if (records.get(series.leftTeamSlug)!.opponents.includes(series.rightTeamSlug)) stats.quarterfinalRematches += 1;
+    }
+    // Dialogul de calificare (§5.1) folosește regionQualifiers: aceleași echipe ca turneul.
+    for (const region of INTERNATIONAL_REGIONS) {
+      const fromDialog = regionQualifiers("worlds", region, summerPlacings[region], { champion: msiChampion, regionRanking: msi.view.regionRanking! });
+      const inTournament = state.teams.filter((team) => team.region === region);
+      check(JSON.stringify(fromDialog) === JSON.stringify(inTournament), context, `${region} qualification dialog differs from the tournament`);
     }
     check(view.placements.length === WORLDS.teams, context, `${view.placements.length} placements`);
     check(view.championSlug !== null && view.runnerUpSlug !== null, context, "no champion");
