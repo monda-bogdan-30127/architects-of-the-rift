@@ -1,7 +1,11 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { useEntranceAnimation } from "@/app/hooks/useEntranceAnimation";
+import { INTERNATIONAL_FORMATS } from "@/app/data/internationalFormats";
+import { getInternationalAfterSplit, readSeasonPhase, SEASON_PHASE_EVENT } from "@/app/utils/internationalStorage";
+import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 
 type NavItem = {
   label: React.ReactNode;
@@ -35,6 +39,24 @@ const navItems: NavItem[] = [
   },
 ];
 
+// QUALIFICATION_RACE §1: „ROAD TO” / numele turneului care urmează (sau al celui în curs).
+const ROAD_TO_HREF = "/gameplay-dashboard/qualification";
+
+function subscribeTournament(onChange: () => void) {
+  window.addEventListener(SEASON_PHASE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(SEASON_PHASE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function readTournamentName(): string {
+  const phase = readSeasonPhase();
+  const id = phase === "split" ? getInternationalAfterSplit(getCurrentSplitInfo()).id : phase.international;
+  return INTERNATIONAL_FORMATS[id].name.toUpperCase();
+}
+
 function isActivePath(pathname: string, href: string) {
   if (href === "/gameplay-dashboard") {
     return pathname === href;
@@ -47,6 +69,21 @@ export default function DashboardSidebar() {
   const router = useRouter();
   const pathname = usePathname();
   const mounted = useEntranceAnimation("sidebar");
+  const tournamentName = useSyncExternalStore(subscribeTournament, readTournamentName, () => "");
+  const items: NavItem[] = [
+    ...navItems,
+    {
+      label: (
+        <>
+          ROAD TO
+          <br />
+          {tournamentName}
+        </>
+      ),
+      href: ROAD_TO_HREF,
+      icon: "/svg/qualification.svg",
+    },
+  ];
 
   return (
     <>
@@ -120,7 +157,7 @@ export default function DashboardSidebar() {
           </button>
 
           <nav className="flex w-full flex-col items-start gap-[8px]">
-            {navItems.map((item, index) => {
+            {items.map((item, index) => {
               const active = isActivePath(pathname, item.href);
               const animDelay = `${0.15 + index * 0.07}s`;
 
@@ -133,7 +170,7 @@ export default function DashboardSidebar() {
                     sidebar-nav-button
                     ${active ? "sidebar-nav-button-active" : ""}
                     ${mounted ? "sidebar-anim" : ""}
-                    flex h-[64px] w-[64px] flex-col items-center justify-center gap-[4px]
+                    flex min-h-[64px] w-[64px] flex-col items-center justify-center gap-[4px] py-[6px]
                     rounded-[8px] border ${clickableClass}
                   `}
                   style={{
