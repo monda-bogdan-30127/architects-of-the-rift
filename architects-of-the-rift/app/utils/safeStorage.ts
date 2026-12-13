@@ -20,6 +20,30 @@ export const STORAGE_FULL_EVENT = "rift-storage-full";
 export const STORAGE_LIMIT = 5_242_880;
 export const COMMIT_JOURNAL_KEY = "rift-commit-journal";
 
+// STORAGE_SAFETY §3: avertismentul din timp. Peste 80%: banner care nu blochează nimic. Peste 95%: banner-ul
+// „Save storage is full”, înainte să pice o scriere.
+export const STORAGE_WARN_RATIO = 0.8;
+export const STORAGE_FULL_RATIO = 0.95;
+export const STORAGE_USAGE_EVENT = "rift-storage-usage";
+
+let lastUsage: number | null = null;
+
+/** Ultima măsurătoare (null = încă nemăsurat): la încărcarea dashboard-ului și după fiecare writeAtomically. */
+export function getLastStorageUsage(): number | null {
+  return lastUsage;
+}
+
+function setUsage(usage: number) {
+  if (usage === lastUsage) return;
+  lastUsage = usage;
+  window.dispatchEvent(new Event(STORAGE_USAGE_EVENT));
+}
+
+/** Recalculează folosirea (dashboard-ul, la încărcare). */
+export function refreshStorageUsage() {
+  if (getStore()) setUsage(getStorageUsage());
+}
+
 type StorageFullState = { key: string; at: number } | null;
 let lastFailure: StorageFullState = null;
 
@@ -238,6 +262,7 @@ export function writeAtomically(entries: Record<string, string | null>): boolean
   const delta = changed.reduce((sum, [key, value]) => sum + entrySize(key, value) - entrySize(key, store.getItem(key)), 0);
   const usage = getStorageUsage();
   if (usage + delta + COMMIT_JOURNAL_KEY.length + journal.length > STORAGE_LIMIT) {
+    setUsage(usage);
     reportFull(changed[0][0]);
     return false;
   }
@@ -258,7 +283,11 @@ export function writeAtomically(entries: Record<string, string | null>): boolean
       if (abortAfter !== undefined && applied >= abortAfter) throw new TestAbort();
     });
   } catch (error) {
-    if (error instanceof TestAbort) throw new Error(`[test] writeAtomically stopped after ${abortAfter} key(s); the journal stays`);
+    if (error instanceof TestAbort) {
+      // Ca o pagină închisă: nicio altă scriere din pagina asta nu trece peste commit-ul neterminat.
+      journalPending = true;
+      throw new Error(`[test] writeAtomically stopped after ${abortAfter} key(s); the journal stays`);
+    }
     // Nu trebuia să se întâmple (spațiul a fost verificat): jurnalul rămâne și se aplică înaintea oricărei alte scrieri.
     journalPending = true;
     console.error("[storage] a commit stopped halfway; the journal will be applied again", error);
@@ -266,6 +295,7 @@ export function writeAtomically(entries: Record<string, string | null>): boolean
     return false;
   }
   store.removeItem(COMMIT_JOURNAL_KEY);
+  setUsage(usage + delta);
   return true;
 }
 
