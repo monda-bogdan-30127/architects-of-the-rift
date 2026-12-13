@@ -93,11 +93,12 @@ function readSeriesState(): SeriesState {
   }
 }
 
-function saveSeriesState(state: SeriesState) {
-  if (typeof window === "undefined") return;
+function saveSeriesState(state: SeriesState): boolean {
+  if (typeof window === "undefined") return false;
 
-  safeSetItem(STORAGE_KEY, JSON.stringify(state));
+  if (!safeSetItem(STORAGE_KEY, JSON.stringify(state))) return false;
   window.dispatchEvent(new Event("rift-series-state-updated"));
+  return true;
 }
 
 function getDeterministicSeriesResult(
@@ -660,7 +661,8 @@ export default function SeriesSchedule({
     const alreadyShown = window.localStorage.getItem(awardsShownStorageKey) === "true";
     if (alreadyShown) return;
 
-    window.localStorage.setItem(awardsShownStorageKey, "true");
+    // Fără marcaj salvat, dialogul ar apărea din nou la reload: se arată doar dacă s-a salvat.
+    if (!safeSetItem(awardsShownStorageKey, "true")) return;
     setSeasonAwards(getRegularSeasonAwards(league, year, split));
     setIsAwardsDialogOpen(true);
   }, [awardsShownStorageKey, league, regularSeasonComplete]);
@@ -779,15 +781,15 @@ export default function SeriesSchedule({
   const handleResolveSeries = async (
     series: SeriesDefinition,
     resolution: "played" | "simulated"
-  ) => {
+  ): Promise<boolean> => {
     const leftTeam = teamsBySlug[series.leftTeamSlug];
     const rightTeam = teamsBySlug[series.rightTeamSlug];
 
-    if (!leftTeam || !rightTeam) return;
+    if (!leftTeam || !rightTeam) return false;
 
     if (resolution === "simulated") {
       // INTERNATIONALS §1: un click în plus în timpul simulării se ignoră.
-      if (resolvingSeriesId.current) return;
+      if (resolvingSeriesId.current) return false;
       resolvingSeriesId.current = series.id;
       setLoadingSeriesId(series.id);
       await waitForPaint();
@@ -809,15 +811,17 @@ export default function SeriesSchedule({
         );
       }
 
-      if (!result) return;
+      if (!result) return false;
 
       const nextState = {
         ...readSeriesState(),
         [series.id]: result,
       };
 
+      // STORAGE_SAFETY §1: nesalvat (memoria plină) → seria rămâne nejucată, banner-ul spune de ce.
+      if (!saveSeriesState(nextState)) return false;
       setSeriesState(nextState);
-      saveSeriesState(nextState);
+      return true;
 
       // PLAYTEST_1_FIXES §1: dialogurile de rundă le deschide efectul derivat din state (mai sus).
     } finally {
@@ -920,7 +924,8 @@ export default function SeriesSchedule({
         if (batchCancelled.current) break;
         // Seria poate fi deja rezolvată (alt tab / refresh): se sare.
         if (readSeriesState()[queue[index].id]) continue;
-        await handleResolveSeries(queue[index], "simulated");
+        // STORAGE_SAFETY §1: o serie nesalvată oprește lotul.
+        if (!(await handleResolveSeries(queue[index], "simulated"))) break;
         setBatchProgress({ done: index + 1, total: queue.length, label });
       }
     } finally {

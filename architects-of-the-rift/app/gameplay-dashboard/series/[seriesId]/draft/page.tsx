@@ -408,6 +408,8 @@ export default function DraftPage() {
       });
     });
     const result = finishCurrentGame();
+    // STORAGE_SAFETY §1: rezultatul nu s-a salvat (memoria plină): fără ecranul de rezultate, banner-ul spune de ce.
+    if (result === "unsaved") return;
     setSelectedChampionId(null);
     setOpenSwapRole(null);
     setResultsSeriesFinished(result === "series-finished");

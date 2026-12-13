@@ -1,5 +1,6 @@
 "use client";
 
+import { safeSetItem } from "@/app/utils/safeStorage";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -684,7 +685,8 @@ export default function DraftPage() {
       freeAgentPlayerIds: Array.from(freeAgentIds),
     };
 
-    localStorage.setItem("rift-draft-save", JSON.stringify(savePayload));
+    // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
+    if (!safeSetItem("rift-draft-save", JSON.stringify(savePayload))) return;
     router.push("/gameplay-dashboard");
   };
 

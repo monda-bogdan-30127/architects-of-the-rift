@@ -66,10 +66,12 @@ export function readSeasonPhase(): SeasonPhase {
 
 const INTERNATIONAL_FORMATS_BY_ID: Record<InternationalId, true> = { "first-stand": true, msi: true, worlds: true };
 
-export function writeSeasonPhase(phase: SeasonPhase) {
-  if (typeof window === "undefined") return;
-  safeSetItem(SEASON_PHASE_KEY, JSON.stringify(phase));
+/** false = nesalvat (memoria plină): pasul rămâne cel de dinainte. */
+export function writeSeasonPhase(phase: SeasonPhase): boolean {
+  if (typeof window === "undefined") return false;
+  if (!safeSetItem(SEASON_PHASE_KEY, JSON.stringify(phase))) return false;
   window.dispatchEvent(new Event(SEASON_PHASE_EVENT));
+  return true;
 }
 
 /** Turneul de după split-ul dat: Winter → First Stand, Spring → MSI, Summer → Worlds. */
@@ -110,9 +112,9 @@ export function readInternationalRecord(id: InternationalId, year: number): Inte
   }
 }
 
-export function writeInternationalRecord(record: InternationalRecord) {
-  if (typeof window === "undefined") return;
-  safeSetItem(internationalKey(record.state.id, record.state.year), JSON.stringify(record));
+export function writeInternationalRecord(record: InternationalRecord): boolean {
+  if (typeof window === "undefined") return false;
+  return safeSetItem(internationalKey(record.state.id, record.state.year), JSON.stringify(record));
 }
 
 /** Turneul cu rezultatele de acum; tragerile la sorți noi se salvează pe loc (aceleași după reîncărcare). */

@@ -1,16 +1,17 @@
 import type { FinalsMvpResult } from "./playoffTypes";
+import { safeSetItem } from "./safeStorage";
 
 export const PLAYOFF_CHAMPION_KEY = "rift-playoff-champion";
 export const PLAYOFF_MVP_KEY = "rift-finals-mvp";
 
-export function savePlayoffChampion(teamName: string) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(PLAYOFF_CHAMPION_KEY, teamName);
+export function savePlayoffChampion(teamName: string): boolean {
+  if (typeof window === "undefined") return false;
+  return safeSetItem(PLAYOFF_CHAMPION_KEY, teamName);
 }
 
-export function saveFinalsMvp(finalsMvp: FinalsMvpResult) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(PLAYOFF_MVP_KEY, JSON.stringify(finalsMvp));
+export function saveFinalsMvp(finalsMvp: FinalsMvpResult): boolean {
+  if (typeof window === "undefined") return false;
+  return safeSetItem(PLAYOFF_MVP_KEY, JSON.stringify(finalsMvp));
 }
 
 // PLAYTEST_1_FIXES §1 / §7 — ultima rundă de playoff confirmată (Continue în dialog), pe regiune și split (indexul):
@@ -24,8 +25,9 @@ export function getPlayoffAck(region: string, split: number): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-export function setPlayoffAck(region: string, split: number, round: number) {
-  if (typeof window === "undefined") return;
-  if (round <= getPlayoffAck(region, split)) return;
-  window.localStorage.setItem(playoffAckKey(region, split), String(round));
+/** false = confirmarea nu s-a salvat (memoria plină): dialogul rundei rămâne deschis. */
+export function setPlayoffAck(region: string, split: number, round: number): boolean {
+  if (typeof window === "undefined") return false;
+  if (round <= getPlayoffAck(region, split)) return true;
+  return safeSetItem(playoffAckKey(region, split), String(round));
 }

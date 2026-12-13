@@ -88,7 +88,7 @@ function normalizeJsonAtKey<T>(storage: Storage, key: string, normalizer: (raw: 
   try {
     const parsed = JSON.parse(raw);
     const normalized = normalizer(parsed);
-    storage.setItem(key, JSON.stringify(normalized));
+    safeSetItem(key, JSON.stringify(normalized));
   } catch {
     storage.removeItem(key);
   } finally {
@@ -133,7 +133,7 @@ export function migrateAllRiftStorage() {
   validateJsonAtKey(storage, PLAYER_SPIRIT_KEY);
   validateJsonAtKey(storage, SPIRIT_ACCUMULATOR_KEY);
 
-  storage.setItem(RIFT_STORAGE_VERSION_KEY, String(RIFT_STORAGE_VERSION));
+  safeSetItem(RIFT_STORAGE_VERSION_KEY, String(RIFT_STORAGE_VERSION));
 }
 
 export function resetRiftStorageVersion() {
@@ -165,7 +165,7 @@ export function resolveSplitFormatMode(splitIndex: number, seriesState: Record<s
   const stored = storage.getItem(key);
   if (stored === "current" || stored === "legacy") return stored;
   const mode = Object.keys(seriesState).length > 0 ? "legacy" : "current";
-  storage.setItem(key, mode);
+  safeSetItem(key, mode);
   return mode;
 }
 

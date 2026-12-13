@@ -139,7 +139,8 @@ export function useDraftEngine(seriesId: string) {
     patchCurrentGame((game) => swapAssignedRoles(game, side, sourceRole, targetRole));
   }
 
-  function finishCurrentGame(): "series-finished" | "next-game" | "idle" {
+  /** "unsaved": rezultatul seriei nu s-a putut salva (memoria plină); seria rămâne cum era. */
+  function finishCurrentGame(): "series-finished" | "next-game" | "idle" | "unsaved" {
     if (!series || !currentGame) return "idle";
 
     const completedSeries = completeCurrentGame(series, draftSave);
@@ -153,10 +154,7 @@ export function useDraftEngine(seriesId: string) {
       const resolved = resolveSeriesResult(completedSeries);
 
       if (resolved) {
-        writeJson(SERIES_STATE_KEY, {
-          ...existingSeriesState,
-          [completedSeries.seriesId]: resolved,
-        });
+        if (!writeJson(SERIES_STATE_KEY, { ...existingSeriesState, [completedSeries.seriesId]: resolved })) return "unsaved";
         window.dispatchEvent(new Event("rift-series-state-updated"));
       }
 

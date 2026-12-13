@@ -48,6 +48,9 @@ import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
 import { waitForPaint } from "@/app/utils/waitForPaint";
 
+/** STORAGE_SAFETY §1: un pas care nu s-a putut salva (memoria plină) nu trece mai departe. */
+const SAVE_FAILED_TEXT = "The game could not be saved: storage is full.";
+
 /** §5.1 pct. 3: ecranul „Preparing” rămâne cel puțin atât, chiar dacă totul era gata. */
 const MIN_PREPARING_MS = 1500;
 
@@ -139,7 +142,7 @@ export function PreparingStep({ phase, userRegion, controlledTeamSlug }: { phase
         resolveStoredInternational(record, readSeriesState());
         await sleep(Math.max(0, MIN_PREPARING_MS - (performance.now() - started)));
         const qualified = record.state.teams.some((team) => team.slug === controlledTeamSlug);
-        writeSeasonPhase({ ...phase, step: qualified ? "playing" : "simulating" });
+        if (!writeSeasonPhase({ ...phase, step: qualified ? "playing" : "simulating" })) setStatus(SAVE_FAILED_TEXT);
       } finally {
         runningSteps.delete(key);
       }
@@ -150,22 +153,26 @@ export function PreparingStep({ phase, userRegion, controlledTeamSlug }: { phase
 }
 
 // ─── Simularea turneului (userul nu joacă) ──────────────────────────────────
-/** Turneul terminat: rezultatul (cu Finals MVP) se scrie o singură dată în înregistrare. */
-function storeResult(record: InternationalRecord): boolean {
+/**
+ * Turneul terminat: rezultatul (cu Finals MVP) se scrie o singură dată în înregistrare. "pending" = turneul nu s-a
+ * terminat; "unsaved" = memoria e plină (STORAGE_SAFETY §1).
+ */
+function storeResult(record: InternationalRecord): "stored" | "pending" | "unsaved" {
   const view = resolveStoredInternational(record, readSeriesState());
   const result = buildInternationalResult(view);
-  if (!result) return false;
+  if (!result) return "pending";
   if (!record.result) {
+    if (!writeInternationalRecord({ ...record, result })) return "unsaved";
     record.result = result;
-    writeInternationalRecord(record);
   }
-  return true;
+  return "stored";
 }
 
 export function SimulatingStep({ phase }: { phase: InternationalPhase }) {
   const label = formatInternationalLabel(phase.international, phase.year);
   const initial = useMemo(() => getInternationalProgress(phase.international, phase.year, typeof window === "undefined" ? {} : readSeriesState()), [phase]);
   const [progress, setProgress] = useState(initial);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     const show = () => {
@@ -188,14 +195,25 @@ export function SimulatingStep({ phase }: { phase: InternationalPhase }) {
         if (!record) return;
         // Dacă worker-ul n-a putut termina: restul pe firul principal, cu o pauză de desen între serii.
         const save = readJson<DraftSave>(SAVE_KEY);
-        while (!storeResult(record)) {
+        let stored = storeResult(record);
+        while (stored === "pending") {
           const step = simulateNextInternationalSeries(phase.international, phase.year, save, save?.controlledTeamSlug ?? "");
           setProgress(getInternationalProgress(phase.international, phase.year, readSeriesState()));
           if (!step) break;
+          if (!step.saved) {
+            stored = "unsaved";
+            break;
+          }
           await waitForPaint();
+          stored = storeResult(record);
+        }
+        // STORAGE_SAFETY §1: fără rezultat salvat, pasul nu trece la „results”.
+        if (stored !== "stored") {
+          if (stored === "unsaved") setSaveFailed(true);
+          return;
         }
         await sleep(Math.max(0, MIN_PREPARING_MS - (performance.now() - started)));
-        writeSeasonPhase({ ...phase, step: "results" });
+        if (!writeSeasonPhase({ ...phase, step: "results" })) setSaveFailed(true);
       } finally {
         runningSteps.delete(key);
       }
@@ -205,7 +223,7 @@ export function SimulatingStep({ phase }: { phase: InternationalPhase }) {
   return (
     <PreparingScreen
       title={label}
-      status={`Simulating ${label}… ${progress.doneSeries} / ${progress.totalSeries} series`}
+      status={saveFailed ? SAVE_FAILED_TEXT : `Simulating ${label}… ${progress.doneSeries} / ${progress.totalSeries} series`}
       progress={progress.totalSeries ? progress.doneSeries / progress.totalSeries : null}
     />
   );
@@ -248,7 +266,7 @@ export function TournamentMode({
   // Turneul s-a terminat cu userul în el (a jucat finala sau a fost ultimul meci): rezultatele.
   useEffect(() => {
     if (!record || !view || phase.step !== "playing" || view.currentPhase !== null) return;
-    if (storeResult(record)) writeSeasonPhase({ ...phase, step: "results" });
+    if (storeResult(record) === "stored") writeSeasonPhase({ ...phase, step: "results" });
   }, [phase, record, view]);
 
   const userPlacement = view?.placements.find((placement) => placement.slug === controlledTeamSlug) ?? null;

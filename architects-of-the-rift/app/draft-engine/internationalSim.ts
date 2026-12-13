@@ -35,14 +35,14 @@ export function getInternationalProgress(id: InternationalId, year: number, seri
 
 /**
  * Simulează următoarea serie a turneului. null = turneul s-a terminat. O serie a echipei userului nu se simulează
- * aici (userul o joacă): dacă e următoarea, e o eroare de flux.
+ * aici (userul o joacă): dacă e următoarea, e o eroare de flux. `saved` = rezultatul s-a salvat.
  */
 export function simulateNextInternationalSeries(
   id: InternationalId,
   year: number,
   save: DraftSave | null,
   userTeamSlug: string,
-): { series: InternationalSeries; games: number } | null {
+): { series: InternationalSeries; games: number; saved: boolean } | null {
   const record = readInternationalRecord(id, year);
   if (!record) throw new Error(`[international] ${id} ${year} has no saved state`);
   const seriesState = readSeriesState();
@@ -54,6 +54,7 @@ export function simulateNextInternationalSeries(
   }
   const { series, result } = simulateAiVsAiSeries(createInitialSeries(next.id, "__ai__", getSeriesMeta(next)), save);
   if (!result) throw new Error(`[international] series ${next.id} ended without a result`);
-  safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...readSeriesState(), [next.id]: result }));
-  return { series: next, games: series.games.filter((game) => game.completed).length };
+  // saved = false: memoria e plină (STORAGE_SAFETY §1); apelantul se oprește.
+  const saved = safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...readSeriesState(), [next.id]: result }));
+  return { series: next, games: series.games.filter((game) => game.completed).length, saved };
 }

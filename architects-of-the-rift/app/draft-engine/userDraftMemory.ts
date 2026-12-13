@@ -1,3 +1,4 @@
+import { safeSetItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
@@ -79,7 +80,7 @@ function readMemory(): StoredUserDraftMemory {
 
 function writeMemory(memory: StoredUserDraftMemory) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(USER_DRAFT_MEMORY_KEY, JSON.stringify(memory));
+  safeSetItem(USER_DRAFT_MEMORY_KEY, JSON.stringify(memory));
 }
 
 function getSideCollections(game: DraftGameState, side: Side) {

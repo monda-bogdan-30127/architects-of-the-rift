@@ -1,3 +1,5 @@
+import { safeSetItem } from "./safeStorage";
+
 export const SPLIT_HISTORY_KEY = "rift-split-history";
 export const CURRENT_SPLIT_KEY = "rift-current-split";
 
@@ -62,7 +64,7 @@ export function getCurrentSplitInfo(): CurrentSplit {
   const info = parseCurrentSplit(raw) ?? getSplitInfoFromIndex(1);
   // Migrarea din formatul vechi (număr): se scrie obiectul.
   const serialized = JSON.stringify(info);
-  if (raw !== null && raw !== serialized) window.localStorage.setItem(CURRENT_SPLIT_KEY, serialized);
+  if (raw !== null && raw !== serialized) safeSetItem(CURRENT_SPLIT_KEY, serialized);
   return info;
 }
 
@@ -71,10 +73,10 @@ export function getCurrentSplit(): number {
   return getSplitIndex(getCurrentSplitInfo());
 }
 
-export function incrementSplit() {
-  if (typeof window === "undefined") return;
+export function incrementSplit(): boolean {
+  if (typeof window === "undefined") return false;
   const next = getSplitInfoFromIndex(getCurrentSplit() + 1);
-  window.localStorage.setItem(CURRENT_SPLIT_KEY, JSON.stringify(next));
+  return safeSetItem(CURRENT_SPLIT_KEY, JSON.stringify(next));
 }
 
 function readHistory(): SplitHistoryEntry[] {
@@ -93,10 +95,10 @@ export function isSplitArchived(split: number): boolean {
   return readHistory().some((entry) => entry.split === split);
 }
 
-export function addSplitHistory(entry: SplitHistoryEntry) {
-  if (typeof window === "undefined") return;
+export function addSplitHistory(entry: SplitHistoryEntry): boolean {
+  if (typeof window === "undefined") return false;
   const info = getSplitInfoFromIndex(entry.split);
   const history = readHistory();
   history.push({ year: info.year, splitName: info.split, ...entry });
-  window.localStorage.setItem(SPLIT_HISTORY_KEY, JSON.stringify(history));
+  return safeSetItem(SPLIT_HISTORY_KEY, JSON.stringify(history));
 }

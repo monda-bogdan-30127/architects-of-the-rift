@@ -1,3 +1,4 @@
+import { safeSetItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
@@ -50,9 +51,10 @@ export function readJson<T>(key: string): T | null {
   }
 }
 
-export function writeJson(key: string, value: unknown) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(key, JSON.stringify(value));
+/** false = nu s-a scris (memoria plină: userul vede banner-ul). */
+export function writeJson(key: string, value: unknown): boolean {
+  if (typeof window === "undefined") return false;
+  return safeSetItem(key, JSON.stringify(value));
 }
 
 export function getRequiredWins(bo: SeriesBestOf) {

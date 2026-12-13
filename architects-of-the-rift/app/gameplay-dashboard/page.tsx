@@ -122,14 +122,15 @@ export default function GameplayDashboardPage() {
       // INTERNATIONALS §5.1: după finală, calificarea la turneul de după split. Sfârșitul split-ului (premiile de an,
       // arhiva, split-ul următor, §3.4) vine după dialogul de rezultate al turneului (finishSeason).
       const { id, year } = getInternationalAfterSplit(getCurrentSplitInfo());
-      setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
       startingNextSplit.current = false;
-      writeSeasonPhase({ international: id, year, step: "qualification" });
+      // STORAGE_SAFETY §1: nesalvat (memoria plină) → dialogul rămâne deschis.
+      if (!writeSeasonPhase({ international: id, year, step: "qualification" })) return;
+      setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
       return;
     }
 
-    // §1 / §7: rundele confirmate nu mai apar (nici după reload).
-    setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round);
+    // §1 / §7: rundele confirmate nu mai apar (nici după reload). Nesalvat → dialogul rămâne deschis.
+    if (!setPlayoffAck(standingsRegion, getCurrentSplit(), playoffDialog.round)) return;
     setPlayoffDialog(DEFAULT_PLAYOFF_DIALOG);
     setPlayoffAckVersion((version) => version + 1);
   }

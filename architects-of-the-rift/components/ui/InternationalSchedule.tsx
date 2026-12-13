@@ -48,9 +48,10 @@ function readSeriesState(): SeriesState {
   }
 }
 
-function saveSeriesResult(seriesId: string, result: SeriesResult) {
-  safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...readSeriesState(), [seriesId]: result }));
+function saveSeriesResult(seriesId: string, result: SeriesResult): boolean {
+  if (!safeSetItem(SERIES_STATE_KEY, JSON.stringify({ ...readSeriesState(), [seriesId]: result }))) return false;
   window.dispatchEvent(new Event("rift-series-state-updated"));
+  return true;
 }
 
 /** Câte serii are o etapă (progresul simulării în lot până la sfârșitul ei). */
@@ -119,16 +120,17 @@ export default function InternationalSchedule({ state, view, seriesState, contro
   // ─── SIMULATE (o serie) ───
   const [loadingSeriesId, setLoadingSeriesId] = useState<string | null>(null);
   const resolving = useRef(false);
-  const simulate = async (series: InternationalSeries) => {
-    if (resolving.current || isUserSeries(series)) return;
+  /** false = nu s-a salvat nimic (memoria plină sau click în plus). */
+  const simulate = async (series: InternationalSeries): Promise<boolean> => {
+    if (resolving.current || isUserSeries(series)) return false;
     resolving.current = true;
     setLoadingSeriesId(series.id);
     await waitForPaint();
     try {
-      if (readSeriesState()[series.id]) return;
+      if (readSeriesState()[series.id]) return true;
       const save = readJson<DraftSave>(SAVE_KEY);
       const result = simulateAiVsAiSeries(createInitialSeries(series.id, "__ai__", getSeriesMeta(series)), save).result;
-      if (result) saveSeriesResult(series.id, result);
+      return result ? saveSeriesResult(series.id, result) : false;
     } finally {
       resolving.current = false;
       setLoadingSeriesId(null);
@@ -164,7 +166,7 @@ export default function InternationalSchedule({ state, view, seriesState, contro
         const current = readSeriesState();
         const next = resolveStoredInternational(record, current).series.find((series) => !current[series.id]);
         if (!next || next.phase !== phase || isUserSeries(next)) break;
-        await simulate(next);
+        if (!(await simulate(next))) break;
         done += 1;
         setBatch({ done, total, label });
       }
