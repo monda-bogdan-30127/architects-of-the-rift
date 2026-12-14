@@ -13,7 +13,7 @@ import { useIsClient, useStoredJson } from "@/app/hooks/useClientStorage";
 import { teams } from "@/app/data/teams";
 import { regions } from "@/app/data/regions";
 import type { Team } from "@/app/types/team";
-import { getLeagueFormat, type LeagueFormat } from "@/app/data/leagueFormats";
+import type { LeagueFormat } from "@/app/data/leagueFormats";
 import {
   INTERNATIONAL_FORMATS,
   INTERNATIONAL_REGIONS,
@@ -23,7 +23,7 @@ import {
   type InternationalPhase,
   type InternationalRegion,
 } from "@/app/data/internationalFormats";
-import { buildRoundRobinSchedule, buildStandings, resolveBracket, type SeriesState } from "@/app/utils/leagueBracket";
+import { buildStandings, resolveBracket, type SeriesState } from "@/app/utils/leagueBracket";
 import { getLeaguePlacings, resolveInternational, type QualifiedTeam } from "@/app/utils/internationalBracket";
 import {
   SEASON_PHASE_EVENT,
@@ -36,11 +36,8 @@ import {
   readSeasonPhase,
 } from "@/app/utils/internationalStorage";
 import {
-  leagueProgress,
   playoffOutlook,
   regularSeasonRace,
-  syncLeague,
-  syncTargetFor,
   upperBracketSeeds,
   type LeagueProgress,
   type PlayoffOutlook,
@@ -49,6 +46,7 @@ import {
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { getCurrentSplit, getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 import { readStorageItem } from "@/app/utils/safeStorage";
+import { buildSyncedView } from "@/app/utils/syncedView";
 import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
 
 type DraftSave = { region?: string; controlledTeamSlug: string };
@@ -141,19 +139,12 @@ function computeRoad(id: InternationalId, year: number, userRegion: Internationa
   const msi = id === "worlds" ? readMsiOutcome(year) : null;
   const extraRegion = msi?.regionRanking.find((region) => region !== msi.champion.region) ?? null;
 
-  const userFormat = getLeagueFormat(userRegion, readSplitFormatMode(getCurrentSplit()));
-  const userSchedule = buildRoundRobinSchedule(userRegion, userFormat.regularSeason.legs);
-  const userProgress = leagueProgress(userRegion, userFormat, userSchedule, seriesState);
+  // ROSTERS_SCOUTING §3: aceeași vedere sincronizată ca în Rosters.
+  const { year: currentYear, split: currentSplit } = getCurrentSplitInfo();
+  const synced = buildSyncedView(seriesState, userRegion, currentYear, currentSplit, readSplitFormatMode(getCurrentSplit()));
 
   const leagues = INTERNATIONAL_REGIONS.map((region): LeagueView => {
-    const isUser = region === userRegion;
-    const format = isUser ? userFormat : getLeagueFormat(region);
-    const schedule = isUser ? userSchedule : buildRoundRobinSchedule(region, format.regularSeason.legs);
-    const synced = isUser
-      ? { seriesState, progress: userProgress }
-      : syncLeague(region, format, schedule, seriesState, syncTargetFor(userProgress, schedule, format));
-    const state = synced.seriesState;
-    const progress = synced.progress;
+    const { isUser, format, schedule, seriesState: state, progress } = synced.leagues[region];
     const qualify = getRegionQualifyRule(id, year, region);
     const mode = format.bracket.id === "legacy-single-8" ? "legacy" : "current";
     const order = buildStandings(region, schedule, state, mode).map((row) => row.team.slug);

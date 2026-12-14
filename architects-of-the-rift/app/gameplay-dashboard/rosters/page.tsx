@@ -20,7 +20,12 @@ import {
   type StatSelection,
   type StatSources,
 } from "@/app/draft-engine/gameLogStorage";
-import { getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
+import { getCurrentSplit, getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
+import { buildSyncedView, syncedAwards, syncedGameLog } from "@/app/utils/syncedView";
+import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
+import type { InternationalRegion } from "@/app/data/internationalFormats";
+import type { SeriesState } from "@/app/utils/leagueBracket";
+import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
 import { ChampionStatsTable, StatFilters, StatSummary } from "@/components/ui/PlayerStatsTab";
 import PlayerAwardsTab from "@/components/ui/PlayerAwardsTab";
 import { readAwards, type AwardRecord } from "@/app/draft-engine/awardsStorage";
@@ -53,6 +58,14 @@ type TeamRosterGroup = {
 };
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
+
+function readSeriesState(): SeriesState {
+  try {
+    return JSON.parse(readStorageItem("rift-series-state") ?? "{}") as SeriesState;
+  } catch {
+    return {};
+  }
+}
 
 const ROLE_LABELS: Record<Role, string> = {
   top: "TOP",
@@ -801,13 +814,18 @@ export default function RostersPage() {
 
       const splitInfo = getCurrentSplitInfo();
       setCurrentSplit(splitInfo);
-      setStatSources(readStatSources(splitInfo.year, splitInfo.split));
-      setInGameAwards(readAwards());
+      // ROSTERS_SCOUTING §3: celelalte ligi, în split-ul curent, doar până la progresul userului (statisticile și premiile).
+      const userRegion = (parsed?.region ?? "lck").toLowerCase() as InternationalRegion;
+      const view = buildSyncedView(readSeriesState(), userRegion, splitInfo.year, splitInfo.split, readSplitFormatMode(getCurrentSplit()));
+      const sources = readStatSources(splitInfo.year, splitInfo.split);
+      setStatSources({ ...sources, log: syncedGameLog(sources.log, view) });
+      setInGameAwards(syncedAwards(readAwards(), view));
     };
     loadFromStorage(true);
     const onStorage = () => loadFromStorage(false);
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    const events = ["storage", "rift-series-state-updated", OTHER_LEAGUES_EVENT];
+    events.forEach((name) => window.addEventListener(name, onStorage));
+    return () => events.forEach((name) => window.removeEventListener(name, onStorage));
   }, []);
 
   const controlledTeam = useMemo(() => {
