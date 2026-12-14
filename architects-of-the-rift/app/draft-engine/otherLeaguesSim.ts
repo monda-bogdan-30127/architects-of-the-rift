@@ -23,7 +23,7 @@ function readSeriesState(): SeriesState {
 }
 
 /** Premiile unei ligi la sfârșitul sezonului regulat și după finală (idempotente: se pot chema oricând din nou). */
-export function recordLeagueMilestoneAwards(league: LeagueProgress, save: DraftSave | null) {
+function recordLeagueMilestoneAwards(league: LeagueProgress, save: DraftSave | null) {
   if (!league.regularSeasonComplete) return;
   const competition = { type: "league" as const, id: league.region };
   const { year, split } = getCurrentSplitInfo();

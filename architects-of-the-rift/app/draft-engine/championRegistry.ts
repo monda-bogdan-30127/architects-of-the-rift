@@ -3,11 +3,11 @@ import { champions as legacyChampions } from "@/app/data/champions";
 
 const registry = new Map<string, Champion>();
 
-export function registerChampion(champion: Champion) {
+function registerChampion(champion: Champion) {
   registry.set(champion.id, champion);
 }
 
-export function clearChampionRegistry() {
+function clearChampionRegistry() {
   registry.clear();
 }
 

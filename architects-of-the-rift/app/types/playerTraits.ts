@@ -4,6 +4,7 @@
 
 import type { Role } from "./champion";
 
+// used by scripts/trait-inventory.ts
 export const PLAYER_TRAIT_IDS = [
   // faza 1: Resources
   "resource_hog", "weakside_ready", "enabler", "roaming_support",
@@ -186,7 +187,7 @@ export const ACTIVE_TRAIT_FAMILIES: readonly PlayerTraitFamily[] = ["resources",
  * Trait-uri dintr-o familie activă ale căror efecte vin într-un commit ulterior (faza 2, commit 7): până atunci nu se
  * afișează și nu au efect, ca să nu repetăm etichetele fără efect.
  */
-export const PENDING_TRAITS: readonly PlayerTraitId[] = [];
+const PENDING_TRAITS: readonly PlayerTraitId[] = [];
 
 export const isActiveTraitId = (id: PlayerTraitId) => ACTIVE_TRAIT_FAMILIES.includes(PLAYER_TRAIT_INFO[id].family) && !PENDING_TRAITS.includes(id);
 export const isActiveTrait = (trait: PlayerTrait) => isActiveTraitId(trait.id);

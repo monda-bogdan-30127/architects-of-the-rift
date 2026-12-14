@@ -199,7 +199,7 @@ export function assignmentsCoverPicks(
   return cleanPicks.every((championId) => assignedSet.has(championId));
 }
 
-export function canAssignPickedChampionsToUniqueRoles(
+function canAssignPickedChampionsToUniqueRoles(
   pickedChampionIds: string[],
   roster: Partial<Record<Role, string>> = {},
   lockedRoles?: LockedRoles

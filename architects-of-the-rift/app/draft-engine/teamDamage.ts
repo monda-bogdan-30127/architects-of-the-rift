@@ -19,6 +19,7 @@ export const DAMAGE_PHASES: DamagePhase[] = ["early", "mid", "late"];
 const offerStrength = (offers: ChampionOffer[], type: ChampionOffer["type"]) => offers.find((entry) => entry.type === type)?.strength ?? 0;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+// used by scripts/team-damage-report.ts
 /** Damage-ul de bază pe rol (0–10), fără fază; `fromOffers` = false când s-a folosit fallback-ul de rol. */
 export function getChampionBaseDamage(champion: Champion, role: Role): { value: number; fromOffers: boolean } {
   const CFG = DRAFT_THINKING_CONFIG.teamDamage;
@@ -43,7 +44,7 @@ function getRolePhasePowerMean(role: Role, phase: DamagePhase): number {
 }
 
 /** Multiplicatorul fazei: scaling-ul profilului relativ la rol + earlyPrio / scaling din offers. */
-export function getDamagePhaseFactor(champion: Champion, role: Role, phase: DamagePhase): number {
+function getDamagePhaseFactor(champion: Champion, role: Role, phase: DamagePhase): number {
   const CFG = DRAFT_THINKING_CONFIG.teamDamage;
   const offers = getOffers(champion, role);
   const earlyPrio = offerStrength(offers, "earlyPrio");
@@ -62,6 +63,7 @@ export function getChampionDamage(champion: Champion, role: Role, phase: DamageP
   return clamp(getChampionBaseDamage(champion, role).value * getDamagePhaseFactor(champion, role, phase), 0, 10);
 }
 
+// used by scripts/team-damage-report.ts
 /** Damage-ul echipei pe fiecare fază: suma pe rolurile asignate. */
 export function getTeamDamage(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined): Record<DamagePhase, number> {
   const total: Record<DamagePhase, number> = { early: 0, mid: 0, late: 0 };
@@ -112,7 +114,7 @@ export function getDamageDeficit(damage: Record<DamagePhase, number>): Record<Da
  * Compozițiile de scaling sunt deja slabe în early prin puterea pe faze a campionilor (getTeamChampionPhasePower),
  * deci „Low damage” din simulare lovește doar lipsa reală de damage (tancuri, campioni fără damage), nu de două ori.
  */
-export function getSimTeamDamage(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined | null): Record<DamagePhase, number> {
+function getSimTeamDamage(assignments: Partial<Record<Role, string>>, byId: (id: string) => Champion | undefined | null): Record<DamagePhase, number> {
   const total: Record<DamagePhase, number> = { early: 0, mid: 0, late: 0 };
   for (const [role, championId] of Object.entries(assignments) as [Role, string | undefined][]) {
     const champion = championId ? byId(championId) : undefined;

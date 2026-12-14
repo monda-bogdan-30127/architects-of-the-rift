@@ -17,7 +17,6 @@ import { players } from "@/app/data/players";
 import {
     getChampionGrade,
     getResolvedChampionPool,
-    getMasteryMultiplier,
     getMetaDampeningFactor,
     GRADE_RANK,
 } from "@/app/utils/championMasteryUtils";
@@ -180,7 +179,7 @@ export function getClutchAmplifierForSide(
 // If a player is reduced to mostly C/D champions, their effective draft
 // power drops significantly.
 
-export type PoolDepthSnapshot = {
+type PoolDepthSnapshot = {
     topGrade: ChampionMasteryGrade;       // best remaining grade
     averageMultiplier: number;             // mean of remaining multipliers
     metaWeightedMultiplier: number;        // mean weighted by champion meta
@@ -195,7 +194,7 @@ export type PoolDepthSnapshot = {
  *   - Draft reading (to predict what they'll pick)
  *   - Strategic ban scoring (to decide diminishing returns)
  */
-export function getPostBanPoolQuality(
+function getPostBanPoolQuality(
     player: Player,
     unavailable: Set<string>,
 ): PoolDepthSnapshot {
@@ -270,7 +269,7 @@ export function getPostBanPoolQuality(
  * Aggregates pool depth across a roster — useful for evaluating overall team
  * draft strength after current bans.
  */
-export function getRosterPoolWeakening(args: {
+function getRosterPoolWeakening(args: {
     roster: Partial<Record<Role, string>>;
     unavailable: Set<string>;
 }): {
@@ -418,7 +417,7 @@ export type PickPrediction = {
  * picked yet. Confidence reflects how dominant the top pick is over
  * their other available options.
  */
-export function predictEnemyPicks(args: {
+function predictEnemyPicks(args: {
     enemyRoster: Partial<Record<Role, string>>;
     enemyPicksSoFar: string[];
     unavailable: Set<string>;       // bans + all picks (both teams)

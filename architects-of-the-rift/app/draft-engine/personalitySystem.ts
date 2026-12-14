@@ -16,7 +16,6 @@ import type { Player } from "@/app/types/player";
 import {
   clamp,
   round1,
-  seededNoise,
   getPlayerByIdSafe,
 } from "./matchSimulationUtils";
 import { ROLE_ORDER } from "./draftTypes";

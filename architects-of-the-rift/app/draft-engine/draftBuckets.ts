@@ -4,8 +4,8 @@ import type { BanBucketId, BucketId, PickBucketId } from "./draftTypes";
 
 export type BucketWeights = Partial<Record<BucketId, number>>;
 
-export const PICK_BUCKETS: readonly PickBucketId[] = ["power", "comp", "counter", "comfort", "deny", "info"];
-export const BAN_BUCKETS: readonly BanBucketId[] = ["power", "target", "protect", "compDeny", "predict", "hygiene"];
+const PICK_BUCKETS: readonly PickBucketId[] = ["power", "comp", "counter", "comfort", "deny", "info"];
+const BAN_BUCKETS: readonly BanBucketId[] = ["power", "target", "protect", "compDeny", "predict", "hygiene"];
 
 export const UNIT_PICK_WEIGHTS: Readonly<Record<PickBucketId, number>> = Object.freeze(
   Object.fromEntries(PICK_BUCKETS.map((bucket) => [bucket, 1])) as Record<PickBucketId, number>

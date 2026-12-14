@@ -16,7 +16,7 @@ import { getOffers } from "./championRoleAttributes";
 
 const ATTRS = DRAFT_THINKING_CONFIG.attributes;
 
-export type ContextualNeedId = "vs-frontline" | "vs-cc" | "vs-poke" | "vs-sidelane";
+type ContextualNeedId = "vs-frontline" | "vs-cc" | "vs-poke" | "vs-sidelane";
 
 export type ContextualNeed = {
   id: ContextualNeedId;
@@ -35,13 +35,14 @@ export type ContextualNeedStatus = ContextualNeed & { current: number; required:
 
 let override: boolean | null = null;
 
+// used by scripts/draft-calibration.ts, scripts/draft-scenarios.ts
 /** Doar pentru teste / calibrare: pornește sau oprește mecanismul peste config (null = config). */
 export function setContextualNeedsOverride(enabled: boolean | null) {
   override = enabled;
   statusCache.clear();
 }
 
-export function isContextualNeedsEnabled(): boolean {
+function isContextualNeedsEnabled(): boolean {
   return override ?? ATTRS.contextualNeedsEnabled;
 }
 
@@ -52,6 +53,7 @@ function countWith(championIds: string[], attribute: CompAttribute, minStrength:
   return championIds.filter((id) => (championsById[id]?.offers ?? []).some((offer) => offer.type === attribute && offer.strength >= minStrength)).length;
 }
 
+// used by scripts/draft-scenarios.ts
 /** Nevoile pe care compoziția adversarului le creează (goală sub pragul de pick-uri sau cu mecanismul oprit). */
 export function getContextualNeeds(enemyPicks: string[]): ContextualNeed[] {
   if (!isContextualNeedsEnabled() || enemyPicks.length < ATTRS.contextualMinEnemyPicks) return [];

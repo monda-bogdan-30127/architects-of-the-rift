@@ -14,7 +14,6 @@ import {
   getBanPressureScore,
   getMetaDampeningFactor,
   GRADE_RANK,
-  hasMasteryOverride,
 } from "@/app/utils/championMasteryUtils";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import type { Side, DraftGameState } from "./draftTypes";
@@ -51,7 +50,7 @@ function getPlayerOverallScore(player: Player): number {
  * Continuous draft bonus from mastery grade — applied to every pick.
  * Off-meta champions get a smaller bonus even with high mastery.
  */
-export function getMasteryDraftBonus(
+function getMasteryDraftBonus(
   player: Player | null,
   champion: Champion,
 ): number {
@@ -78,7 +77,7 @@ type SignatureSlot = {
   score: number;
 };
 
-export function findTopSignatureSlot(args: {
+function findTopSignatureSlot(args: {
   roster: Partial<Record<Role, string>>;
   availableChampions: Map<string, Champion>;
   unavailable: Set<string>;
@@ -115,7 +114,7 @@ export function findTopSignatureSlot(args: {
 
 // ─── 3. Synergy gate ─────────────────────────────────────────────────────────
 
-export function checkSynergyCompatibility(
+function checkSynergyCompatibility(
   candidate: Champion,
   ownPicks: Champion[],
 ): boolean {
@@ -136,7 +135,7 @@ export function checkSynergyCompatibility(
 
 // ─── 4. Signature pull (META DAMPENED) ───────────────────────────────────────
 
-export function getSignaturePullBonus(args: {
+function getSignaturePullBonus(args: {
   player: Player | null;
   candidate: Champion;
   side: Side;
@@ -397,66 +396,4 @@ export function getCachedTopSignatureSlot(args: {
 
 export function clearSignatureSlotCache(): void {
   _topSlotCache = null;
-}
-
-// ─── 9. Diagnostics ──────────────────────────────────────────────────────────
-
-export function getMasteryDraftDiagnostic(args: {
-  player: Player | null;
-  candidate: Champion;
-  side: Side;
-  pickNumber: number;
-  ownPicks: Champion[];
-  counterValue: number;
-  topSignatureSlot: SignatureSlot | null;
-  clutchAmplifier?: number;
-}): {
-  grade: ChampionMasteryGrade;
-  hasOverride: boolean;
-  continuous: number;
-  signaturePull: number;
-  isTopSlot: boolean;
-  synergyOK: boolean;
-  metaDampening: number;
-  reason: string;
-} {
-  if (!args.player) {
-    return {
-      grade: "F",
-      hasOverride: false,
-      continuous: 0,
-      signaturePull: 0,
-      isTopSlot: false,
-      synergyOK: false,
-      metaDampening: 1.0,
-      reason: "no player projected",
-    };
-  }
-
-  const grade = getChampionGrade(args.player, args.candidate.id);
-  const hasOverride = hasMasteryOverride(args.player.id);
-  const continuous = getMasteryDraftBonus(args.player, args.candidate);
-  const signaturePull = getSignaturePullBonus(args);
-  const isTopSlot =
-    args.topSignatureSlot?.playerId === args.player.id &&
-    args.topSignatureSlot?.championId === args.candidate.id;
-  const synergyOK = checkSynergyCompatibility(args.candidate, args.ownPicks);
-  const metaDampening = getMetaDampeningFactor(getMetaPriorityScore(args.candidate, args.player.role));
-
-  let reason = `grade=${grade}`;
-  if (signaturePull > 1.5) reason += " signature-pull";
-  else if (signaturePull > 0) reason += " minor-signature";
-  if (metaDampening < 0.8) reason += " off-meta-dampened";
-  if (!hasOverride) reason += " (auto-fallback)";
-
-  return {
-    grade,
-    hasOverride,
-    continuous,
-    signaturePull,
-    isTopSlot,
-    synergyOK,
-    metaDampening,
-    reason,
-  };
 }

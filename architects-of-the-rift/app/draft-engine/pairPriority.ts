@@ -63,7 +63,7 @@ export function getPairDependency(champion: Champion, role: Role | null): number
   return getCarryArchetype(champion.id) === "self-sufficient" ? PAIR.dependencySelfSufficient : PAIR.dependency;
 }
 
-export type PartnerState = "secured" | "pair-window" | "exposed" | "orphan" | "none";
+type PartnerState = "secured" | "pair-window" | "exposed" | "orphan" | "none";
 export type PartnerStateResult = { state: PartnerState; partnerId: string | null; denyChance: number };
 
 /** Ce are nevoie starea partenerului de la contextul de draft (fără dependență de draftContext). */
@@ -160,6 +160,7 @@ export function isPartnerOnlyBannedThisGame(champion: Champion, role: Role | nul
   );
 }
 
+// used by scripts/draft-calibration.ts
 /** Roluri pentru care un campion e piesă de combo (pentru calibrare / raport). */
 export function isComboPiece(championId: string, role: Role | null): boolean {
   return Boolean(role && ROLE_ORDER.includes(role) && getComboPartners(championId, role).length);

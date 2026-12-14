@@ -1,6 +1,6 @@
 // Memoria sezonului (DRAFT_THINKING §7.3 / §7.4): „ori îl banezi, ori îți faci plan să-l bați”.
 
-import { champions, championsById } from "@/app/data/champions";
+import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
@@ -77,11 +77,6 @@ export function getSeasonFavorites(
     .slice(0, limit);
 }
 
-/** Campionul e un favorit de sezon al echipei (contează la priority pick, §4.2)? */
-export function isSeasonFavorite(teamSlug: string, championId: string, roster: Partial<Record<Role, string>>): boolean {
-  return getSeasonChampionThreat(teamSlug, championId, roster).threat >= SEASON.threatThreshold;
-}
-
 export type SeasonThreatResponse =
   | { kind: "ban"; championId: string; threat: number; games: number; wins: number }
   | { kind: "plan"; championId: string; threat: number; games: number; wins: number; counterIds: string[]; counterGrades: Record<string, string> }
@@ -149,4 +144,3 @@ export function getSeasonEnemyIdentityFactor(plan: CompIdentity, enemyBest: Comp
   return clamp((COMP_COUNTER_MATRIX[plan][enemyBest] + 1) / 2, 0, 1);
 }
 
-export const championName = (championId: string) => championsById[championId]?.name ?? championId;

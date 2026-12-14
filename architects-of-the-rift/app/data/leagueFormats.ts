@@ -31,7 +31,7 @@ export type BracketTemplate = {
   roundLabels: string[];
 };
 
-export type RegularSeasonFormat = { legs: 1 | 2; bestOf: 3 };
+type RegularSeasonFormat = { legs: 1 | 2; bestOf: 3 };
 
 export type LeagueFormat = {
   regularSeason: RegularSeasonFormat;
@@ -44,7 +44,7 @@ const winnerOf = (key: string): BracketSource => ({ winnerOf: key });
 const loserOf = (key: string): BracketSource => ({ loserOf: key });
 
 /** 6 echipe, ca LEC / LCS 2026: locurile 1–4 au două vieți, 5–6 una. */
-export const DOUBLE_ELIMINATION_6: BracketTemplate = {
+const DOUBLE_ELIMINATION_6: BracketTemplate = {
   id: "double-6",
   teams: 6,
   finalKey: "gf",
@@ -89,7 +89,7 @@ export const DOUBLE_ELIMINATION_8: BracketTemplate = {
 };
 
 /** Formatul de dinainte de §7 (top 8, single elimination), doar pentru split-urile începute cu el. Id-urile vechi. */
-export const LEGACY_SINGLE_ELIMINATION_8: BracketTemplate = {
+const LEGACY_SINGLE_ELIMINATION_8: BracketTemplate = {
   id: "legacy-single-8",
   teams: 8,
   finalKey: "final",
@@ -107,14 +107,14 @@ export const LEGACY_SINGLE_ELIMINATION_8: BracketTemplate = {
 
 const STANDARD: Omit<LeagueFormat, "bracket"> = { regularSeason: { legs: 1, bestOf: 3 }, playoffBestOf: 5 };
 
-export const LEAGUE_FORMATS: Record<string, LeagueFormat> = {
+const LEAGUE_FORMATS: Record<string, LeagueFormat> = {
   lec: { ...STANDARD, bracket: DOUBLE_ELIMINATION_6 },
   lck: { ...STANDARD, bracket: DOUBLE_ELIMINATION_6 },
   lcs: { ...STANDARD, bracket: DOUBLE_ELIMINATION_6 },
   lpl: { ...STANDARD, bracket: DOUBLE_ELIMINATION_8 },
 };
 
-export const LEGACY_LEAGUE_FORMAT: LeagueFormat = {
+const LEGACY_LEAGUE_FORMAT: LeagueFormat = {
   regularSeason: { legs: 2, bestOf: 3 },
   playoffBestOf: 5,
   bracket: LEGACY_SINGLE_ELIMINATION_8,

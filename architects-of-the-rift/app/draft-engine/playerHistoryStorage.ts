@@ -1,6 +1,5 @@
 import { makeSafeStatLine } from "./storageMigration";
 import { normalizePlayerHistoryStore, serializePlayerHistoryStore } from "./playerHistoryCodec";
-import type { Role } from "@/app/types/champion";
 import type {
   PlayerHistoryRecord,
   PlayerHistoryStatLine,
@@ -8,10 +7,10 @@ import type {
   ResolvedHistoryGameInput,
 } from "./playerHistoryTypes";
 import { ROLE_ORDER } from "./draftTypes";
-import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
-import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
+import { readCached } from "@/app/utils/storageCache";
 
-export const PLAYER_HISTORY_STORAGE_KEY = "rift-player-history";
+const PLAYER_HISTORY_STORAGE_KEY = "rift-player-history";
 const RECENT_WINDOW = 6;
 
 let batchDepth = 0;
@@ -112,17 +111,7 @@ export function flushPlayerHistoryBatch() {
   }
 }
 
-export function resetPlayerHistoryStore() {
-  batchDepth = 0;
-  batchedStore = null;
-
-  const storage = getLocalStorageSafe();
-  if (!storage) return;
-  safeRemoveItem(PLAYER_HISTORY_STORAGE_KEY);
-  invalidateStorageCache(PLAYER_HISTORY_STORAGE_KEY);
-}
-
-export function buildChampionMatchupKey(championId: string, enemyChampionId: string) {
+function buildChampionMatchupKey(championId: string, enemyChampionId: string) {
   return `${championId}__vs__${enemyChampionId}`;
 }
 

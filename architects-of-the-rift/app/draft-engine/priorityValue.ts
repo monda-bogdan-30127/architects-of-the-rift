@@ -68,7 +68,7 @@ function getMainRole(champion: Champion): Role {
 }
 
 /** 1 rol cu date pro → 0, 2 → 6, 3+ → 10; fără date pe rol: după `roles.length` × 0.7. */
-export function getFlexScore(champion: Champion): number {
+function getFlexScore(champion: Champion): number {
   const scale = (count: number) => (count >= 3 ? 10 : count === 2 ? 6 : 0);
   const withData = champion.roles.filter((role) => {
     const stats = champion.roleData[role]?.stats;
@@ -84,7 +84,7 @@ function grade(roster: Partial<Record<Role, string>>, role: Role, championId: st
 
 const clamp10 = (value: number) => Math.max(0, Math.min(10, value));
 
-export function getPriorityValue(champion: Champion, view: PriorityPerspective): PriorityValue {
+function getPriorityValue(champion: Champion, view: PriorityPerspective): PriorityValue {
   const role = getMainRole(champion);
   const meta = clamp10(getMetaPriorityScore(champion, role));
   const flex = getFlexScore(champion);

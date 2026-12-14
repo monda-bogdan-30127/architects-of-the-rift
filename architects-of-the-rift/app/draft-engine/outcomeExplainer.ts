@@ -3,7 +3,7 @@
 import type { OutcomeFactor, OutcomeFactorKey } from "./matchSimulationTypes";
 import type { Side } from "./draftTypes";
 
-export const OUTCOME_FACTOR_LABELS: Record<OutcomeFactorKey, string> = {
+const OUTCOME_FACTOR_LABELS: Record<OutcomeFactorKey, string> = {
   draft: "Draft impact",
   players: "Player power",
   mastery: "Mastery & roles",
@@ -41,7 +41,7 @@ const MIN_SUMMARY_EDGE = 0.05;
 /** Meci strâns: `closeness` de la atât în sus. */
 const CLOSE_GAME = 0.7;
 
-export type OutcomeFactorLine = { key: OutcomeFactorKey; label: string; value: number };
+type OutcomeFactorLine = { key: OutcomeFactorKey; label: string; value: number };
 
 export type OutcomeExplanation = {
   /** Primii 3 factori în favoarea câștigătorului. */

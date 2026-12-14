@@ -44,6 +44,7 @@ import {
 } from "./draftIntents";
 
 // ─── Observator de decizii (harness: scripts/draft-trace.ts, draft-calibration.ts) ──
+// used by scripts/draft-importance.ts, scripts/draftHarness.ts
 export type DraftDecisionObservation = {
   step: DraftStep;
   game: DraftGameState;
@@ -53,13 +54,14 @@ export type DraftDecisionObservation = {
   chosen: DraftCandidateBreakdown | null;
 };
 let decisionObserver: ((observation: DraftDecisionObservation) => void) | null = null;
+// used by scripts/draft-importance.ts, scripts/draftHarness.ts
 /** Doar pentru harness: nu schimbă decizia, primește lista scorată după fiecare acțiune AI. */
 export function setDraftDecisionObserver(observer: ((observation: DraftDecisionObservation) => void) | null) {
   decisionObserver = observer;
 }
 
 // ─── Scor ────────────────────────────────────────────────────────────────────
-export function scoreCandidate(
+function scoreCandidate(
   candidate: Champion,
   ctx: DraftContext,
   weights: BucketWeights,
@@ -81,6 +83,7 @@ export function scoreCandidate(
   return entry;
 }
 
+// used by scripts/draft-scenarios.ts
 /** Un candidat scorat în afara pipeline-ului (scenarii, UI), cu ponderile pasului. */
 export function scoreDraftCandidate(
   candidate: Champion,
@@ -115,13 +118,14 @@ function applyRealisticPickTiebreaker(a: DraftCandidateBreakdown, b: DraftCandid
 }
 
 // ─── Intenții și ponderi (§5, §7, §8) ────────────────────────────────────────
+// used by scripts/draft-scenarios.ts
 /** §7 — intențiile echipei la pasul curent (cache pe context: se calculează o dată per acțiune). */
 export function evaluateIntents(ctx: DraftContext): Intent[] {
   return getCachedIntents(ctx);
 }
 
 /** Ponderea fazei (§5) pentru fiecare bucket; intențiile (§7) și stilul (§8) se adaugă peste. */
-export function getPhaseWeights(ctx: DraftContext): BucketWeights {
+function getPhaseWeights(ctx: DraftContext): BucketWeights {
   const phases = DRAFT_THINKING_CONFIG.phases;
   if (ctx.step.action === "ban") {
     const phase = ctx.phase === "ban2" ? phases.ban.ban2 : phases.ban.ban1;
@@ -132,7 +136,7 @@ export function getPhaseWeights(ctx: DraftContext): BucketWeights {
 }
 
 /** weight[b] = faza × stil (§8) × (1 + boost × Σ urgency/10 a intențiilor legate de b). */
-export function getBucketWeights(ctx: DraftContext, intents: readonly Intent[]): BucketWeights {
+function getBucketWeights(ctx: DraftContext, intents: readonly Intent[]): BucketWeights {
   const weights = getPhaseWeights(ctx);
   const phaseOne = ctx.phase === "pick1-open" || ctx.phase === "pick1-close";
   for (const bucket of Object.keys(weights) as (keyof BucketWeights)[]) {
@@ -157,7 +161,7 @@ function withIntents(entry: DraftCandidateBreakdown, intents: readonly Intent[])
 // ─── Filtre dure (§3.2) ──────────────────────────────────────────────────────
 type FilteredPool = { candidates: Champion[]; blocked: { champion: Champion; tag: string }[] };
 
-export function applyHardFilters(pool: Champion[], ctx: DraftContext): FilteredPool {
+function applyHardFilters(pool: Champion[], ctx: DraftContext): FilteredPool {
   const ownPartnerIds = new Set(ctx.mustWith.ownPartners.map((partner) => partner.partnerId));
 
   if (ctx.step.action === "ban") {
@@ -211,7 +215,7 @@ function withMustWithLock(breakdown: DraftCandidateBreakdown, lock: EligiblePart
 }
 
 /** §5.2 / 4.3: botlane mustWith = override, înainte de pre-filtru și de shortlist. */
-export function getForcedAction(pool: Champion[], ctx: DraftContext, weights: BucketWeights): DraftCandidateBreakdown | null {
+function getForcedAction(pool: Champion[], ctx: DraftContext, weights: BucketWeights): DraftCandidateBreakdown | null {
   if (ctx.step.action !== "pick") return null;
   const lock = resolveMustWithLock(ctx.mustWith.own);
   const lockedCandidate = lock ? pool.find((champion) => champion.id === lock.partnerId) : undefined;
@@ -232,7 +236,7 @@ function withChoiceRank(chosen: DraftCandidateBreakdown | null, ranked: DraftCan
  * §10 — shortlist = candidații cu totalScore ≥ best − window (max 5), p(i) ∝ exp((score_i − best) / temperature),
  * alegere deterministă prin roll(seed) pe distribuția cumulativă.
  */
-export function chooseSoftmax(ranked: DraftCandidateBreakdown[], window: number, temperature: number, seed: string): DraftCandidateBreakdown | null {
+function chooseSoftmax(ranked: DraftCandidateBreakdown[], window: number, temperature: number, seed: string): DraftCandidateBreakdown | null {
   const best = ranked[0];
   if (!best) return null;
   const shortlist = ranked.filter((entry) => entry.totalScore >= best.totalScore - window).slice(0, DRAFT_THINKING_CONFIG.choice.maxShortlist);
@@ -247,7 +251,7 @@ export function chooseSoftmax(ranked: DraftCandidateBreakdown[], window: number,
   return shortlist[shortlist.length - 1];
 }
 
-export function chooseFinal(ranked: DraftCandidateBreakdown[], ctx: DraftContext): DraftCandidateBreakdown | null {
+function chooseFinal(ranked: DraftCandidateBreakdown[], ctx: DraftContext): DraftCandidateBreakdown | null {
   const { series, game, step } = ctx;
   if (step.action === "pick") {
     // §1.5: un candidat cu D intră în shortlist doar dacă e pe primul loc.
@@ -283,7 +287,7 @@ export function chooseFinal(ranked: DraftCandidateBreakdown[], ctx: DraftContext
 }
 
 // ─── Pipeline ────────────────────────────────────────────────────────────────
-export function decideDraftAction(
+function decideDraftAction(
   pool: Champion[],
   step: DraftStep,
   game: DraftGameState,

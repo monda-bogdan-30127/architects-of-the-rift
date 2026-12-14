@@ -26,9 +26,9 @@ import { competitionKey, decodeCompactLog, encodeLog, type Competition, type Gam
 
 export { competitionKey, type Competition, type GameLogRow, type GameStage };
 
-export const GAME_LOG_KEY = "rift-game-log";
+const GAME_LOG_KEY = "rift-game-log";
 export const SPLIT_ARCHIVE_KEY = "rift-split-archive";
-export const LEGACY_STATS_KEY = "rift-legacy-stats";
+const LEGACY_STATS_KEY = "rift-legacy-stats";
 
 const LEGACY_SEASON_STATS_KEY = "rift-player-season-stats";
 const LEGACY_KDA_KEY = "rift-player-kda-stats";
@@ -38,14 +38,14 @@ const PLAYER_HISTORY_KEY = "rift-player-history";
 /** Agregatul unei linii (jucător × campion): [jocuri, victorii, kills, deaths, assists, suma notelor, Game MVP]. */
 export type StatTuple = [number, number, number, number, number, number, number];
 
-export type ArchivedPlayer = {
+type ArchivedPlayer = {
   teamSlug: string;
   role: Role;
   /** Pe stage, apoi pe campion. */
   stages: Partial<Record<GameStage, Record<string, StatTuple>>>;
 };
 
-export type ArchivedCompetition = {
+type ArchivedCompetition = {
   competition: Competition;
   players: Record<string, ArchivedPlayer>;
 };
@@ -64,7 +64,7 @@ export type ArchivedSplit = {
 export type SplitArchive = Record<string, ArchivedSplit>;
 
 /** Statisticile de dinainte de §9: fără campion pe K/D/A, fără stage. */
-export type LegacyPlayerStats = {
+type LegacyPlayerStats = {
   games: number;
   wins: number;
   scoreSum: number;
@@ -75,7 +75,7 @@ export type LegacyPlayerStats = {
   champions: Record<string, { games: number; wins: number; scoreSum: number }>;
 };
 
-export type LegacyStats = { players: Record<string, LegacyPlayerStats> };
+type LegacyStats = { players: Record<string, LegacyPlayerStats> };
 
 // Numele afișate ale competițiilor (și ale ligilor vechi din premiile reale, §10.3). Restul: id-ul cu majuscule.
 const COMPETITION_LABELS: Record<string, string> = {
@@ -198,7 +198,7 @@ export function migrateLegacyStats() {
   safeRemoveItem(LEGACY_KDA_KEY);
 }
 
-export function readLegacyStats(): LegacyStats | null {
+function readLegacyStats(): LegacyStats | null {
   migrateLegacyStats();
   const legacy = readJson<LegacyStats | null>(LEGACY_STATS_KEY, null);
   return legacy && typeof legacy === "object" && legacy.players ? legacy : null;
@@ -318,13 +318,13 @@ export function archiveGameLog() {
 }
 
 // ─── Comasarea pe ani (STORAGE_COMPACTION §2) și „Before 20XX” (decizia după raportul pe 6 ani) ──────────────
-export const yearArchiveKey = (year: number) => `${year}-year`;
+const yearArchiveKey = (year: number) => `${year}-year`;
 /** Intrarea unică „Before 20XX”: anii mai vechi de 5 ani, doar totaluri (fără campioni). */
 export const BEFORE_ARCHIVE_KEY = "before";
 /** Campionul „pseudo” al intrării „Before 20XX”: totalurile jucătorului pe competiție și stage. */
-export const TOTALS_CHAMPION = "*";
+const TOTALS_CHAMPION = "*";
 /** Câți ani rămân cu împărțirea pe campioni: în anul N, anii < N − 5 intră în „Before N−5”. */
-export const KEEP_CHAMPION_YEARS = 5;
+const KEEP_CHAMPION_YEARS = 5;
 
 const SPLIT_ORDER: (SplitName | null)[] = [null, "winter", "spring", "summer"];
 
@@ -612,8 +612,3 @@ export function listStatCompetitions(sources: StatSources, splitSelection: strin
   return [...found.values()].sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id) : a.type === "league" ? -1 : 1));
 }
 
-export function resetGameLog() {
-  batchDepth = 0;
-  pendingRows = [];
-  safeRemoveItem(GAME_LOG_KEY);
-}

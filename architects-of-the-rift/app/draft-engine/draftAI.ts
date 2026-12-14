@@ -1,7 +1,6 @@
 import type { ChampionTag } from "@/app/types/championTags";
 import { teams } from "@/app/data/teams";
 import { getBaselinePlayers, players } from "@/app/data/players";
-import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { GRADE_RANK, getChampionGrade, getMetaDampeningFactor } from "@/app/utils/championMasteryUtils";
@@ -97,7 +96,6 @@ import {
 } from "./draftDecisionExplainer";
 import {
   derivePlayerArchetypeAffinity,
-  derivePlayerAdaptationProfile,
 } from "./playerProfileSystem";
 import { getContestabilityPenalty } from "./draftContestability";
 import { getLookaheadValue, getScarcity, getWaitPenalty, isScarcePoolChampion } from "./draftIntents";
@@ -151,7 +149,7 @@ export function isAiSide(series: ActiveDraftSeries, side: Side) {
 }
 
 /** Tag-uri care scot un candidat din pick (§1.4 / §1.5), pe lângă `invalid-role-map`. */
-export const BLOCKING_PICK_TAGS = ["invalid-role-map", "breaks-own-pick", "mastery-f"];
+const BLOCKING_PICK_TAGS = ["invalid-role-map", "breaks-own-pick", "mastery-f"];
 export const isBlockedPick = (entry: DraftCandidateBreakdown) =>
   BLOCKING_PICK_TAGS.some((tag) => entry.reasonTags?.includes(tag));
 

@@ -1,6 +1,6 @@
 // Helper-e pentru fișierele de campion (un fișier per campion în acest folder).
 
-import type { Champion, ChampionWeakness } from "../../types/champion";
+import type { Champion } from "../../types/champion";
 
 type DefaultedKeys =
   | "synergyWith"
@@ -27,16 +27,3 @@ export const createChampion = (
   ...champion,
 });
 
-export const mergeWeaknesses = (weaknesses: ChampionWeakness[]): ChampionWeakness[] => {
-  const merged = new Map<ChampionWeakness["exposedTo"], ChampionWeakness>();
-
-  for (const weakness of weaknesses) {
-    const existing = merged.get(weakness.exposedTo);
-
-    if (!existing || weakness.severity > existing.severity) {
-      merged.set(weakness.exposedTo, weakness);
-    }
-  }
-
-  return Array.from(merged.values());
-};

@@ -48,7 +48,7 @@ function playerOn(roster: Partial<Record<Role, string>>, role: Role) {
  * Interesul lor pentru un campion (0..10): 0.5 × gradeWant (jucătorul lor de pe un rol liber)
  * + 0.3 × priority value (perspectiva lor) + 0.2 × fit cu identitatea lor (−3..+3 → 0..10).
  */
-export function getTheirInterest(champion: Champion, ctx: DraftContext): number {
+function getTheirInterest(champion: Champion, ctx: DraftContext): number {
   const enemy = ctx.enemy;
   const roles = champion.roles.filter((role) => enemy.openRoles.includes(role));
   if (!roles.length) return 0;
@@ -113,7 +113,7 @@ function computeLookahead(champion: Champion, ctx: DraftContext): LookaheadValue
 // ─── §7.1 Raritate în fearless ───────────────────────────────────────────────
 
 /** Câți campioni ≥ B mai are disponibili jucătorul de pe `role` (pe acel rol). */
-export function getRemainingPool(roster: Partial<Record<Role, string>>, role: Role, unavailable: ReadonlySet<string>): number {
+function getRemainingPool(roster: Partial<Record<Role, string>>, role: Role, unavailable: ReadonlySet<string>): number {
   const player = playerOn(roster, role);
   if (!player) return Infinity;
   return getResolvedChampionPool(player).filter(
@@ -140,7 +140,7 @@ export function getScarcity(ctx: DraftContext): { own: Role[]; enemy: Role[] } {
 }
 
 /** Rolurile libere (ale unei echipe) pe care jucătorul mai are ≤ scarcePool campioni ≥ B. */
-export function getScarceRoles(roster: Partial<Record<Role, string>>, openRoles: readonly Role[], unavailable: ReadonlySet<string>): Role[] {
+function getScarceRoles(roster: Partial<Record<Role, string>>, openRoles: readonly Role[], unavailable: ReadonlySet<string>): Role[] {
   return openRoles.filter((role) => getRemainingPool(roster, role, unavailable) <= INTENTS.scarcePool);
 }
 
@@ -294,7 +294,7 @@ function hide(ctx: DraftContext, scarceRoles: readonly Role[]): Intent {
 }
 
 /** Intențiile echipei la pasul curent (doar la pick), sortate desc după urgență × stil. */
-export function evaluateIntents(ctx: DraftContext, styleUrgency: Partial<Record<IntentId, number>> = {}): Intent[] {
+function evaluateIntents(ctx: DraftContext, styleUrgency: Partial<Record<IntentId, number>> = {}): Intent[] {
   if (ctx.step.action !== "pick") return [];
   const scarceRoles = getScarcity(ctx).own;
   const intents = [securePriority(ctx), deny(ctx), answer(ctx), buildIdentity(ctx), comfort(ctx, scarceRoles), hide(ctx, scarceRoles)].map((intent) => ({

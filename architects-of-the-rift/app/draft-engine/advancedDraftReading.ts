@@ -22,7 +22,7 @@ import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
 import { getChampionById, getMetaPriorityScore } from "./draftEvaluator";
 import { getChampionRoleProfile } from "./championProfileSystem";
 import type { DraftPlan, DraftPlanType } from "./draftPlanSystem";
-import { COMP_COUNTER_MATRIX, COMP_IDENTITIES, getCandidateIdentityFit, readCompIdentity } from "./compIdentity";
+import { getCandidateIdentityFit, readCompIdentity } from "./compIdentity";
 import { getUserPickCounts } from "./userDraftMemory";
 import { clamp, seededNoise } from "./matchSimulationUtils";
 
@@ -224,25 +224,6 @@ export function deduceUserPlan(
   }
 
   return null;
-}
-
-/**
- * Returns bonus for picks that counter the user's deduced plan.
- */
-export function getCounterToUserPlanBonus(
-  candidate: Champion,
-  deducedUserPlan: DraftPlanType | null
-): number {
-  if (!deducedUserPlan) return 0;
-
-  // DRAFT_THINKING §3 / §6.1: candidatul întărește o identitate care o bate pe a userului.
-  let best = 0;
-  for (const identity of COMP_IDENTITIES) {
-    const edge = COMP_COUNTER_MATRIX[identity][deducedUserPlan];
-    if (edge <= 0) continue;
-    best = Math.max(best, edge * getCandidateIdentityFit(candidate, null, identity));
-  }
-  return clamp(best * 0.9, 0, 2.5);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

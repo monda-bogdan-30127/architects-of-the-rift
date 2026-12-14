@@ -17,12 +17,12 @@ import {
   type SpiritLabel,
   type SpiritLabelConfig,
 } from "@/app/types/spirit";
-import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
-export const SPIRIT_STORAGE_KEY = "rift-player-spirit";
-export const SPIRIT_HISTORY_CAP = 150;
+const SPIRIT_STORAGE_KEY = "rift-player-spirit";
+const SPIRIT_HISTORY_CAP = 150;
 export const SPIRIT_INITIAL_VALUE = 65;
 export const SPIRIT_MIN = 10;
 export const SPIRIT_MAX = 100;
@@ -89,7 +89,7 @@ function normalizeEvent(raw: unknown): SpiritEvent | null {
   };
 }
 
-export function normalizeSpiritStore(raw: unknown): PlayerSpiritStore {
+function normalizeSpiritStore(raw: unknown): PlayerSpiritStore {
   if (!raw || typeof raw !== "object") return emptyStore();
   const r = raw as Partial<PlayerSpiritStore>;
 
@@ -145,6 +145,7 @@ function getLocalStorageSafe(): Storage | null {
 /** Doar pentru harness (scripts/spirit-impact.ts): Spirit injectat în loc de localStorage. null = normal. */
 let spiritStoreOverride: PlayerSpiritStore | null = null;
 
+// used by scripts/spirit-impact.ts
 export function setSpiritStoreOverride(store: PlayerSpiritStore | null) {
   spiritStoreOverride = store;
 }
@@ -164,7 +165,7 @@ export function readSpiritStore(): PlayerSpiritStore {
   }
 }
 
-export function writeSpiritStore(store: PlayerSpiritStore): void {
+function writeSpiritStore(store: PlayerSpiritStore): void {
   const storage = getLocalStorageSafe();
   if (!storage) return;
 
@@ -174,12 +175,6 @@ export function writeSpiritStore(store: PlayerSpiritStore): void {
   });
 
   safeSetItem(SPIRIT_STORAGE_KEY, JSON.stringify(normalized));
-}
-
-export function resetSpiritStore(): void {
-  const storage = getLocalStorageSafe();
-  if (!storage) return;
-  safeRemoveItem(SPIRIT_STORAGE_KEY);
 }
 
 // ─── Read helpers ───────────────────────────────────────────────────────────
@@ -253,7 +248,7 @@ export function getSpiritVarianceFactor(
 
 // ─── Label helpers ──────────────────────────────────────────────────────────
 
-export function getSpiritLabel(spirit: number): SpiritLabel {
+function getSpiritLabel(spirit: number): SpiritLabel {
   for (const cfg of SPIRIT_LABELS) {
     if (spirit >= cfg.min && spirit <= cfg.max) return cfg.label;
   }
@@ -270,13 +265,6 @@ export function getSpiritLabelConfig(spirit: number): SpiritLabelConfig {
 // "Feels Motivated" / "Feels Stable" / etc. — used in UI per design.
 export function getSpiritFeelsLabel(spirit: number): string {
   return `Feels ${getSpiritLabel(spirit)}`;
-}
-
-// ─── Streak helpers ─────────────────────────────────────────────────────────
-
-export function getStreaks(playerId: string): PlayerStreaks {
-  const store = readSpiritStore();
-  return store.streaks[playerId] ?? emptyStreaks();
 }
 
 // ─── Apply deltas (atomic batch write) ──────────────────────────────────────
@@ -323,37 +311,9 @@ export function applySpiritDeltas(
   writeSpiritStore(store);
 }
 
-// ─── Roster init (idempotent, optional) ─────────────────────────────────────
-
-/**
- * Ensures every player in `playerIds` has a spirit value seeded.
- * Idempotent — players already in the store are left untouched.
- *
- * Generally not needed since `getSpirit` lazy-inits, but useful for
- * the Spirit Log tab so the seeded value persists from the first view.
- */
-export function ensureSpiritsForPlayers(playerIds: string[]): void {
-  if (playerIds.length === 0) return;
-  const store = readSpiritStore();
-  let mutated = false;
-
-  for (const id of playerIds) {
-    if (!isFiniteNumber(store.spirits[id])) {
-      store.spirits[id] = SPIRIT_INITIAL_VALUE;
-      mutated = true;
-    }
-  }
-
-  if (mutated) writeSpiritStore(store);
-}
-
 // ─── History readers (UI helpers) ───────────────────────────────────────────
 
 export function getSpiritHistoryForPlayer(playerId: string): SpiritEvent[] {
   const store = readSpiritStore();
   return store.history.filter((event) => event.playerId === playerId);
-}
-
-export function getLeadershipCycleCounter(): number {
-  return readSpiritStore().leadershipCycleCounter;
 }

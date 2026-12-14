@@ -9,8 +9,8 @@ export type PlayerHistoryStatLine = {
   lastUpdatedAt: number;
 };
 
-export type PlayerChampionHistory = Record<string, PlayerHistoryStatLine>;
-export type PlayerChampionMatchupHistory = Record<string, PlayerHistoryStatLine>;
+type PlayerChampionHistory = Record<string, PlayerHistoryStatLine>;
+type PlayerChampionMatchupHistory = Record<string, PlayerHistoryStatLine>;
 
 export type PlayerHistoryRecord = {
   champions: PlayerChampionHistory;

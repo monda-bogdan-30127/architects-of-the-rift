@@ -61,7 +61,7 @@ export function getRequiredWins(bo: SeriesBestOf) {
   return Math.ceil(bo / 2);
 }
 
-export function getTeamSlugsFromSeriesId(seriesId: string) {
+function getTeamSlugsFromSeriesId(seriesId: string) {
   const parts = seriesId.split("-");
   if (parts.length < 2) {
     return { leftTeamSlug: "", rightTeamSlug: "" };
@@ -73,9 +73,9 @@ export function getTeamSlugsFromSeriesId(seriesId: string) {
   };
 }
 
-export { inferSeriesBo, type SeriesMeta } from "./seriesMeta";
+export { type SeriesMeta } from "./seriesMeta";
 
-export function getGameTeamSlugsForGameNumber(seriesId: string, gameNumber: number) {
+function getGameTeamSlugsForGameNumber(seriesId: string, gameNumber: number) {
   const { leftTeamSlug, rightTeamSlug } = getTeamSlugsFromSeriesId(seriesId);
   const isOddGame = gameNumber % 2 === 1;
 
@@ -90,7 +90,7 @@ function getWinnerTeamSlugForGame(seriesId: string, game: DraftGameState) {
   return game.winnerSide === "blue" ? gameTeams.blueTeamSlug : gameTeams.redTeamSlug;
 }
 
-export function createEmptyGame(number: number): DraftGameState {
+function createEmptyGame(number: number): DraftGameState {
   return {
     number,
     phaseIndex: 0,
@@ -183,7 +183,7 @@ export function resolveSeriesResult(series: ActiveDraftSeries): SeriesResult | n
   };
 }
 
-export function getAllPreviouslyPlayedChampionIds(
+function getAllPreviouslyPlayedChampionIds(
   series: ActiveDraftSeries,
   untilGameNumberExclusive: number
 ) {
@@ -243,7 +243,7 @@ export function isGameFullyDrafted(game: DraftGameState) {
   );
 }
 
-export function getTeamRosterFromSources({
+function getTeamRosterFromSources({
   teamSlug,
   save,
 }: {
@@ -267,7 +267,7 @@ export function getTeamRosterFromSources({
 const hasResolvedAssignmentsForPicks = assignmentsCoverPicks;
 
 /** Rolurile blocate la pick ale unei echipe (§1.2); `{}` pentru salvări vechi. */
-export function getPickRoles(game: DraftGameState, side: Side): Partial<Record<string, Role>> {
+function getPickRoles(game: DraftGameState, side: Side): Partial<Record<string, Role>> {
   return (side === "blue" ? game.pickRolesBlue : game.pickRolesRed) ?? {};
 }
 
@@ -398,6 +398,7 @@ export function swapAssignedRoles(
   return replaceAssignments(game, side, nextAssignments);
 }
 
+// used by scripts/draft-calibration.ts, scripts/draft-importance.ts, scripts/sim-fingerprint.ts
 export function evaluateDraftGame(
   game: DraftGameState,
   series: ActiveDraftSeries,
@@ -440,6 +441,7 @@ export function evaluateDraftGame(
   };
 }
 
+// used by scripts/draft-calibration.ts, scripts/draft-importance.ts, scripts/draft-scenarios.ts, scripts/kda-calibration.ts, scripts/rating-calibration.ts, scripts/sim-fingerprint.ts, scripts/spirit-impact.ts
 export function simulateDraftResult(
   game: DraftGameState,
   series: ActiveDraftSeries,

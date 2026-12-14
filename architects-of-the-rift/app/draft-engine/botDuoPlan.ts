@@ -75,7 +75,7 @@ export function bothBotRolesOpen(ctx: MustWithTeamContext): boolean {
  * §2.2 — duo-urile bot încă posibile, doar când ambele roluri bot sunt libere:
  * ambii campioni disponibili, ambii jucători cu ≥ C. Sortate după `score`.
  */
-export function getAvailableBotDuos(ctx: MustWithTeamContext): BotDuoOption[] {
+function getAvailableBotDuos(ctx: MustWithTeamContext): BotDuoOption[] {
   if (!bothBotRolesOpen(ctx)) return [];
   const taken = new Set([...ctx.unavailable, ...ctx.ownPicks]);
   const duos: BotDuoOption[] = [];
@@ -202,7 +202,7 @@ export function getBotFocus(args: {
 }
 
 /** „Rakan banat → trecem pe Kai'Sa + Nautilus (A / B)” sau „Duo: Kai'Sa + Nautilus (A / B)”. */
-export function describeDuoPlan(state: BotDuoState, bans: readonly string[]): string | null {
+function describeDuoPlan(state: BotDuoState, bans: readonly string[]): string | null {
   const best = state.best;
   if (!best) return null;
   const grades = `${best.adcGrade ?? "?"} / ${best.supportGrade ?? "?"}`;

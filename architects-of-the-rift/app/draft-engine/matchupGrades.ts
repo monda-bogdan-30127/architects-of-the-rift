@@ -33,7 +33,7 @@ export function isMatchupPhase(value: unknown): value is MatchupPhase {
 type Info = { label: string; description: string };
 
 // Textele din joc sunt în engleză (FEEDBACK_FIXES §4.1, terminologia din tabel).
-export const GOOD_VS_LEVEL_INFO: Record<MatchupLevel, Info> = {
+const GOOD_VS_LEVEL_INFO: Record<MatchupLevel, Info> = {
   3: { label: "Hard counter", description: "Beats it in any context." },
   2: {
     label: "Counter",
@@ -42,20 +42,20 @@ export const GOOD_VS_LEVEL_INFO: Record<MatchupLevel, Info> = {
   1: { label: "Skill matchup (slight edge)", description: "Mostly decided by the players." },
 };
 
-export const WEAK_VS_LEVEL_INFO: Record<MatchupLevel, Info> = {
+const WEAK_VS_LEVEL_INFO: Record<MatchupLevel, Info> = {
   3: { label: "Hard countered", description: "Loses in any context." },
   2: { label: "Countered", description: "Loses, but can play it if the team covers its weaknesses." },
   1: { label: "Skill matchup (slight disadvantage)", description: "Mostly decided by the players." },
 };
 
-export const MATCHUP_PHASE_INFO: Record<MatchupPhase, Info> = {
+const MATCHUP_PHASE_INFO: Record<MatchupPhase, Info> = {
   lane: { label: "in lane", description: "The edge is in the lane phase and evens out later." },
   late: { label: "from mid game", description: "The lane is even; the edge comes from mid game onward." },
   all: { label: "", description: "The edge lasts the whole game." },
 };
 
 /** „(conditional: depends on team cover)” — level 2 contează pe mid / late, condiționat de slăbiciunile acoperite. */
-export const CONDITIONAL_MATCHUP_LABEL = "(conditional: depends on team cover)";
+const CONDITIONAL_MATCHUP_LABEL = "(conditional: depends on team cover)";
 
 // ─── Ponderi și curbe ────────────────────────────────────────────────────────
 
@@ -67,21 +67,21 @@ export const CONDITIONAL_MATCHUP_LABEL = "(conditional: depends on team cover)";
 export const MATCHUP_LEVEL_WEIGHT: Record<MatchupLevel, number> = { 3: 9.5, 2: 6.9, 1: 1.6 };
 
 /** Cât din greutate se manifestă în fiecare fază a jocului. */
-export const MATCHUP_PHASE_CURVE: Record<MatchupPhase, MatchupPhaseWeights> = {
+const MATCHUP_PHASE_CURVE: Record<MatchupPhase, MatchupPhaseWeights> = {
   lane: { early: 0.55, mid: 0.25, late: 0.1 },
   late: { early: 0.1, mid: 0.6, late: 0.65 },
   all: { early: 1.0, mid: 1.0, late: 1.0 },
 };
 
 /** Level 1 + "all": curba vechii note 1 (0.6 pe fază), ca valoarea să rămână aceeași. */
-export const SKILL_ALL_PHASE_CURVE: MatchupPhaseWeights = { early: 0.6, mid: 0.6, late: 0.6 };
+const SKILL_ALL_PHASE_CURVE: MatchupPhaseWeights = { early: 0.6, mid: 0.6, late: 0.6 };
 
 export function getPhaseCurve(level: MatchupLevel, phase: MatchupPhase): MatchupPhaseWeights {
   return level === 1 && phase === "all" ? SKILL_ALL_PHASE_CURVE : MATCHUP_PHASE_CURVE[phase];
 }
 
 /** Greutăți egale — folosite când planul compoziției nu se poate determina. */
-export const EVEN_PHASE_WEIGHTS: MatchupPhaseWeights = { early: 1, mid: 1, late: 1 };
+const EVEN_PHASE_WEIGHTS: MatchupPhaseWeights = { early: 1, mid: 1, late: 1 };
 
 /**
  * Combină componentele pe faze:
@@ -134,7 +134,7 @@ const phaseLabel = (phase: MatchupPhase, role: Role | null | undefined) =>
  * „Hard counter vs Azir”, „Counter in lane vs Jax”, „Countered from mid game vs Gwen (conditional: …)”;
  * pe jungle „Counter early vs Vi”. `role` = rolul campionului descris (lipsă = textul de linie).
  */
-export function describeMatchup(relation: Pick<MatchupRelation, "championId" | "level" | "phase">, kind: MatchupKind, role?: Role | null): string {
+function describeMatchup(relation: Pick<MatchupRelation, "championId" | "level" | "phase">, kind: MatchupKind, role?: Role | null): string {
   const enemy = championsById[relation.championId]?.name ?? relation.championId;
   const base = (kind === "good" ? GOOD_VS_LEVEL_INFO : WEAK_VS_LEVEL_INFO)[relation.level].label;
   const phase = relation.phase === "all" || relation.level === 1 ? "" : ` ${phaseLabel(relation.phase, role)}`;
@@ -242,7 +242,7 @@ export function getWeaknessCoverMultiplier(coverage: number): number {
 
 // ─── Level 1: skill matchup ──────────────────────────────────────────────────
 
-export const SKILL_MATCHUP_CONFIG = {
+const SKILL_MATCHUP_CONFIG = {
   /**
    * Diferența de `mec` (scara reală 10..100; jucătorii actuali sunt ~57..95,
    * p10–p90 ≈ 62–86) la care avantajul de level 1 dispare complet. Echivalentul

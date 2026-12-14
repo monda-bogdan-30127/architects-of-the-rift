@@ -5,8 +5,8 @@
 import type { Role } from "@/app/types/champion";
 import type { CompIdentity } from "./compIdentity";
 import { normalizeTeamSeasonStore } from "./storageMigration";
-import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
-import { invalidateStorageCache, readCached } from "@/app/utils/storageCache";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
+import { readCached } from "@/app/utils/storageCache";
 
 export type TeamChampionLine = {
   games: number;
@@ -32,7 +32,7 @@ export type TeamSeasonGame = {
   compIdentity: CompIdentity | "balanced";
 };
 
-export const TEAM_SEASON_STORAGE_KEY = "rift-team-season-champions";
+const TEAM_SEASON_STORAGE_KEY = "rift-team-season-champions";
 const RECENT_RESULTS = 5;
 
 let batchDepth = 0;
@@ -40,11 +40,12 @@ let pendingGames: TeamSeasonGame[] = [];
 /** Doar pentru scripturi (Node, fără localStorage): un store fix în memorie. */
 let storeOverride: TeamSeasonStore | null = null;
 
+// used by scripts/draft-scenarios.ts
 export function setTeamSeasonStoreOverride(store: TeamSeasonStore | null) {
   storeOverride = store;
 }
 
-export function emptyTeamSeasonRecord(): TeamSeasonRecord {
+function emptyTeamSeasonRecord(): TeamSeasonRecord {
   return { games: 0, wins: 0, champions: {}, identities: {} };
 }
 
@@ -121,10 +122,3 @@ export function flushTeamSeasonBatch() {
   recordTeamSeasonGames(games);
 }
 
-export function resetTeamSeasonStore() {
-  batchDepth = 0;
-  pendingGames = [];
-  if (typeof window === "undefined") return;
-  safeRemoveItem(TEAM_SEASON_STORAGE_KEY);
-  invalidateStorageCache(TEAM_SEASON_STORAGE_KEY);
-}

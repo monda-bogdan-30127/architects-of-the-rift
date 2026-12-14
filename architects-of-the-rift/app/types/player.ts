@@ -2,7 +2,7 @@ import type { LeagueRegion } from "@/app/data/regions";
 import type { Role } from "./champion";
 import type { PlayerTrait } from "./playerTraits";
 
-export type PlayerRating = number;
+type PlayerRating = number;
 
 export type PlayerStats = {
   mec: number;

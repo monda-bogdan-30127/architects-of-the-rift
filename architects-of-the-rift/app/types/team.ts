@@ -1,4 +1,4 @@
-export type TeamIdentity = {
+type TeamIdentity = {
   preferredStyles: Array<"front-to-back" | "pick" | "dive" | "poke" | "teamfight" | "protect-carry" | "balanced">;
   preferredTags: string[];
   avoidTags?: string[];

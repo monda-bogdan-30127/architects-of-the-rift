@@ -33,7 +33,7 @@ export const WORKER_SNAPSHOT_KEYS = [
 ] as const;
 
 /** Lista albă: singurele chei ale căror scrieri se copiază înapoi. */
-export const WORKER_WRITE_KEYS = [
+const WORKER_WRITE_KEYS = [
   "rift-game-log",
   "rift-awards",
   "rift-player-history",

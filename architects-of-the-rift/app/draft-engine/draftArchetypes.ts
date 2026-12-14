@@ -14,15 +14,15 @@ export type SupportArchetype =
   | "lane-enabler"
   | "balanced";
 
-export const HARD_PROTECT_CARRY_IDS = new Set(["kogmaw", "jinx", "aphelios", "vayne", "yunara"]);
+const HARD_PROTECT_CARRY_IDS = new Set(["kogmaw", "jinx", "aphelios", "vayne", "yunara"]);
 export const SELF_SUFFICIENT_CARRY_IDS = new Set(["ezreal", "corki", "xayah", "kaisa", "lucian", "varus", "zeri"]);
-export const DIVE_FOLLOW_CARRY_IDS = new Set(["kaisa", "samira", "kalista", "tristana"]);
-export const LANE_PRIO_CARRY_IDS = new Set(["varus", "caitlyn", "lucian", "ashe", "draven"]);
+const DIVE_FOLLOW_CARRY_IDS = new Set(["kaisa", "samira", "kalista", "tristana"]);
+const LANE_PRIO_CARRY_IDS = new Set(["varus", "caitlyn", "lucian", "ashe", "draven"]);
 
-export const ROAMING_SUPPORT_IDS = new Set(["bard", "rakan", "pyke"]);
+const ROAMING_SUPPORT_IDS = new Set(["bard", "rakan", "pyke"]);
 export const ENCHANT_SUPPORT_IDS = new Set(["lulu", "nami", "renata-glasc", "karma", "seraphine", "milio", "janna"]);
-export const HARD_ENGAGE_SUPPORT_IDS = new Set(["nautilus", "leona", "rell", "alistar", "thresh"]);
-export const LANE_ENABLE_SUPPORT_IDS = new Set(["karma", "lux", "zyra", "ashe", "neeko"]);
+const HARD_ENGAGE_SUPPORT_IDS = new Set(["nautilus", "leona", "rell", "alistar", "thresh"]);
+const LANE_ENABLE_SUPPORT_IDS = new Set(["karma", "lux", "zyra", "ashe", "neeko"]);
 
 export function getCarryArchetype(championId: string | null | undefined): CarryArchetype {
   if (!championId) return "balanced";
@@ -42,16 +42,6 @@ export function getSupportArchetype(championId: string | null | undefined): Supp
   return "balanced";
 }
 
-export function isLikelyCarry(champion: Champion | null) {
-  if (!champion) return false;
-  return champion.roles.includes("adc") || champion.roles.includes("mid");
-}
-
-export function isLikelySupport(champion: Champion | null) {
-  if (!champion) return false;
-  return champion.roles.includes("support");
-}
-
 
 export type CarrySelfProtectionProfile = {
   selfPeel: number;
@@ -65,7 +55,7 @@ const DEFAULT_CARRY_PROFILE: CarrySelfProtectionProfile = {
   mobilitySafety: 1,
 };
 
-export function getCarrySelfProtectionProfile(champion: Champion | string | null | undefined): CarrySelfProtectionProfile {
+function getCarrySelfProtectionProfile(champion: Champion | string | null | undefined): CarrySelfProtectionProfile {
   if (!champion) return DEFAULT_CARRY_PROFILE;
   const championId = typeof champion === "string" ? champion : champion.id;
   const championData = typeof champion === "string" ? null : champion;
@@ -90,6 +80,3 @@ export function getCarrySelfProtectionScore(champion: Champion | string | null |
   return profile.selfPeel * 0.34 + profile.selfSave * 0.38 + profile.mobilitySafety * 0.28;
 }
 
-export function isHighSelfProtectionCarry(champion: Champion | string | null | undefined) {
-  return getCarrySelfProtectionScore(champion) >= 3.2;
-}

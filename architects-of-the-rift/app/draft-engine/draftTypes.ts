@@ -9,7 +9,7 @@ import type { Competition, GameStage } from "./gameLogStorage";
 export type Side = "blue" | "red";
 export type DraftAction = "ban" | "pick";
 
-export type DraftPlanType =
+type DraftPlanType =
   | "secure-power"
   | "protect-blind"
   | "hold-counter"

@@ -1,7 +1,7 @@
 import type { Role } from "@/app/types/champion";
 
 // ─── Phase-level scoring (Upgrade 1: 3-phase simulation) ───────────────────
-export type PhaseScore = {
+type PhaseScore = {
   playerStrength: number;
   championPower: number;
   phaseTotal: number;
@@ -100,7 +100,7 @@ export type PlayerGameScore = {
   soloKills?: number;
 };
 
-export type MatchFlowLabel =
+type MatchFlowLabel =
   | "stomp"
   | "controlled"
   | "back-and-forth"

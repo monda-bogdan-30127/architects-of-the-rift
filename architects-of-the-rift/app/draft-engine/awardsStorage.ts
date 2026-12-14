@@ -20,7 +20,7 @@ import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { getAllProByRole, getMostPlayerOfTheMatch, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
 import { getAllPlayerStatSummaries, readGameLog, readStatSources, splitKey, type Competition } from "./gameLogStorage";
 
-export const AWARDS_KEY = "rift-awards";
+const AWARDS_KEY = "rift-awards";
 
 export type AwardKind = PlayerAwardKind;
 
@@ -113,15 +113,15 @@ export function recordSplitEndAwards(args: {
  * anul de eligibilitate = max(debutYear, FIRST_SPLIT_YEAR), dacă debutYear ≥ FIRST_SPLIT_YEAR − 1.
  * Clasamentul: scorul de premiu pe toate cele trei sezoane regulate ale anului, în ligă.
  */
-export function getRookieEligibilityYear(debutYear: number | undefined): number | null {
+function getRookieEligibilityYear(debutYear: number | undefined): number | null {
   if (typeof debutYear !== "number" || debutYear < FIRST_SPLIT_YEAR - 1) return null;
   return Math.max(debutYear, FIRST_SPLIT_YEAR);
 }
 
-export const ROOKIE_MIN_GAMES = 6;
+const ROOKIE_MIN_GAMES = 6;
 
 /** Eligibil la Rookie of the Year din joc în `year`: debutul potrivit și fără un Rookie of the Year real înainte (§10.3). */
-export function isRookieEligible(player: Pick<Player, "debutYear" | "awards">, year: number) {
+function isRookieEligible(player: Pick<Player, "debutYear" | "awards">, year: number) {
   if (getRookieEligibilityYear(player.debutYear) !== year) return false;
   return !(player.awards ?? []).some((award) => award.award === "rookie_of_the_year" && award.year < year);
 }
@@ -166,15 +166,6 @@ export function recordRookieOfTheYear(league: Competition, year: number) {
   const winner = rankAwardAggregates([...totals.values()], ROOKIE_MIN_GAMES)[0];
   if (!winner) return;
   addAwards([{ playerId: winner.playerId, award: "rookie_of_the_year", league, year, split: null, team: winner.team }]);
-}
-
-/** Premiile unui jucător: cele reale (players.ts, §10.3) și cele din joc. */
-export function getPlayerAwards(playerId: string): (AwardRecord & { inGame: boolean })[] {
-  const real = players.find((player) => player.id === playerId)?.awards ?? [];
-  return [
-    ...real.map((award) => ({ ...award, playerId, inGame: false })),
-    ...readAwards().filter((award) => award.playerId === playerId).map((award) => ({ ...award, inGame: true })),
-  ];
 }
 
 /** Premiile de sezon regulat ale unui split (dialogul de la finalul sezonului). */

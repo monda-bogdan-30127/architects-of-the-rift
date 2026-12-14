@@ -4,9 +4,9 @@ import type { ChampionTag } from "./championTags";
 import type { CompAttribute } from './compAttributes';
 
 export type Role = 'top' | 'jungle' | 'mid' | 'adc' | 'support';
-export type DamageType = 'AD' | 'AP' | 'TRUE';
+type DamageType = 'AD' | 'AP' | 'TRUE';
 export type Phase = 'early' | 'mid' | 'late';
-export type PhaseRoleIdentity =
+type PhaseRoleIdentity =
   | 'carry'
   | 'secondary-carry'
   | 'setup'
@@ -32,7 +32,7 @@ export type ChampionWeakness = {
 };
 
 /** Folosit doar pentru `synergyWith` (matchup-urile au `MatchupRelation`). */
-export type ChampionRelation = {
+type ChampionRelation = {
   championId: string;
   score?: number;
 };
@@ -125,10 +125,11 @@ export type ChampionRoleData = {
   weaknesses?: ChampionWeakness[];
 };
 
+// used by scripts/draft-scenarios.ts
 export type ResourceDemand = 1 | 2 | 3 | 4 | 5;
 
 /** Override parțial de profil: fiecare câmp opțional, obiectele parțiale, array-urile întregi. */
-export type ChampionRoleProfileOverride = {
+type ChampionRoleProfileOverride = {
   [K in keyof ChampionRoleProfile]?: ChampionRoleProfile[K] extends readonly unknown[]
     ? ChampionRoleProfile[K]
     : ChampionRoleProfile[K] extends unknown[]
@@ -175,7 +176,7 @@ export type ChampionStats = {
   soloqKrChallengerWinRate: number | null;
 };
 
-export type EffectType =
+type EffectType =
   | 'cc'
   | 'dash'
   | 'anti-dash'
@@ -203,7 +204,7 @@ export type EffectType =
   | 'setup'
   | 'pick';
 
-export type ChampionEffect = {
+type ChampionEffect = {
   type: EffectType;
   subtype?: string;
   strength: number;
@@ -214,30 +215,30 @@ export type ChampionEffect = {
   counteredBy?: string[];
 };
 
-export type ChampionAbility = {
+type ChampionAbility = {
   key: 'passive' | 'q' | 'w' | 'e' | 'r';
   name?: string;
   effects: ChampionEffect[];
 };
 
-export type ChampionPhaseProfile = {
+type ChampionPhaseProfile = {
   power: number;
   execution: number;
 };
 
-export type ChampionAccessProfile = {
+type ChampionAccessProfile = {
   engageRange: number;
   targetAccess: number;
   stickiness: number;
 };
 
-export type ChampionDamageDeliveryProfile = {
+type ChampionDamageDeliveryProfile = {
   uptime: number;
   reliability: number;
   aoe: number;
 };
 
-export type ChampionConditionsProfile = {
+type ChampionConditionsProfile = {
   requiresFrontline?: boolean;
   requiresSetup?: boolean;
   requiresPeel?: boolean;
@@ -245,7 +246,7 @@ export type ChampionConditionsProfile = {
   requiresFollowUp?: boolean;
 };
 
-export type ChampionThreatProfile = {
+type ChampionThreatProfile = {
   backlineThreat: number;
   frontlineThreat: number;
   pickThreat: number;
@@ -253,18 +254,18 @@ export type ChampionThreatProfile = {
   antiDiveThreat: number;
 };
 
-export type ChampionInteractionProfile = {
+type ChampionInteractionProfile = {
   counters: string[];
   counteredBy: string[];
 };
 
-export type ChampionDraftProfile = {
+type ChampionDraftProfile = {
   flexValue: number;
   blindPick: number;
   contestPriority: number;
 };
 
-export type ChampionComboDependencyProfile = {
+type ChampionComboDependencyProfile = {
   needsKnockup?: number;
   needsEngage?: number;
   needsFrontline?: number;
@@ -273,7 +274,7 @@ export type ChampionComboDependencyProfile = {
   needsFollowUp?: number;
 };
 
-export type ChampionScalingByCount = {
+type ChampionScalingByCount = {
   count: number;
   score: number;
 };
@@ -380,7 +381,7 @@ export type ChampionRoleProfile = {
 };
 
 /** Range-ul atacului de bază (forme schimbătoare: forma dominantă în pro). */
-export type AttackType = "melee" | "ranged";
+type AttackType = "melee" | "ranged";
 
 export type Champion = {
   id: string;

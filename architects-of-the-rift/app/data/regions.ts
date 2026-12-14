@@ -63,7 +63,7 @@ const LATAM = [
   "AG", "BS", "BB", "CU", "DM", "DO", "GD", "HT", "JM", "KN", "LC", "VC", "TT", "PR",
 ];
 
-export const REGION_HOME_COUNTRIES: Record<LeagueRegion, ReadonlySet<string>> = {
+const REGION_HOME_COUNTRIES: Record<LeagueRegion, ReadonlySet<string>> = {
   lck: new Set(["KR"]),
   // Jucătorii din Taiwan, Hong Kong și Macao nu ocupă loc de import în LPL.
   lpl: new Set(["CN", "TW", "HK", "MO"]),

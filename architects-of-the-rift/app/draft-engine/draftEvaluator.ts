@@ -212,9 +212,6 @@ function evaluatePairSynergy(
   return clamp(score * 0.55 + ruleScore * 0.75, 0, 10);
 }
 
-/** Factorul valorilor de matchup în scorul de counter al draftului încheiat (calibrat în §4.9). */
-export const EVALUATOR_COUNTER_FACTOR = 0.4;
-
 /**
  * DRAFT_SIM_ALIGNMENT §3.1: matchup-ul direct pe lane, cu aceeași funcție ca simularea (getLaneMatchupEdge).
  * Media pe rolurile cu campion propriu; adversarul încă nedraftat pe rol = 0 (neutru). 5 = lane-uri egale.
@@ -394,7 +391,7 @@ function evaluateTeamIdentityScore(context: TeamDraftContext, compIdentity: Team
   return evaluateTeamIdentity(context.team, compIdentity, champions);
 }
 
-export function createEmptyCompVector(): TeamCompVector {
+function createEmptyCompVector(): TeamCompVector {
   return Object.fromEntries(COMP_ATTRIBUTE_ORDER.map((key) => [key, 0])) as TeamCompVector;
 }
 
@@ -460,7 +457,7 @@ export function getPlayerChampionFitScore(playerStats: PlayerStats, scaling?: Ch
   return clamp(10 + (raw - getMedianFit()) * DRAFT_THINKING_CONFIG.simulation.playerSkillScale, 0, 12);
 }
 
-export function getProjectedPlayerChampionFitScore(player: Player | null, champion: Champion | null, role?: Role | null): number {
+function getProjectedPlayerChampionFitScore(player: Player | null, champion: Champion | null, role?: Role | null): number {
   if (!player || !champion) return 5;
   const legacyFit = getPlayerChampionFitScore(player.stats, champion.playerScaling);
   const phaseProfile = derivePlayerPhaseProfile(player);
@@ -484,7 +481,7 @@ export function getProjectedPlayerChampionFitScore(player: Player | null, champi
   return clamp(legacyFit * 0.44 + phaseFit * 0.24 + archetypeFit * 0.22 + executionMatch * 0.10, 0, 10);
 }
 
-export function buildDerivedChampionPool(player: Player, role: Role): string[] {
+function buildDerivedChampionPool(player: Player, role: Role): string[] {
   const directPool = new Set([...player.bestChampions, ...player.comfortChampions, ...player.championPool]);
   for (const champion of champions) {
     if (!champion.roles.includes(role)) continue;
@@ -518,7 +515,7 @@ export function getComfortScore(player: Player | null, champion: Champion): numb
 }
 
 // FRONTLINE_SIDELANE_NEEDS §1.2 — frontline-ul efectiv (în effectiveFrontline.ts, ca să-l poată folosi și teamfightSystem).
-export { getEffectiveFrontline, hasTeamFrontline } from "./effectiveFrontline";
+export { getEffectiveFrontline } from "./effectiveFrontline";
 
 /**
  * Suma `offers` pe compoziție. FRONTLINE_SIDELANE_NEEDS §3.2: cu asignarea (rol → campion), fiecare campion

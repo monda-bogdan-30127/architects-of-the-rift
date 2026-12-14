@@ -31,7 +31,7 @@ import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { createPriorityLookup, type PriorityValue } from "./priorityValue";
 import { getTeamStyle, type TeamStyle } from "./teamStyle";
 
-export type TeamDraftState = {
+type TeamDraftState = {
   side: Side;
   teamSlug: string;
   team: Team | null;
@@ -48,7 +48,7 @@ export type TeamDraftState = {
   identity: CompIdentityReading;
 };
 
-export type DraftLookahead = {
+type DraftLookahead = {
   /** Pick-uri ale adversarului de acum până la următorul nostru pick. */
   enemyPicksBeforeOurNext: number;
   enemyBansBeforeOurNext: number;
@@ -89,7 +89,7 @@ export type DraftContext = {
   seriesPressure: { eliminationGame: boolean; leading: boolean };
 };
 
-export function getLookahead(stepIndex: number, side: Side): DraftLookahead {
+function getLookahead(stepIndex: number, side: Side): DraftLookahead {
   const enemySide: Side = side === "blue" ? "red" : "blue";
   let enemyPicksBeforeOurNext = 0;
   let enemyBansBeforeOurNext = 0;

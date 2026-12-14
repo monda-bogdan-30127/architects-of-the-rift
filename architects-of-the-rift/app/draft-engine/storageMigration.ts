@@ -11,8 +11,8 @@ import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeSt
 import { invalidateStorageCache } from "@/app/utils/storageCache";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
-export const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
-export const RIFT_STORAGE_VERSION = 2;
+const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
+const RIFT_STORAGE_VERSION = 2;
 
 const PLAYER_HISTORY_KEY = "rift-player-history";
 const SAVE_KEY = "rift-draft-save";
@@ -47,7 +47,6 @@ function localStorageSafe(): Storage | null {
 }
 
 // Istoricul jucătorului: normalizarea și formatul compact sunt în playerHistoryCodec (fără dependențe circulare).
-export { normalizePlayerHistoryStore };
 
 const finiteCount = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0);
 
@@ -134,19 +133,6 @@ export function migrateAllRiftStorage() {
   validateJsonAtKey(storage, SPIRIT_ACCUMULATOR_KEY);
 
   safeSetItem(RIFT_STORAGE_VERSION_KEY, String(RIFT_STORAGE_VERSION));
-}
-
-export function resetRiftStorageVersion() {
-  const storage = localStorageSafe();
-  if (!storage) return;
-  safeRemoveItem(RIFT_STORAGE_VERSION_KEY);
-}
-
-export function resetSpiritStorage() {
-  const storage = localStorageSafe();
-  if (!storage) return;
-  safeRemoveItem(PLAYER_SPIRIT_KEY);
-  safeRemoveItem(SPIRIT_ACCUMULATOR_KEY);
 }
 
 export function makeSafeStatLine(line?: Partial<PlayerHistoryStatLine> | null): PlayerHistoryStatLine {

@@ -2,7 +2,7 @@
 // `championTags` și tag-urile derivate în championProfileSystem.ts). Validatorul dă eroare pentru orice alt tag.
 // Lista = tag-urile citite în cod + cele derivate (+ cele 4 care se mapează pe date, până vin datele).
 
-export const CHAMPION_TAGS = [
+const CHAMPION_TAGS = [
   // ─── Derivate (championProfileSystem.ts, `toTags`) și citite în cod ───
   "melee", "ranged", "frontline", "engage", "dive", "pick", "poke", "dps", "burst", "peel", "anti-dive",
   "waveclear", "self-sufficient", "warden", "enchanter", "follow-up", "zone-control",

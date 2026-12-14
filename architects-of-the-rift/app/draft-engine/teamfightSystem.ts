@@ -31,7 +31,7 @@ import { getOffers } from "./championRoleAttributes";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type TeamfightEvaluation = {
+type TeamfightEvaluation = {
   engageQuality: number;
   ccChainPower: number;
   damageOutput: number;

@@ -8,7 +8,6 @@
 // NEW FILE: place in app/draft-engine/tendencyEventSystem.ts
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { getChampionRoleProfile } from "./championProfileSystem";
@@ -25,7 +24,7 @@ import { getOffers } from "./championRoleAttributes";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type TendencyEvent = {
+type TendencyEvent = {
   type: string;
   phase: "early" | "mid" | "late";
   role: Role;
@@ -61,18 +60,6 @@ function tendencyTriggers(tendencyValue: number, seed: string, threshold = 55): 
   const roll = seededNoise(seed, 1) * 0.5 + 0.5; // 0-1
   const chance = clamp((tendencyValue - 20) / 80, 0.05, 0.90);
   return roll < chance;
-}
-
-/** Impact scales with tendency strength and player execution, with variance */
-function eventImpact(
-  tendencyValue: number,
-  executionScore: number,
-  seed: string,
-  baseSwing: number
-): number {
-  const quality = (tendencyValue / 100) * 0.55 + (executionScore / 10) * 0.45;
-  const variance = seededNoise(seed, 0.35);
-  return round1(baseSwing * quality + variance);
 }
 
 // ─── Individual event evaluators ────────────────────────────────────────────

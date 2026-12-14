@@ -21,6 +21,7 @@ const playersById = new Map(players.map((player) => [player.id, player]));
 const thinPoolCache = new Map<string, boolean>();
 const warnedThinPool = new Set<string>();
 
+// used by scripts/draft-calibration.ts, scripts/draft-scenarios.ts
 /** Jucătorul are sub `thinPoolMinEntries` campioni (≠ F) care pot juca `role`? */
 export function hasThinPool(player: Player, role: Role): boolean {
   const key = `${player.id}:${role}`;
@@ -56,7 +57,7 @@ export function getMasteryGate(player: Player | null, championId: string, role: 
   return { grade, blocked, soft, penalty: soft ? MASTERY.dPenalty : 0 };
 }
 
-export type ReassignmentEntry = {
+type ReassignmentEntry = {
   championId: string;
   fromRole: Role;
   toRole: Role;

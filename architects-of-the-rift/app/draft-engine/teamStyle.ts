@@ -31,7 +31,7 @@ export type TeamStyle = {
 };
 
 /** Knob 1–10 → factor: k = 5 → 1.0; k = 1 → 0.76; k = 10 → 1.3. */
-export const knobFactor = (knob: number | undefined) => STYLE.knobBase + STYLE.knobStep * (knob ?? 5);
+const knobFactor = (knob: number | undefined) => STYLE.knobBase + STYLE.knobStep * (knob ?? 5);
 
 export function getTeamStyle(team: Team | null, args: { seriesPressure: { eliminationGame: boolean } }): TeamStyle {
   const identity = team?.identity;

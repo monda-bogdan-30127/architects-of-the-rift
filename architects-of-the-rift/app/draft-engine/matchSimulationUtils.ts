@@ -46,7 +46,7 @@ export function getPlayerByIdSafe(playerId: string | null | undefined) {
 }
 
 /** Un stat vechi pe scala 0–10 (stats-urile vechi sunt pe 10–100, vezi legacyStats.ts). */
-export function statOf(player: Player | null, statKey: string, fallback = 5) {
+function statOf(player: Player | null, statKey: string, fallback = 5) {
   if (!player) return fallback;
   return legacyStatScore(player, statKey as keyof PlayerStats, fallback);
 }
@@ -87,7 +87,7 @@ export function playerSkill(kind: Exclude<SkillKind, "star">, playerId: string |
   return skillAtLegacyBaseline(kind, rawValue ?? RAW_SKILL[kind](playerId), (player) => RAW_SKILL[kind](player.id));
 }
 
-export function smoothWinRate(champion: Champion | null, role?: Role | null) {
+function smoothWinRate(champion: Champion | null, role?: Role | null) {
   if (!champion) return 0.5;
   const stats = getChampionStatsForRole(champion, role);
   const wins = stats.wins ?? 0;
@@ -96,6 +96,7 @@ export function smoothWinRate(champion: Champion | null, role?: Role | null) {
   return (wins + 8) / (games + 16);
 }
 
+// used by scripts/draft-scenarios.ts
 /** Matchup-ul aliatului contra inamicului într-o fază (−5..5). */
 export function matchupPowerAgainst(
   allyChampionId: string | null,
@@ -118,7 +119,7 @@ export function championBlindSafety(champion: Champion | null, role?: Role | nul
   return clamp((blindRate * 0.75 + (1 - hardCounters) * 0.25) * 10, 0, 10);
 }
 
-export function championReliability(champion: Champion | null, role?: Role | null) {
+function championReliability(champion: Champion | null, role?: Role | null) {
   if (!champion) return 5;
   const stats = getChampionStatsForRole(champion, role);
   const wr = smoothWinRate(champion, role);
@@ -260,6 +261,7 @@ export function playerChampionMatchupHistoryEdge(
   return getPlayerChampionMatchupHistoryBonus(playerId, championId, enemyChampionId);
 }
 
+// used by scripts/stat-scale-report.ts
 export function playerClutchScore(playerId: string | null) {
   const player = getPlayerByIdSafe(playerId);
   const legacyCon = statOf(player, "con", 5);
@@ -274,6 +276,7 @@ export function playerClutchScore(playerId: string | null) {
   return clamp(legacy * 0.45 + advanced * 0.55, 0, 10);
 }
 
+// used by scripts/stat-scale-report.ts
 export function playerExecutionScore(playerId: string | null) {
   const player = getPlayerByIdSafe(playerId);
   const legacyMec = statOf(player, "mec", 5);
@@ -288,6 +291,7 @@ export function playerExecutionScore(playerId: string | null) {
   return clamp(legacy * 0.42 + advanced * 0.58, 0, 10);
 }
 
+// used by scripts/stat-scale-report.ts
 export function playerMacroScore(playerId: string | null) {
   const player = getPlayerByIdSafe(playerId);
   const legacyMac = statOf(player, "mac", 5);
@@ -301,6 +305,7 @@ export function playerMacroScore(playerId: string | null) {
   );
 }
 
+// used by scripts/stat-scale-report.ts
 export function playerLaningScore(playerId: string | null) {
   const player = getPlayerByIdSafe(playerId);
   const legacyMec = statOf(player, "mec", 5);
@@ -331,6 +336,7 @@ export function playerTeamfightScore(playerId: string | null, setupFactor?: numb
   );
 }
 
+// used by scripts/stat-scale-report.ts
 export function playerConsistencyScore(playerId: string | null) {
   const player = getPlayerByIdSafe(playerId);
   const legacyCon = statOf(player, "con", 5);
@@ -363,7 +369,7 @@ function offersOn(championId: string | null, role: Role) {
   return champion ? getOffers(champion, role) : [];
 }
 
-export function teamOfferSum(assignments: Partial<Record<Role, string>>, type: string): number {
+function teamOfferSum(assignments: Partial<Record<Role, string>>, type: string): number {
   return TEAM_ROLES.reduce(
     (sum, role) => sum + offersOn(assignments[role] ?? null, role).filter((offer) => offer.type === type).reduce((s, offer) => s + offer.strength, 0),
     0,
@@ -409,7 +415,7 @@ function sideLaneParts(assignments: Partial<Record<Role, string>>) {
   return { side, global, waveclear, midWaveclear };
 }
 
-export function getSideLaneEdge(own: Partial<Record<Role, string>>, enemy: Partial<Record<Role, string>>): number {
+function getSideLaneEdge(own: Partial<Record<Role, string>>, enemy: Partial<Record<Role, string>>): number {
   const A = DRAFT_THINKING_CONFIG.attributes;
   const ours = sideLaneParts(own);
   const theirs = sideLaneParts(enemy);
@@ -487,7 +493,7 @@ export function seededNoise(seed: string, magnitude = 1) {
   return (unit * 2 - 1) * magnitude;
 }
 
-export function getPlayerPhaseStrength(
+function getPlayerPhaseStrength(
   playerId: string | null,
   phase: "early" | "mid" | "late",
   role: import("@/app/types/champion").Role
@@ -536,7 +542,7 @@ export function getTeamPhaseStrength(
   return round1(average(scores));
 }
 
-export function getChampionPhasePower(
+function getChampionPhasePower(
   championId: string | null,
   role: import("@/app/types/champion").Role | null,
   phase: "early" | "mid" | "late"
@@ -555,7 +561,7 @@ export function getChampionPhasePower(
 
 /** Mediana getChampionPhasePower pe rol și fază, pe toți campionii care pot juca rolul (calculată o dată). */
 const phasePowerMedians = new Map<string, number>();
-export function championPhasePowerMedian(role: Role, phase: "early" | "mid" | "late") {
+function championPhasePowerMedian(role: Role, phase: "early" | "mid" | "late") {
   const key = `${role}:${phase}`;
   let value = phasePowerMedians.get(key);
   if (value === undefined) {

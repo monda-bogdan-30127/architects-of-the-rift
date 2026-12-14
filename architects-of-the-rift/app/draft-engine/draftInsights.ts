@@ -59,13 +59,13 @@ export function getIdentitySummary(picks: string[], assignments: Assignments): I
 }
 
 /** Cele 6 atribute din panoul live (§7.2). */
-export const TEAM_ATTRIBUTE_KEYS: CompAttribute[] = ["engage", "peel", "frontline", "dive", "poke", "waveclear"];
+const TEAM_ATTRIBUTE_KEYS: CompAttribute[] = ["engage", "peel", "frontline", "dive", "poke", "waveclear"];
 /** Un atribut e „plin” (bara întreagă) de la această sumă de `offers` pe compoziție. */
 const ATTRIBUTE_FULL = 10;
 
 export type TeamAttribute = { key: CompAttribute; label: string; value: number };
 /** COMP_ATTRIBUTES_EXPANSION §3.3 — nevoie contextuală nesatisfăcută: chip „Needs anti-tank” (+ motivul ca tooltip). */
-export type TeamAttributeWarning = { id: string; label: string; reason: string };
+type TeamAttributeWarning = { id: string; label: string; reason: string };
 export type TeamAttributes = { attributes: TeamAttribute[]; ad: number; ap: number; warnings: TeamAttributeWarning[] };
 
 /**

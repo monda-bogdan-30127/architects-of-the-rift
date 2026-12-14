@@ -11,10 +11,10 @@
 // NEW FILE: place in app/draft-engine/simulationEventsSystem.ts
 // ═══════════════════════════════════════════════════════════════════════════
 
-import type { Champion, Role } from "@/app/types/champion";
+import type { Role } from "@/app/types/champion";
 import { legacyStatScore } from "@/app/utils/legacyStats";
 import type { Player } from "@/app/types/player";
-import { getChampionByIdSafe, getPlayerByIdSafe, clamp, seededNoise } from "./matchSimulationUtils";
+import { getChampionByIdSafe, clamp, seededNoise } from "./matchSimulationUtils";
 import { getPlayerChampionHistoryMetrics } from "./playerHistoryEvaluator";
 
 // ─── 1. Lane Snowball ───────────────────────────────────────────────────────
@@ -119,62 +119,6 @@ export function getChampionPowerSpikeMultiplier(
 
   // Default: neutral curve
   return 1.0;
-}
-
-// ─── 3. Objective Fights ────────────────────────────────────────────────────
-/**
- * Pro games are decided by ~3-5 key objective fights (Dragons, Baron, Atakhan).
- * This simulates them as discrete events that can swing a close game.
- *
- * Each fight has a winner based on:
- *   - Team teamfight readiness
- *   - Phase in which it happens
- *   - Closeness (close games have more coinflip fights)
- *   - RNG
- *
- * Returns a swing to blueTotal/redTotal representing objective game impact.
- */
-export function simulateObjectiveFights(args: {
-  blueTeamfightScore: number;
-  redTeamfightScore: number;
-  blueEngage: number;
-  redEngage: number;
-  closeness: number;
-  seriesId: string;
-  gameNumber: number;
-}): { blueSwing: number; redSwing: number; fightCount: number } {
-  // Number of fights depends on closeness — close games have more
-  const fightCount = args.closeness >= 0.7 ? 5 : args.closeness >= 0.4 ? 4 : 3;
-
-  let blueSwing = 0;
-  let redSwing = 0;
-
-  for (let i = 0; i < fightCount; i++) {
-    // Fight strength — blend of teamfight + engage
-    const blueStrength = args.blueTeamfightScore * 0.65 + args.blueEngage * 0.35;
-    const redStrength = args.redTeamfightScore * 0.65 + args.redEngage * 0.35;
-    const strengthDiff = blueStrength - redStrength;
-
-    // Close games: fights are more coinflip (RNG matters more)
-    const coinflipFactor = 0.4 + args.closeness * 0.6; // 0.4 to 1.0
-    const fightRng = seededNoise(
-      `${args.seriesId}:g${args.gameNumber}:fight:${i}`,
-      1.2
-    ) * coinflipFactor;
-
-    const fightOutcome = strengthDiff * 0.3 + fightRng;
-
-    // Each fight contributes to swing
-    if (fightOutcome > 0.3) blueSwing += 0.25 + Math.abs(fightRng) * 0.1;
-    else if (fightOutcome < -0.3) redSwing += 0.25 + Math.abs(fightRng) * 0.1;
-    // Middle range → neutral fight (no swing)
-  }
-
-  return {
-    blueSwing: clamp(blueSwing, 0, 1.5),
-    redSwing: clamp(redSwing, 0, 1.5),
-    fightCount,
-  };
 }
 
 // ─── 4. Macro Mistake Events ────────────────────────────────────────────────

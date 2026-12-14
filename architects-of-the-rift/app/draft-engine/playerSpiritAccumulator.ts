@@ -25,7 +25,7 @@ import {
   readSpiritStore,
   type SpiritDeltaInput,
 } from "./playerSpiritStorage";
-import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import type { SeriesBestOf } from "./draftTypes";
 
 const SPIRIT_ACCUMULATOR_KEY = "rift-spirit-accumulator";
@@ -178,19 +178,3 @@ export function flushSeriesToSpiritEngine(args: {
   clearSeriesEntry(args.seriesId);
 }
 
-/**
- * Discard any accumulated spirit progress for a series — used as a defensive
- * cleanup when starting a fresh series with the same id.
- */
-export function discardSpiritAccumulatorForSeries(seriesId: string): void {
-  clearSeriesEntry(seriesId);
-}
-
-/**
- * Wipe the entire accumulator — called from the new-game reset flow.
- */
-export function resetSpiritAccumulator(): void {
-  const storage = getLocalStorageSafe();
-  if (!storage) return;
-  safeRemoveItem(SPIRIT_ACCUMULATOR_KEY);
-}

@@ -12,7 +12,7 @@ import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 const FRONTLINE_TYPES = new Set(["frontline", "durability"]);
 
 /** Contribuția unui campion: suma ofertelor frontline, tancurile întregi, bruiserii × bruiserFactor. */
-export function getChampionEffectiveFrontline(championId: string, role: Role | null = null): number {
+function getChampionEffectiveFrontline(championId: string, role: Role | null = null): number {
   const { bruiserFactor, tankMinStrength } = DRAFT_THINKING_CONFIG.frontline;
   const champion = championsById[championId];
   let total = 0;

@@ -309,21 +309,3 @@ export function getUserPickCounts(): Record<string, number> {
   return memory.overallPickCounts ?? {};
 }
 
-/**
- * Returns the user's recent bans (last ~12).
- * Used for counter-ban theory deduction.
- */
-export function getUserRecentBans(): string[] {
-  const memory = readMemory();
-  return memory.recentBans ?? [];
-}
-
-/**
- * Returns the user's first pick counts.
- * Used to detect which champions user prioritizes as first pick.
- */
-export function getUserFirstPickCounts(): Record<string, number> {
-  const memory = readMemory();
-  return memory.firstPickCounts ?? {};
-}
-

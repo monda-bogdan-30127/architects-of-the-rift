@@ -31,7 +31,7 @@ const EMPTY_MATCHUPS: ChampionRoleMatchups = Object.freeze({
   mustWith: Object.freeze([]) as unknown as string[],
 });
 
-export function getRoleKey(championId: string, role: Role): ChampionRoleKey {
+function getRoleKey(championId: string, role: Role): ChampionRoleKey {
   return `${championId}:${role}`;
 }
 

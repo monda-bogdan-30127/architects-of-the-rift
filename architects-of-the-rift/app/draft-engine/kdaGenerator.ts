@@ -141,7 +141,7 @@ const kdaFactorCache = new Map<string, number>();
  * 1 = media rolului. Din KDA-ul de pro relativ la mediana rolului, micșorat spre factorul pe tip după numărul de
  * pick-uri (shrink = pick-uri / (pick-uri + 15)); fără pick-uri, doar tipul. Limitat la 0,7–1,4.
  */
-export function getChampionKdaFactor(championId: string, role: Role): number {
+function getChampionKdaFactor(championId: string, role: Role): number {
   const key = `${championId}:${role}`;
   const cached = kdaFactorCache.get(key);
   if (cached !== undefined) return cached;

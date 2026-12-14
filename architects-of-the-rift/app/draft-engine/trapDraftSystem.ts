@@ -14,8 +14,8 @@
 
 import { champions } from "@/app/data/champions";
 import type { Champion, Role } from "@/app/types/champion";
-import type { ActiveDraftSeries, DraftGameState, DraftSave, Side } from "./draftTypes";
-import { getChampionById, getMetaPriorityScore } from "./draftEvaluator";
+import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
+import { getMetaPriorityScore } from "./draftEvaluator";
 import { getRoleMatchups } from "./championMatchups";
 import { getWeaknessCoverage, isStrongCounter, WEAKNESS_COVER_CONFIG } from "./matchupGrades";
 import { getProjectedEnemyRoles, getTrapCounterValue } from "./matchupScoring";

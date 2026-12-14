@@ -9,9 +9,9 @@ import { champions, championsById } from "@/app/data/champions";
 import type { BadSynergyLevel, BadSynergyRelation } from "@/app/types/champion";
 
 /** Penalizarea brută pe `level` (aleasă ca datele migrate să dea exact valorile vechi). */
-export const BAD_SYNERGY_PENALTY: Record<BadSynergyLevel, number> = { 5: 4.0, 4: 3.5, 3: 3.0, 2: 2.5, 1: 2.0 };
+const BAD_SYNERGY_PENALTY: Record<BadSynergyLevel, number> = { 5: 4.0, 4: 3.5, 3: 3.0, 2: 2.5, 1: 2.0 };
 
-export const BAD_SYNERGY_LEVELS: readonly BadSynergyLevel[] = [5, 4, 3, 2, 1];
+const BAD_SYNERGY_LEVELS: readonly BadSynergyLevel[] = [5, 4, 3, 2, 1];
 
 export function isBadSynergyLevel(value: unknown): value is BadSynergyLevel {
   return typeof value === "number" && (BAD_SYNERGY_LEVELS as readonly number[]).includes(value);
@@ -83,11 +83,6 @@ export function getTotalBadSynergy(candidateId: string, existingPicks: readonly 
   let total = 0;
   for (const pickedId of existingPicks) total += getBadSynergyPenalty(candidateId, pickedId);
   return total;
-}
-
-/** Toate perechile, în ordinea fișierelor. */
-export function getAllBadSynergies(): readonly BadSynergyPair[] {
-  return getIndex().pairs;
 }
 
 /** Perechi scrise în ambele fișiere / duplicate — pentru validator. */

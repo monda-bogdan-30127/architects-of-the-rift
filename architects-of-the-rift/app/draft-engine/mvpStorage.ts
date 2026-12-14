@@ -7,7 +7,7 @@
 // FILE: app/draft-engine/mvpStorage.ts
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
+import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 
 const MVP_STORAGE_KEY = "rift-player-mvp-stats";
 
@@ -59,21 +59,10 @@ function ensureRecord(store: MvpStore, playerId: string): MvpRecord {
 // ── Recording APIs ───────────────────────────────────────────────────────────
 
 /**
- * Increment the Game MVP count for a player.
- * Call this after each game with the `mvpPlayerId` returned by the simulator.
- */
-export function recordPlayerGameMvp(playerId: string): void {
-  if (!playerId) return;
-  const store = readStore();
-  ensureRecord(store, playerId).gameMvps += 1;
-  writeStore(store);
-}
-
-/**
  * Increment the Series MVP count for a player.
  * Call this once at the end of each series with the result of `computeSeriesMvp`.
  */
-export function recordPlayerSeriesMvp(playerId: string): void {
+function recordPlayerSeriesMvp(playerId: string): void {
   if (!playerId) return;
   const store = readStore();
   ensureRecord(store, playerId).seriesMvps += 1;
@@ -88,27 +77,9 @@ export function mergeMvpRecords(records: Record<string, MvpRecord>): void {
 
 // ── Read APIs ────────────────────────────────────────────────────────────────
 
-export function getPlayerGameMvpCount(playerId: string): number {
-  return readStore()[playerId]?.gameMvps ?? 0;
-}
-
-export function getPlayerSeriesMvpCount(playerId: string): number {
-  return readStore()[playerId]?.seriesMvps ?? 0;
-}
-
-export function getPlayerMvpStats(playerId: string): MvpRecord {
-  return readStore()[playerId] ?? { gameMvps: 0, seriesMvps: 0 };
-}
-
 /** Get all MVP records as a Map. Useful for batch lookup in lists/tables. */
 export function getAllMvpStats(): Map<string, MvpRecord> {
   return new Map(Object.entries(readStore()));
-}
-
-/** Reset all MVP records (call when starting a fresh save / draft). */
-export function clearMvpStore(): void {
-  if (typeof window === "undefined") return;
-  safeRemoveItem(MVP_STORAGE_KEY);
 }
 
 // ── Series MVP computation ───────────────────────────────────────────────────
@@ -130,6 +101,7 @@ export type SeriesGameSummary = {
 /** Echipa unui jucător pentru intrările vechi fără `teamSlug` (null = nu se știe). */
 export type PlayerTeamResolver = (playerId: string) => string | null;
 
+// used by scripts/draft-scenarios.ts
 /**
  * Compute who should be Series MVP given the games of a series.
  *
@@ -218,7 +190,7 @@ export function computeSeriesMvp(games: SeriesGameSummary[], resolveTeam?: Playe
  *
  * @returns the playerId that was awarded Series MVP, or null if none.
  */
-export function recordSeriesMvpFromGames(games: SeriesGameSummary[], resolveTeam?: PlayerTeamResolver): string | null {
+function recordSeriesMvpFromGames(games: SeriesGameSummary[], resolveTeam?: PlayerTeamResolver): string | null {
   const mvpId = computeSeriesMvp(games, resolveTeam);
   if (mvpId) recordPlayerSeriesMvp(mvpId);
   return mvpId;
@@ -281,8 +253,3 @@ export function trackSeriesGame(
   return mvpId;
 }
 
-/** Clear the per-series progress accumulator (call on fresh save / reset). */
-export function clearSeriesProgress(): void {
-  if (typeof window === "undefined") return;
-  safeRemoveItem(SERIES_PROGRESS_KEY);
-}

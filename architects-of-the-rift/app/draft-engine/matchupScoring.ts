@@ -22,15 +22,12 @@ import {
   getSkillMatchupMultiplier,
   getWeaknessCoverage,
   getWeaknessCoverMultiplier,
-  isHardCounter,
-  isLaneCounter,
   isStrongCounter,
   type GamePhase,
   type MatchupKind,
   type MatchupPhaseWeights,
 } from "./matchupGrades";
 
-export { isHardCounter, isLaneCounter, isStrongCounter };
 
 export type MatchupContext = {
   /** Draft: greutățile fazelor după planul compoziției proprii. Lipsă = media fazelor. */
@@ -111,6 +108,7 @@ function getRelationEffectValue(
   return kind === "good" ? value : -value;
 }
 
+// used by scripts/matchup-value-dump.ts
 /** Relațiile aplicabile și valoarea fiecăreia (pot fi două: lane + late pe același adversar). */
 export function getMatchupDetails(
   championId: string,
@@ -140,7 +138,7 @@ export function getMatchupDetails(
  * PLAYTEST_1_FIXES §3.3 — relațiile de luptă contra unui inamic de pe alt rol: doar mid / late, × crossRoleFactor
  * (scope "team": × 1). Lane phase rămâne neschimbat (doar același rol / botlane).
  */
-export function getCrossRoleDetails(
+function getCrossRoleDetails(
   championId: string,
   role: Role,
   enemyId: string,
@@ -177,7 +175,7 @@ export function getMatchupValue(
   return getMatchupDetails(championId, role, enemyId, enemyRole, ctx).reduce((sum, detail) => sum + detail.value, 0);
 }
 
-export function assignmentsToRoleMap(assignments: Partial<Record<Role, string>>): Map<string, Role> {
+function assignmentsToRoleMap(assignments: Partial<Record<Role, string>>): Map<string, Role> {
   const roles = new Map<string, Role>();
   for (const [role, championId] of Object.entries(assignments) as [Role, string | undefined][]) {
     if (championId) roles.set(championId, role);
@@ -252,7 +250,7 @@ export function getProtectOwnPickBanValue(
  * candidat (dacă l-am lua noi). Proporțional cu valoarea; maxim (nu-l bana deloc)
  * la level 3 / all.
  */
-export const COUNTER_PRODUCTIVE_BAN = { hardCounterPenalty: -15, valueFactor: 1.2, maxPenalty: 5 } as const;
+const COUNTER_PRODUCTIVE_BAN = { hardCounterPenalty: -15, valueFactor: 1.2, maxPenalty: 5 } as const;
 
 export function getCounterProductiveBanValue(
   candidateId: string,

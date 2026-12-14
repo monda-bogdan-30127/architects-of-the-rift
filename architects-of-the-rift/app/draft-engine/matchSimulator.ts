@@ -34,7 +34,7 @@ import { getMatchupValueVsTeam } from "./matchupScoring";
 import { MUSTWITH_CONFIG, getCompletedMustWithPairs } from "./mustWithPriority";
 
 /** 4.8: ponderea avantajului de matchup pe fazele mid/late (early e acoperit de lane phase). */
-export const MATCHUP_PHASE_EDGE_FACTOR = 0.35;
+const MATCHUP_PHASE_EDGE_FACTOR = 0.35;
 
 type PhaseEdge = { early: number; mid: number; late: number };
 
@@ -63,7 +63,7 @@ function computeTeamMatchupPhaseEdge(
 }
 
 /** Suma pe roluri a valorilor de matchup în fiecare fază, pentru ambele echipe. */
-export function computeMatchupPhaseEdge(
+function computeMatchupPhaseEdge(
   assignmentsBlue: Partial<Record<Role, string>>,
   assignmentsRed: Partial<Record<Role, string>>,
   blueRoster: Partial<Record<Role, string>> = {},
@@ -96,10 +96,6 @@ import {
   seededNoise,
   teamAssignmentQuality,
 } from "./matchSimulationUtils";
-import {
-  getPlayerChampionHistoryBonus,
-  getPlayerChampionMatchupHistoryBonus,
-} from "./playerHistoryEvaluator";
 import { updatePlayerHistoryFromResolvedGame } from "./playerHistoryStorage";
 import { recordTeamSeasonGames } from "./teamSeasonStorage";
 import { recordGameLogRows, type Competition, type GameStage } from "./gameLogStorage";
@@ -108,7 +104,6 @@ import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 import {
   computeLaneSnowball,
   getChampionPowerSpikeMultiplier,
-  simulateObjectiveFights,
   rollMacroMistake,
   getChampionMasteryBonus,
 } from "./simulationEventsSystem";
@@ -293,6 +288,7 @@ function adaptedRoles(
 /** Valoarea simResourceConflict la care sunt date constantele de trait ale conflictului (hogConflictExtra etc.). */
 const SIM_RESOURCE_CONFLICT_REFERENCE = 0.3;
 
+// used by scripts/draft-scenarios.ts
 export function applyResourceConflict(execution: number, assignments: Partial<Record<Role, string>>, roster: Partial<Record<Role, string>>) {
   const excess = getResourceConflictExcess(assignments);
   if (excess <= 0) return execution;

@@ -35,26 +35,3 @@ export function useEntranceAnimation(key: string): boolean {
   return shouldAnimate;
 }
 
-/**
- * Clear the "played" flag for one or more keys so the next mount will
- * animate again. Call this when a series finishes before navigating back
- * to the dashboard.
- *
- * @param keys - The same keys passed to useEntranceAnimation. Pass nothing
- *               to reset ALL entrance animations.
- */
-export function clearEntranceAnimation(...keys: string[]): void {
-  if (typeof sessionStorage === "undefined") return;
-
-  if (keys.length === 0) {
-    // Clear all entrance flags
-    Object.keys(sessionStorage)
-      .filter((k) => k.startsWith(SESSION_PREFIX))
-      .forEach((k) => sessionStorage.removeItem(k));
-    return;
-  }
-
-  for (const key of keys) {
-    sessionStorage.removeItem(`${SESSION_PREFIX}${key}`);
-  }
-}

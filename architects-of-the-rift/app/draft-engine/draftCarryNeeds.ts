@@ -2,7 +2,6 @@ import type { Champion, Role } from "@/app/types/champion";
 import type { TeamDraftEvaluation } from "./draftTypes";
 import {
   ENCHANT_SUPPORT_IDS,
-  HARD_PROTECT_CARRY_IDS,
   SELF_SUFFICIENT_CARRY_IDS,
   getCarryArchetype,
   getCarrySelfProtectionScore,
@@ -11,11 +10,6 @@ import {
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
-}
-
-function average(values: number[]) {
-  if (values.length === 0) return 0;
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 function getCarryProtectionDemandScore(champion: Champion | null) {
@@ -65,23 +59,6 @@ export function inferCarryNeedPenalty(args: {
   return clamp(penalty, 0, 6);
 }
 
-export function evaluateCarryProtectionDemand(championIds: string[], championById?: (championId: string) => Champion | null) {
-  const carries = (championById
-    ? championIds.map(championById).filter((champion): champion is Champion => champion !== null && champion.roles.includes("adc"))
-    : championIds
-        .filter((championId) => HARD_PROTECT_CARRY_IDS.has(championId) || !SELF_SUFFICIENT_CARRY_IDS.has(championId))
-        .map((championId) => ({ id: championId, roles: ["adc"] } as Champion))
-  );
-
-  if (carries.length === 0) return 0;
-  const demandValues = carries.map((champion) => getCarryProtectionDemandScore(champion));
-  return clamp(Math.max(...demandValues) + average(demandValues) * 0.25, 0, 10);
-}
-
-export function evaluateTeamProtectionSupply(evaluation: Pick<TeamDraftEvaluation, "protectionScore" | "antiDiveScore" | "frontlineScore">) {
-  return clamp(evaluation.protectionScore * 0.45 + evaluation.antiDiveScore * 0.3 + evaluation.frontlineScore * 0.25, 0, 10);
-}
-
 export function getBotLaneArchetypeFit(args: {
   championIds: string[];
   championById: (championId: string) => Champion | null;
@@ -127,59 +104,3 @@ export function getBotLaneArchetypeFit(args: {
   return 6.4;
 }
 
-export function getLaneIdentityCoherence(args: {
-  championIds: string[];
-  championById: (championId: string) => Champion | null;
-}) {
-  const champions = args.championIds.map(args.championById).filter((champion): champion is Champion => champion !== null);
-  if (champions.length === 0) return 5;
-
-  const values = champions.map((champion) => {
-    const archetype = champion.roles.includes("adc")
-      ? getCarryArchetype(champion.id)
-      : champion.roles.includes("support")
-        ? getSupportArchetype(champion.id)
-        : "balanced";
-    switch (archetype) {
-      case "hard-protect":
-      case "peel-enchant":
-        return 7;
-      case "self-sufficient":
-      case "roaming-playmaker":
-        return 8;
-      case "dive-follow":
-      case "hard-engage":
-        return 8.5;
-      case "lane-prio":
-      case "lane-enabler":
-        return 8.2;
-      default:
-        return 6;
-    }
-  });
-
-  return clamp(average(values), 0, 10);
-}
-
-export function getCarryDependencyPenalty(args: {
-  championIds: string[];
-  evaluation: Pick<TeamDraftEvaluation, "protectionScore" | "antiDiveScore" | "frontlineScore">;
-  championById: (championId: string) => Champion | null;
-}) {
-  const demand = evaluateCarryProtectionDemand(args.championIds, args.championById);
-  if (demand <= 0) return 0;
-  const supply = evaluateTeamProtectionSupply(args.evaluation);
-  const adcChampion = args.championIds.map(args.championById).find((champion): champion is Champion => champion !== null && champion.roles.includes("adc")) ?? null;
-  const supportChampion = args.championIds.map(args.championById).find((champion): champion is Champion => champion !== null && champion.roles.includes("support")) ?? null;
-  const carryType = getCarryArchetype(adcChampion?.id);
-  const supportType = getSupportArchetype(supportChampion?.id);
-
-  let penalty = Math.max(0, demand - supply) * 0.45;
-  if (carryType === "hard-protect" && supportType === "hard-engage") penalty += 1.35;
-  if (carryType === "hard-protect" && supportType === "roaming-playmaker") penalty += 1.6;
-  return clamp(penalty, 0, 6.5);
-}
-
-export function countRoleChampions(championIds: string[], role: Role, championById: (championId: string) => Champion | null) {
-  return championIds.reduce((sum, championId) => sum + ((championById(championId)?.roles.includes(role) ?? false) ? 1 : 0), 0);
-}

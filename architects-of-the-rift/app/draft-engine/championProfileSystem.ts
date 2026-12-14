@@ -130,7 +130,7 @@ function mergeRules(base: ChampionSynergyRule[], extra: ChampionSynergyRule[] | 
   return [...base.filter((rule) => !extraIds.has(rule.id)), ...extra];
 }
 
-export function deriveChampionRoleProfile(champion: Champion, role: Role): ChampionRoleProfile {
+function deriveChampionRoleProfile(champion: Champion, role: Role): ChampionRoleProfile {
   const baseDamageBurst = offer(champion, "burstDamage") * 2;
   const baseDamageDps = offer(champion, "sustainedDamage") * 2;
   const baseDamagePoke = offer(champion, "poke") * 2;

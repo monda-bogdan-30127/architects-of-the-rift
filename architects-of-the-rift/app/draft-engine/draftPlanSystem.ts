@@ -27,7 +27,7 @@ import type { ActiveDraftSeries, DraftGameState, DraftSave, Side } from "./draft
 import { ROLE_ORDER } from "./draftTypes";
 import { getChampionRoleProfile } from "./championProfileSystem";
 import { COMP_COUNTER_MATRIX, getCandidateIdentityFit, getIdentityTags, readCompIdentity, type CompIdentity } from "./compIdentity";
-import { getMetaPriorityScore, getComfortScore } from "./draftEvaluator";
+import { getMetaPriorityScore } from "./draftEvaluator";
 import { getPlayerChampionHistoryMetrics } from "./playerHistoryEvaluator";
 import { resolveRoleAssignments } from "./draftRoleResolver";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
@@ -71,6 +71,7 @@ export type DraftPlan = {
 
 const PLAN = DRAFT_THINKING_CONFIG.plan;
 
+// used by scripts/draft-scenarios.ts
 /**
  * §4.2 / FEEDBACK_FIXES §11 — primul pick propriu e „priority pick” doar dacă e contestat: meta ≥ 7.5.
  * Mastery-ul SS/S și favoritul de sezon țin de comfort (ce vrea echipa), nu de priority.

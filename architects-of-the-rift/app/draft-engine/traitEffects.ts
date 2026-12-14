@@ -13,7 +13,7 @@ import { players } from "@/app/data/players";
 
 const T = DRAFT_THINKING_CONFIG.traits;
 const playersById = new Map(players.map((player) => [player.id, player]));
-export const SETUP_ATTRIBUTES = ["engage", "followUp", "peel", "reliableCC"];
+const SETUP_ATTRIBUTES = ["engage", "followUp", "peel", "reliableCC"];
 
 /** Setup-ul unui campion: suma ofertelor engage / followUp / peel / reliableCC. */
 export function championSetup(championId: string | null | undefined): number {
@@ -27,7 +27,7 @@ export function teamSetupFor(picks: readonly (string | null | undefined)[], ownC
 }
 
 /** PLAYTEST_1_FIXES §4.4 — roamPressure-ul unui campion pe support (0 fără campion). */
-export function supportRoamPressure(championId: string | null | undefined): number {
+function supportRoamPressure(championId: string | null | undefined): number {
   const champion = championId ? championsById[championId] : undefined;
   if (!champion) return 0;
   return getOffers(champion, "support").filter((offer) => offer.type === "roamPressure").reduce((sum, offer) => sum + offer.strength, 0);
@@ -110,6 +110,3 @@ export function lostLaneLastGameVs(series: ActiveDraftSeries, game: DraftGameSta
   return false;
 }
 
-/** Rolul pe care un jucător e în rosterul dat. */
-export const roleOfPlayer = (roster: Partial<Record<Role, string>>, playerId: string) =>
-  (Object.entries(roster) as [Role, string][]).find(([, id]) => id === playerId)?.[0] ?? null;

@@ -169,7 +169,7 @@ export const getBestAdc     = (competitionId?: string) => buildEntries("adc", { 
 export const getBestSupport = (competitionId?: string) => buildEntries("support", { competitionId }).slice(0, 3);
 
 /** §10.1: Season MVP (minimum 6 jocuri în sezonul regulat, ca la LEC). */
-export const SEASON_MVP_MIN_GAMES = 6;
+const SEASON_MVP_MIN_GAMES = 6;
 export const getSeasonMvp = (competitionId: string) => buildEntries(undefined, { minGames: SEASON_MVP_MIN_GAMES, competitionId })[0] ?? null;
 /** §10.1: All-Pro 1st / 2nd / 3rd Team pe rol. */
 export const getAllProByRole = (role: string, competitionId: string) => buildEntries(role, { competitionId }).slice(0, 3);

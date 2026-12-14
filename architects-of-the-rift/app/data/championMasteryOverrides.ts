@@ -7143,7 +7143,7 @@ type OvrProfile = Pick<Player, "id" | "bestChampions" | "stats">;
  * but keep the result on the 0–100 OVR scale rather than reducing it to 1–10.
  * If the UI changes its OVR formula, update this function as well.
  */
-export function calculateMasteryOvr(stats: PlayerStats): number {
+function calculateMasteryOvr(stats: PlayerStats): number {
     const ovr = (
         stats.mec * 1.2 +
         stats.mac * 1.1 +
@@ -7155,7 +7155,7 @@ export function calculateMasteryOvr(stats: PlayerStats): number {
     return Math.max(0, Math.min(100, Math.round(ovr)));
 }
 
-export function masteryABudget(overall: number): number {
+function masteryABudget(overall: number): number {
     if (overall < 60) return 0;
     if (overall < 65) return 1;
     if (overall < 70) return 2;
@@ -7173,7 +7173,7 @@ export function masteryABudget(overall: number): number {
  * A is downgraded to B if it falls outside the allowed quota.
  * Unchanged B/C/D never become A, S or SS.
  */
-export function capPlayerMasteriesByOvr(
+function capPlayerMasteriesByOvr(
     playerId: string,
     overall: number,
     masteries: PlayerMasteries,
@@ -7227,7 +7227,7 @@ export function capPlayerMasteriesByOvr(
 }
 
 /** Apply the rules across a whole roster, using the current roster ratings. */
-export function buildOvrCappedMasteries(
+function buildOvrCappedMasteries(
     roster: readonly OvrProfile[],
     source: ChampionMasteryOverrides = masterySourceWithNewPlayers,
 ): ChampionMasteryOverrides {
@@ -7251,20 +7251,6 @@ export function buildOvrCappedMasteries(
         );
     }
     return output as ChampionMasteryOverrides;
-}
-
-/**
- * Use when a career-mode player's OVR changes. The static export below reflects
- * the base roster only; for upgraded/declining players pass the actual OVR here.
- */
-export function getPlayerMasteriesForOvr(
-    playerId: string,
-    currentOverall: number,
-    bestChampions: readonly string[] = [],
-): PlayerMasteries {
-    const raw = masterySourceWithNewPlayers[playerId] as PlayerMasteries | undefined;
-    if (!raw) return {};
-    return capPlayerMasteriesByOvr(playerId, currentOverall, raw, bestChampions);
 }
 
 /** Backwards-compatible export consumed by the existing simulator. */

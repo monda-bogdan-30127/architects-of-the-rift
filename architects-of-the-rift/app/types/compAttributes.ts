@@ -33,7 +33,7 @@ export const COMP_ATTRIBUTE_ORDER = [
 
 export type CompAttribute = (typeof COMP_ATTRIBUTE_ORDER)[number];
 
-export type CompAttributeCategory =
+type CompAttributeCategory =
   | 'defense'
   | 'engage'
   | 'damage'
@@ -268,74 +268,3 @@ export const COMP_ATTRIBUTE_INFO: Record<CompAttribute, CompAttributeInfo> = {
   },
 };
 
-export const OFFER_STRENGTH_LABEL: Record<1 | 2 | 3 | 4 | 5, string> = {
-  1: 'Minor',
-  2: 'Some',
-  3: 'Good',
-  4: 'Very good',
-  5: 'Great',
-};
-
-export const NEED_PRIORITY_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Benefits from',
-  2: 'Prefers',
-  3: 'Needs',
-};
-
-export const WEAKNESS_SEVERITY_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Minor risk into',
-  2: 'Risky into',
-  3: 'Very risky into',
-};
-
-export const ATTRIBUTE_COUNTERS: Partial<Record<CompAttribute, CompAttribute[]>> = {
-  dive: ['peel', 'antiDive', 'disengage', 'frontline'],
-  backlineAccess: ['peel', 'antiDive', 'frontline', 'reliableCC'],
-  engage: ['disengage', 'peel', 'zoneControl', 'frontline'],
-  pick: ['peel', 'frontline', 'disengage'],
-  burstDamage: ['frontline', 'peel', 'antiDive'],
-  sustainedDamage: ['frontline', 'zoneControl', 'disengage', 'burstDamage'],
-  poke: ['engage', 'waveclear', 'zoneControl'],
-  zoneControl: ['poke', 'engage', 'waveclear'],
-  splitpush: ['sideLanePressure', 'waveclear', 'pick'],
-  sideLanePressure: ['sideLanePressure', 'waveclear', 'pick'],
-  siege: ['waveclear', 'engage', 'pick'],
-  earlyPrio: ['waveclear', 'frontline', 'roamPressure'],
-  roamPressure: ['waveclear', 'reliableCC', 'frontline'],
-  objectiveControl: ['pick', 'zoneControl', 'frontline'],
-  scaling: ['earlyPrio', 'objectiveControl', 'sideLanePressure'],
-};
-
-export const getAttributeCounters = (attribute: CompAttribute): CompAttribute[] => {
-  return ATTRIBUTE_COUNTERS[attribute] ?? [];
-};
-
-export const ATTRIBUTE_THREAT_LABEL: Record<CompAttribute, string> = {
-  frontline: 'heavy frontline',
-  peel: 'strong peel',
-  antiDive: 'anti-dive',
-  disengage: 'disengage',
-  zoneControl: 'zone control',
-  engage: 'engage',
-  pick: 'pick threat',
-  reliableCC: 'reliable CC',
-  followUp: 'follow-up',
-  dive: 'dive',
-  backlineAccess: 'backline access',
-  burstDamage: 'burst damage',
-  sustainedDamage: 'sustained damage',
-  poke: 'poke',
-  waveclear: 'waveclear',
-  depush: 'depush',
-  earlyPrio: 'early prio',
-  roamPressure: 'roam pressure',
-  objectiveControl: 'objective control',
-  siege: 'siege',
-  splitpush: 'splitpush',
-  sideLanePressure: 'side-lane pressure',
-  scaling: 'scaling',
-  antiTank: 'anti-tank damage',
-  antiCC: 'anti-CC',
-  sustain: 'sustain',
-  globalPressure: 'global pressure',
-};

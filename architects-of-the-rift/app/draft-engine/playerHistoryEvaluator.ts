@@ -59,7 +59,7 @@ export function getPlayerChampionHistoryMetrics(
   return buildMetrics(line);
 }
 
-export function getPlayerChampionMatchupHistoryMetrics(
+function getPlayerChampionMatchupHistoryMetrics(
   playerId: string | null | undefined,
   championId: string | null | undefined,
   enemyChampionId: string | null | undefined
@@ -69,7 +69,7 @@ export function getPlayerChampionMatchupHistoryMetrics(
   return buildMetrics(line);
 }
 
-export function getPlayerChampionFamiliarityBonus(
+function getPlayerChampionFamiliarityBonus(
   playerId: string | null | undefined,
   championId: string | null | undefined
 ) {
@@ -158,15 +158,6 @@ export function getHistoryAdjustedLaneBonus(
   const matchupBonus = getPlayerChampionMatchupHistoryBonus(playerId, championId, enemyChampionId);
   const signatureBonus = getPlayerChampionSignatureBonus(playerId, championId) * 0.3;
   return clamp(matchupBonus + signatureBonus, -1.1, 1.25);
-}
-
-export function getEnemySignatureThreat(
-  playerId: string | null | undefined,
-  championId: string | null | undefined
-) {
-  const historyBonus = getPlayerChampionHistoryBonus(playerId, championId);
-  const signatureBonus = getPlayerChampionSignatureBonus(playerId, championId);
-  return clamp(historyBonus * 5.2 + signatureBonus * 7.2, 0, 10);
 }
 
 export function getEnemySeasonSignatureThreat(

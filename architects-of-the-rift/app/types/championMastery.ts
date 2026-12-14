@@ -20,7 +20,7 @@
 export type ChampionMasteryGrade = "SS" | "S" | "A" | "B" | "C" | "D" | "F";
 
 /** Map of champion slug → mastery grade for a single player. */
-export type PlayerChampionMastery = Record<string, ChampionMasteryGrade>;
+type PlayerChampionMastery = Record<string, ChampionMasteryGrade>;
 
 /** Full override map: player id → champion mastery. */
 export type ChampionMasteryOverrides = Record<string, PlayerChampionMastery>;

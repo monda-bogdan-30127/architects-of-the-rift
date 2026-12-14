@@ -29,7 +29,7 @@ import {
   resolveRoleAssignments,
   type LockedRoles,
 } from "./draftRoleResolver";
-import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
+import type { ActiveDraftSeries, DraftGameState } from "./draftTypes";
 import { isHardCounter } from "./matchupGrades";
 
 export const MUSTWITH_CONFIG = {
@@ -106,10 +106,6 @@ export function getUnavailableChampionIds(series: ActiveDraftSeries, game: Draft
   return unavailable;
 }
 
-export function getTeamPicks(game: DraftGameState, side: Side) {
-  return side === "blue" ? game.picksBlue : game.picksRed;
-}
-
 /** Ancorele echipei: fiecare pick propriu cu rolul lui rezolvat. */
 function getOwnAnchors(ctx: MustWithTeamContext): { anchorId: string; anchorRole: Role }[] {
   const assignments = resolveRoleAssignments([...ctx.ownPicks], ctx.roster, ctx.lockedRoles);
@@ -184,27 +180,6 @@ export function resolveMustWithLock(ctx: MustWithTeamContext): EligiblePartner |
     if (best) return best;
   }
   return null;
-}
-
-/**
- * 5.3 — primul pick de bot (ambele roluri bot libere): bonus dacă, odată luat,
- * candidatul ar avea un partener mustWith eligibil pe celălalt rol bot.
- */
-export function getComboPotentialBonus(
-  candidate: Champion,
-  candidateRole: Role | null,
-  ctx: MustWithTeamContext,
-): { bonus: number; partner: EligiblePartner | null } {
-  if (!isBotRole(candidateRole)) return { bonus: 0, partner: null };
-  const openRoles = getOpenRolesForPickedChampions([...ctx.ownPicks], ctx.roster, ctx.lockedRoles);
-  if (!openRoles.includes("adc") || !openRoles.includes("support")) return { bonus: 0, partner: null };
-
-  const [partner] = getEligiblePartners(candidate.id, candidateRole, {
-    ...ctx,
-    ownPicks: [...ctx.ownPicks, candidate.id],
-    unavailable: new Set([...ctx.unavailable, candidate.id]),
-  });
-  return partner ? { bonus: MUSTWITH_CONFIG.comboPotentialBonus, partner } : { bonus: 0, partner: null };
 }
 
 /**
