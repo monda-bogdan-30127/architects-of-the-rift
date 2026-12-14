@@ -83,6 +83,8 @@ export default function DashboardSidebar() {
       href: ROAD_TO_HREF,
       icon: "/svg/qualification.svg",
     },
+    // ONBOARDING §1: glosarul, ultimul element.
+    { label: "HELP", href: "/gameplay-dashboard/help", icon: "/svg/help.svg" },
   ];
 
   return (
