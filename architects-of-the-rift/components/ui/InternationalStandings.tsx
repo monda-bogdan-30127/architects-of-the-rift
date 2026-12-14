@@ -5,6 +5,7 @@
 // jucate și cele ale rundei curente). Etapa curentă e prima; cea de dinainte rămâne dedesubt.
 
 import TeamLogo from "@/components/ui/TeamLogo";
+import TeamRosterLink from "@/components/ui/TeamRosterLink";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
 import { teams } from "@/app/data/teams";
 import { INTERNATIONAL_FORMATS, type InternationalPhase } from "@/app/data/internationalFormats";
@@ -153,8 +154,10 @@ function TeamRow({
       }}
     >
       <span className="label w-[16px] shrink-0 text-[var(--text-secondary)]">{rank}</span>
-      <TeamLogo team={team} size={20} />
-      <span className="label min-w-0 flex-1 truncate text-[var(--text-primary)]">{team.abbreviation}</span>
+      <TeamRosterLink slug={team.slug} title={`Open ${team.name} roster`} className="flex min-w-0 flex-1 items-center gap-[8px]">
+        <TeamLogo team={team} size={20} />
+        <span className="label min-w-0 flex-1 truncate text-[var(--text-primary)]">{team.abbreviation}</span>
+      </TeamRosterLink>
       <RegionTag region={region} />
       <div className="shrink-0 text-right" style={{ minWidth: 34 }}>
         <div className="label" style={{ color: status === "advanced" ? "var(--success)" : "var(--text-primary)", fontWeight: 700, lineHeight: "14px" }}>
@@ -184,13 +187,17 @@ function BracketLine({ series, seriesState, controlledTeamSlug }: { series: Inte
       }}
     >
       <span className="flex flex-1 items-center gap-[6px]" style={style(left.slug)}>
-        <TeamLogo team={left} size={18} />
-        {left.abbreviation}
+        <TeamRosterLink slug={left.slug} title={`Open ${left.name} roster`} className="flex items-center gap-[6px]">
+          <TeamLogo team={left} size={18} />
+          {left.abbreviation}
+        </TeamRosterLink>
       </span>
       <span className="label shrink-0 text-[var(--text-secondary)]">{result ? `${result.leftWins}–${result.rightWins}` : "vs"}</span>
       <span className="flex flex-1 items-center justify-end gap-[6px]" style={style(right.slug)}>
-        {right.abbreviation}
-        <TeamLogo team={right} size={18} />
+        <TeamRosterLink slug={right.slug} title={`Open ${right.name} roster`} className="flex items-center gap-[6px]">
+          {right.abbreviation}
+          <TeamLogo team={right} size={18} />
+        </TeamRosterLink>
       </span>
     </div>
   );

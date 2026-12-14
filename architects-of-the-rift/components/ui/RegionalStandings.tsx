@@ -6,9 +6,13 @@ import TeamLogo from "@/components/ui/TeamLogo";
 import { useEffect, useMemo, useState } from "react";
 import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import { buildRoundRobinSchedule, buildStandings, type SeriesState } from "@/app/utils/leagueBracket";
-import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
-import { resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
+import { getCurrentSplit, getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
+import { readSplitFormatMode, resolveSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { useEntranceAnimation } from "@/app/hooks/useEntranceAnimation";
+import { buildSyncedView } from "@/app/utils/syncedView";
+import type { InternationalRegion } from "@/app/data/internationalFormats";
+import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
+import TeamRosterLink from "@/components/ui/TeamRosterLink";
 
 type Props = {
   region: string;
@@ -28,6 +32,15 @@ function readSeriesState(): SeriesState {
   }
 }
 
+function readUserRegion(): string {
+  try {
+    const raw = readStorageItem("rift-draft-save");
+    return ((raw ? (JSON.parse(raw) as { region?: string }).region : null) ?? "lck").toLowerCase();
+  } catch {
+    return "lck";
+  }
+}
+
 // ── Top-3 colour palette (gold / silver / bronze) ─────────────────────────
 function getRankAccent(rank: number): { color: string; glow: string } | null {
   if (rank === 1) return { color: "#FFD466", glow: "rgba(255, 212, 102, 0.35)" };
@@ -39,24 +52,32 @@ function getRankAccent(rank: number): { color: string; glow: string } | null {
 export default function RegionalStandings({ region }: Props) {
   const [seriesState, setSeriesState] = useState<SeriesState>({});
   const [formatMode, setFormatMode] = useState<SplitFormatMode>("current");
+  const [isUserLeague, setIsUserLeague] = useState(true);
   const mounted = useEntranceAnimation("standings");
 
   useEffect(() => {
     const syncStandings = () => {
       const state = readSeriesState();
-      setSeriesState(state);
-      setFormatMode(resolveSplitFormatMode(getCurrentSplit(), state));
+      const userRegion = readUserRegion();
+      const own = region.toLowerCase() === userRegion;
+      setIsUserLeague(own);
+      if (own) {
+        setSeriesState(state);
+        setFormatMode(resolveSplitFormatMode(getCurrentSplit(), state));
+        return;
+      }
+      // ROSTERS_SCOUTING §3: altă ligă, în split-ul curent doar până la progresul userului (formatul curent, ca în Road to).
+      const info = getCurrentSplitInfo();
+      const view = buildSyncedView(state, userRegion as InternationalRegion, info.year, info.split, readSplitFormatMode(getCurrentSplit()));
+      setSeriesState(view.leagues[region.toLowerCase() as InternationalRegion]?.seriesState ?? state);
+      setFormatMode("current");
     };
     syncStandings();
 
-    window.addEventListener("storage", syncStandings);
-    window.addEventListener("rift-series-state-updated", syncStandings);
-
-    return () => {
-      window.removeEventListener("storage", syncStandings);
-      window.removeEventListener("rift-series-state-updated", syncStandings);
-    };
-  }, []);
+    const events = ["storage", "rift-series-state-updated", OTHER_LEAGUES_EVENT];
+    events.forEach((name) => window.addEventListener(name, syncStandings));
+    return () => events.forEach((name) => window.removeEventListener(name, syncStandings));
+  }, [region]);
 
   // PLAYTEST_1_FIXES §7: același clasament (și aceeași departajare) ca seeding-ul de playoff din program.
   const format = useMemo(() => getLeagueFormat(region, formatMode), [formatMode, region]);
@@ -64,6 +85,7 @@ export default function RegionalStandings({ region }: Props) {
     const schedule = buildRoundRobinSchedule(region, format.regularSeason.legs);
     return buildStandings(region, schedule, seriesState, formatMode).map((row) => ({
       id: row.team.id,
+      slug: row.team.slug,
       abbreviation: row.team.abbreviation,
       logo: row.team.logo,
       logoOnLight: row.team.logoOnLight,
@@ -109,7 +131,7 @@ export default function RegionalStandings({ region }: Props) {
         style={{ borderColor: "var(--border-strong)" }}
       >
         <div className="flex flex-col gap-[12px]">
-          <h2 className="h2 text-[var(--text-primary)]">Region Standings</h2>
+          <h2 className="h2 text-[var(--text-primary)]">{isUserLeague ? "Region Standings" : `${region.toUpperCase()} Standings`}</h2>
 
           <div
             className="h-px self-stretch"
@@ -132,6 +154,7 @@ export default function RegionalStandings({ region }: Props) {
                     aria-label="Playoff line"
                   />
                 )}
+                <TeamRosterLink slug={team.slug} title={`Open ${team.abbreviation} roster`} className="block">
                 <div
                   className={`standings-row flex items-center gap-[8px] ${
                     mounted ? "standings-anim" : ""
@@ -209,6 +232,7 @@ export default function RegionalStandings({ region }: Props) {
                     </div>
                   </div>
                 </div>
+                </TeamRosterLink>
                 </div>
               );
             })}

@@ -2,7 +2,8 @@
 
 import { readStorageItem } from "@/app/utils/safeStorage";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import { players } from "@/app/data/players";
@@ -23,7 +24,7 @@ import {
 import { getCurrentSplit, getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
 import { buildSyncedView, syncedAwards, syncedGameLog } from "@/app/utils/syncedView";
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
-import type { InternationalRegion } from "@/app/data/internationalFormats";
+import { INTERNATIONAL_REGIONS, formatInternationalLabel, type InternationalRegion } from "@/app/data/internationalFormats";
 import type { SeriesState } from "@/app/utils/leagueBracket";
 import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
 import { ChampionStatsTable, StatFilters, StatSummary } from "@/components/ui/PlayerStatsTab";
@@ -35,6 +36,13 @@ import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import SpiritIndicator from "@/components/ui/SpiritIndicator";
 import { ChampionInfoPopover } from "@/components/ui/DraftInsights";
 import SpiritLogTab from "@/components/ui/SpiritLogTab";
+import TeamLogo from "@/components/ui/TeamLogo";
+import { rostersHref } from "@/components/ui/TeamRosterLink";
+import { RegionTag } from "@/components/ui/SeriesSchedule";
+import InternationalStandings from "@/components/ui/InternationalStandings";
+import { readInternationalRecord, readSeasonPhase, SEASON_PHASE_EVENT } from "@/app/utils/internationalStorage";
+import { resolveInternational, type InternationalState, type InternationalView } from "@/app/utils/internationalBracket";
+import type { Team } from "@/app/types/team";
 
 type DraftSave = {
   region: string;
@@ -58,6 +66,7 @@ type TeamRosterGroup = {
 };
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
+const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 function readSeriesState(): SeriesState {
   try {
@@ -782,8 +791,121 @@ function PlayerThumbnails({
   );
 }
 
+type RostersTab = InternationalRegion | "tournament";
+type Tournament = { label: string; state: InternationalState; view: InternationalView };
+
+/** Echipele unei ligi: echipa userului prima, apoi ordinea din teams.ts. */
+function leagueTeams(region: string, controlledTeamSlug: string): Team[] {
+  return teams
+    .filter((team) => team.region.toLowerCase() === region)
+    .sort((a, b) => (a.slug === controlledTeamSlug ? -1 : b.slug === controlledTeamSlug ? 1 : a.sortOrder - b.sortOrder));
+}
+
+/** Participantele la turneu: echipa userului prima, apoi pe ligi (LCK, LPL, LEC, LCS), în ordinea seed-urilor. */
+function tournamentTeams(state: InternationalState, controlledTeamSlug: string): Team[] {
+  const order = (slug: string) => {
+    if (slug === controlledTeamSlug) return -1;
+    const entry = state.teams.findIndex((team) => team.slug === slug);
+    return INTERNATIONAL_REGIONS.indexOf(state.teams[entry].region as InternationalRegion) * 100 + entry;
+  };
+  return state.teams
+    .map((entry) => teamsBySlug.get(entry.slug))
+    .filter((team): team is Team => Boolean(team))
+    .sort((a, b) => order(a.slug) - order(b.slug));
+}
+
+function LeagueTabs({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: { key: RostersTab; label: string; note?: string }[];
+  active: RostersTab;
+  onSelect: (tab: RostersTab) => void;
+}) {
+  return (
+    <div className="flex items-center" style={{ borderBottom: "1px solid var(--border-default)" }} role="tablist" data-league-tabs>
+      {tabs.map((tab) => {
+        const isActive = tab.key === active;
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onSelect(tab.key)}
+            className="flex items-center gap-[6px]"
+            style={{
+              padding: "8px 16px",
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              fontFamily: '"Spiegel", sans-serif',
+              color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
+              background: "transparent",
+              border: "none",
+              borderBottom: isActive ? "2px solid var(--text-highlight)" : "2px solid transparent",
+              cursor: "pointer",
+              transition: "color 0.15s ease, border-color 0.15s ease",
+            }}
+          >
+            {tab.label}
+            {tab.note && (
+              <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.04em", color: "var(--text-highlight)" }}>{tab.note}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function TeamSelector({ teams: list, selectedSlug, onSelect }: { teams: Team[]; selectedSlug: string; onSelect: (slug: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-[6px]" data-team-selector>
+      {list.map((team) => {
+        const isSelected = team.slug === selectedSlug;
+        return (
+          <button
+            key={team.slug}
+            type="button"
+            onClick={() => onSelect(team.slug)}
+            title={team.name}
+            aria-label={`Show ${team.name}`}
+            aria-pressed={isSelected}
+            className="flex items-center justify-center rounded-[10px] transition-all"
+            style={{
+              width: 42,
+              height: 42,
+              padding: 0,
+              cursor: "pointer",
+              background: isSelected ? "var(--bg-elevated)" : "transparent",
+              border: isSelected ? "2px solid var(--text-highlight)" : "2px solid transparent",
+              opacity: isSelected ? 1 : 0.55,
+            }}
+          >
+            <TeamLogo team={team} size={28} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ROSTERS_SCOUTING §1: useSearchParams cere un Suspense deasupra (pagina se pre-randează static).
 export default function RostersPage() {
+  return (
+    <Suspense fallback={null}>
+      <RostersContent />
+    </Suspense>
+  );
+}
+
+function RostersContent() {
   useBackRedirect("/");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlTeam = searchParams.get("team");
 
   const [save, setSave] = useState<DraftSave | null>(null);
   // PLAYTEST_1_FIXES §9: sursele de statistici (citite o dată) și selecția, comună tuturor jucătorilor.
@@ -791,13 +913,16 @@ export default function RostersPage() {
   const [statSources, setStatSources] = useState<StatSources>({ log: [], archive: {}, legacy: null, currentSplitKey: "" });
   const [inGameAwards, setInGameAwards] = useState<AwardRecord[]>([]);
   const [statSelection, setStatSelection] = useState<StatSelection>({ split: CURRENT_SPLIT_SELECTION, competition: "all", stage: "regular" });
+  const [seriesState, setSeriesState] = useState<SeriesState>({});
+  const [tournament, setTournament] = useState<Tournament | null>(null);
 
-  const [selectedTeamIndex, setSelectedTeamIndex] = useState(0);
+  // Tab-ul ales de user (rămâne cât timp echipa din URL e în el); echipa e în URL (`?team=`).
+  const [tabChoice, setTabChoice] = useState<RostersTab | null>(null);
   const [selectedRole, setSelectedRole] = useState<Role>("top");
 
   useEffect(() => {
     // Salvarea și statisticile, recitite și când alt tab scrie în localStorage (evenimentul `storage`).
-    const loadFromStorage = (resetSelection: boolean) => {
+    const loadFromStorage = () => {
       const rawSave = readStorageItem("rift-draft-save");
       let parsed: DraftSave | null = null;
       try {
@@ -806,130 +931,139 @@ export default function RostersPage() {
         parsed = null;
       }
       setSave(parsed);
-      // La deschidere: echipa controlată e prima (index 0 după sortare).
-      if (resetSelection) {
-        setSelectedTeamIndex(0);
-        setSelectedRole("top");
-      }
 
       const splitInfo = getCurrentSplitInfo();
       setCurrentSplit(splitInfo);
       // ROSTERS_SCOUTING §3: celelalte ligi, în split-ul curent, doar până la progresul userului (statisticile și premiile).
+      const state = readSeriesState();
+      setSeriesState(state);
       const userRegion = (parsed?.region ?? "lck").toLowerCase() as InternationalRegion;
-      const view = buildSyncedView(readSeriesState(), userRegion, splitInfo.year, splitInfo.split, readSplitFormatMode(getCurrentSplit()));
+      const view = buildSyncedView(state, userRegion, splitInfo.year, splitInfo.split, readSplitFormatMode(getCurrentSplit()));
       const sources = readStatSources(splitInfo.year, splitInfo.split);
       setStatSources({ ...sources, log: syncedGameLog(sources.log, view) });
       setInGameAwards(syncedAwards(readAwards(), view));
+
+      // §1: în timpul unui turneu internațional, tab-ul lui (doar participantele). Fără scriere: tragerile la sorți sunt
+      // deterministe, deci aceleași cu cele salvate de pagina turneului.
+      const phase = readSeasonPhase();
+      const record = phase === "split" ? null : readInternationalRecord(phase.international, phase.year);
+      setTournament(
+        phase !== "split" && record
+          ? { label: formatInternationalLabel(phase.international, phase.year), state: record.state, view: resolveInternational(record.state, state).view }
+          : null,
+      );
     };
-    loadFromStorage(true);
-    const onStorage = () => loadFromStorage(false);
-    const events = ["storage", "rift-series-state-updated", OTHER_LEAGUES_EVENT];
-    events.forEach((name) => window.addEventListener(name, onStorage));
-    return () => events.forEach((name) => window.removeEventListener(name, onStorage));
+    loadFromStorage();
+    const events = ["storage", "rift-series-state-updated", OTHER_LEAGUES_EVENT, SEASON_PHASE_EVENT];
+    events.forEach((name) => window.addEventListener(name, loadFromStorage));
+    return () => events.forEach((name) => window.removeEventListener(name, loadFromStorage));
   }, []);
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
     return teams.find((team) => team.slug === save.controlledTeamSlug) ?? null;
   }, [save]);
+  const controlledSlug = save?.controlledTeamSlug ?? "";
+  const userRegion = (save?.region ?? "lck").toLowerCase() as InternationalRegion;
 
-  const groupedTeamPlayers = useMemo<TeamRosterGroup[]>(() => {
-    if (!save) return [];
+  const teamsOfTab = (tab: RostersTab): Team[] =>
+    tab === "tournament" ? (tournament ? tournamentTeams(tournament.state, controlledSlug) : []) : leagueTeams(tab, controlledSlug);
 
-    const regionTeams = teams.filter(
-      (team) => team.region.toLowerCase() === save.region.toLowerCase()
-    );
+  // Tab-ul și echipa arătate: echipa din URL (în tab-ul ales, dacă e acolo; altfel în turneu, apoi în liga ei); fără
+  // URL, tab-ul implicit (turneul cât ține, altfel liga userului) și prima lui echipă.
+  const defaultTab: RostersTab = tournament ? "tournament" : userRegion;
+  const urlTeamData = urlTeam ? teamsBySlug.get(urlTeam) ?? null : null;
+  let activeTab: RostersTab = defaultTab;
+  if (urlTeamData) {
+    const inTab = (tab: RostersTab) => teamsOfTab(tab).some((team) => team.slug === urlTeamData.slug);
+    activeTab = tabChoice && inTab(tabChoice) ? tabChoice : tournament && inTab("tournament") ? "tournament" : (urlTeamData.region.toLowerCase() as InternationalRegion);
+  } else if (tabChoice && (tabChoice !== "tournament" || tournament)) {
+    activeTab = tabChoice;
+  }
+  const tabTeams = teamsOfTab(activeTab);
+  const selectedTeam = (urlTeamData && tabTeams.find((team) => team.slug === urlTeamData.slug)) ?? tabTeams[0] ?? null;
 
-    const sortedTeams = [...regionTeams].sort((a, b) => {
-      if (a.slug === save.controlledTeamSlug) return -1;
-      if (b.slug === save.controlledTeamSlug) return 1;
-      return a.sortOrder - b.sortOrder;
-    });
+  const currentGroup = useMemo<TeamRosterGroup | null>(() => {
+    if (!save || !selectedTeam) return null;
+    const roster = save.updatedTeamRosters[selectedTeam.id] ?? ({} as Record<Role, string>);
+    const slots = ROLE_ORDER.map((role) => ({
+      role,
+      player: players.find((entry) => entry.id === roster[role] && entry.role === role) ?? null,
+    }));
+    return { team: selectedTeam, slots };
+  }, [save, selectedTeam]);
+  const currentSlot = currentGroup?.slots.find((s) => s.role === selectedRole) ?? null;
+  const isControlledTeam = Boolean(save && currentGroup && currentGroup.team.slug === save.controlledTeamSlug);
 
-    return sortedTeams.map((team) => {
-      const roster =
-        save.updatedTeamRosters[team.id] ?? ({} as Record<Role, string>);
-
-      const slots = ROLE_ORDER.map((role) => {
-        const playerId = roster[role];
-        const player =
-          players.find((entry) => entry.id === playerId && entry.role === role) ??
-          null;
-
-        return {
-          role,
-          player,
-        };
-      });
-
-      return {
-        team,
-        slots,
-      };
-    });
-  }, [save]);
-
-  const teamCount = groupedTeamPlayers.length;
-  const safeTeamIndex =
-    teamCount > 0 ? Math.min(Math.max(selectedTeamIndex, 0), teamCount - 1) : 0;
-  const currentGroup = groupedTeamPlayers[safeTeamIndex] ?? null;
-  const currentSlot =
-    currentGroup?.slots.find((s) => s.role === selectedRole) ?? null;
-
-  const isControlledTeam = useMemo(() => {
-    if (!save || !currentGroup) return false;
-    return currentGroup.team.slug === save.controlledTeamSlug;
-  }, [save, currentGroup]);
-
-  const goPrevTeam = () => {
-    if (teamCount <= 1) return;
-    setSelectedTeamIndex((idx) => (idx - 1 + teamCount) % teamCount);
+  // §1: echipa în URL (reîncărcarea și „Back” revin la ea); replace, ca istoricul să nu se umple cu echipe.
+  const selectTeam = (slug: string) => {
     setSelectedRole("top");
+    router.replace(rostersHref(slug), { scroll: false });
+  };
+  const selectTab = (tab: RostersTab) => {
+    setTabChoice(tab);
+    const first = teamsOfTab(tab)[0];
+    if (first) selectTeam(first.slug);
+  };
+  const stepTeam = (delta: number) => {
+    if (!selectedTeam || tabTeams.length <= 1) return;
+    const index = tabTeams.findIndex((team) => team.slug === selectedTeam.slug);
+    selectTeam(tabTeams[(index + delta + tabTeams.length) % tabTeams.length].slug);
   };
 
-  const goNextTeam = () => {
-    if (teamCount <= 1) return;
-    setSelectedTeamIndex((idx) => (idx + 1) % teamCount);
-    setSelectedRole("top");
-  };
-
-  const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";
+  const tabs: { key: RostersTab; label: string; note?: string }[] = [
+    ...(tournament ? [{ key: "tournament" as const, label: tournament.label.toUpperCase() }] : []),
+    ...INTERNATIONAL_REGIONS.map((region) => ({
+      key: region,
+      label: region.toUpperCase(),
+      note: region === userRegion ? "Your league" : undefined,
+    })),
+  ];
+  const tournamentRegion = (slug: string) => tournament?.state.teams.find((team) => team.slug === slug)?.region ?? null;
 
   const dashboardLabel = getDashboardLabel(controlledTeam);
+  // §1: coloana din dreapta — liga echipei selectate (vederea sincronizată); în modul turneu, clasamentul turneului.
+  const standingsRegion = selectedTeam?.region.toLowerCase() ?? userRegion;
+  const aside = tournament ? (
+    <InternationalStandings state={tournament.state} view={tournament.view} seriesState={seriesState} controlledTeamSlug={controlledSlug} />
+  ) : undefined;
 
   return (
-    <DashboardLayout region={standingsRegion} header={<PageHeader label={dashboardLabel} title="Rosters" />}>
+    <DashboardLayout region={standingsRegion} aside={aside} header={<PageHeader label={dashboardLabel} title="Rosters" />}>
       {!save || !controlledTeam || !currentGroup ? (
         <p className="body-large text-[var(--text-secondary)]">
           No draft save found yet.
         </p>
       ) : (
         <div className="flex flex-col gap-[24px]">
+          {/* ROSTERS_SCOUTING §1: tab-urile ligilor (și al turneului în curs) și rândul de logo-uri */}
+          <div className="flex flex-col gap-[16px]">
+            <LeagueTabs tabs={tabs} active={activeTab} onSelect={selectTab} />
+            <TeamSelector teams={tabTeams} selectedSlug={currentGroup.team.slug} onSelect={selectTeam} />
+          </div>
+
           {/* Team navigator */}
           <div className="flex items-center justify-between gap-[16px]">
-            <ArrowButton
-              direction="left"
-              onClick={goPrevTeam}
-              disabled={teamCount <= 1}
-            />
+            <ArrowButton direction="left" onClick={() => stepTeam(-1)} disabled={tabTeams.length <= 1} />
 
-            <h2
-              className="flex-1 text-center text-[var(--text-primary)]"
-              style={{
-                fontFamily: "Beaufort, serif",
-                fontSize: 28,
-                lineHeight: "32px",
-                fontWeight: 500,
-              }}
-            >
-              {currentGroup.team.name}
-            </h2>
+            <div className="flex flex-1 items-center justify-center gap-[10px]">
+              <h2
+                className="text-center text-[var(--text-primary)]"
+                style={{
+                  fontFamily: "Beaufort, serif",
+                  fontSize: 28,
+                  lineHeight: "32px",
+                  fontWeight: 500,
+                }}
+              >
+                {currentGroup.team.name}
+              </h2>
+              {activeTab === "tournament" && tournamentRegion(currentGroup.team.slug) && (
+                <RegionTag region={tournamentRegion(currentGroup.team.slug)!} />
+              )}
+            </div>
 
-            <ArrowButton
-              direction="right"
-              onClick={goNextTeam}
-              disabled={teamCount <= 1}
-            />
+            <ArrowButton direction="right" onClick={() => stepTeam(1)} disabled={tabTeams.length <= 1} />
           </div>
 
           {/* Player thumbnails (above card) */}

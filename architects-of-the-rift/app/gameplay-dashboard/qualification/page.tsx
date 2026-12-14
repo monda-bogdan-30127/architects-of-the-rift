@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import TeamLogo from "@/components/ui/TeamLogo";
+import TeamRosterLink from "@/components/ui/TeamRosterLink";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
@@ -320,8 +321,10 @@ function SlotsCard({ data }: { data: RoadData }) {
         </div>
         {champion && (
           <div className="flex items-center gap-[12px] rounded-[10px] border border-[var(--border-default)] px-[12px] py-[8px]">
-            <TeamLogo team={champion} size={24} />
-            <span className="label text-[var(--text-primary)]">{champion.name}</span>
+            <TeamRosterLink slug={champion.slug} className="flex items-center gap-[12px]">
+              <TeamLogo team={champion} size={24} />
+              <span className="label text-[var(--text-primary)]">{champion.name}</span>
+            </TeamRosterLink>
             <span className="body-small" style={{ color: "var(--success)" }}>
               MSI champion — qualified
             </span>
@@ -341,9 +344,9 @@ function SlotsCard({ data }: { data: RoadData }) {
               {Array.from({ length: league.slotCount }, (_, index) => {
                 const team = league.qualified[index] ? teamsBySlug.get(league.qualified[index].slug) ?? null : null;
                 return team ? (
-                  <span key={index} title={team.name} className="flex h-[32px] w-[32px] items-center justify-center">
+                  <TeamRosterLink key={index} slug={team.slug} title={team.name} className="flex h-[32px] w-[32px] items-center justify-center">
                     <TeamLogo team={team} size={28} />
-                  </span>
+                  </TeamRosterLink>
                 ) : (
                   <span
                     key={index}
@@ -397,8 +400,14 @@ function Row({ team, isUser, dim, children }: { team: Team | undefined; isUser: 
 function TeamCell({ team }: { team: Team | undefined }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-[8px]">
-      {team && <TeamLogo team={team} size={24} />}
-      <span className="label truncate text-[var(--text-primary)]">{team?.name ?? "—"}</span>
+      {team ? (
+        <TeamRosterLink slug={team.slug} title={`Open ${team.name} roster`} className="flex min-w-0 items-center gap-[8px]">
+          <TeamLogo team={team} size={24} />
+          <span className="label truncate text-[var(--text-primary)]">{team.name}</span>
+        </TeamRosterLink>
+      ) : (
+        <span className="label truncate text-[var(--text-primary)]">—</span>
+      )}
     </div>
   );
 }
