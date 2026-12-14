@@ -15,6 +15,7 @@ import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { FIRST_SPLIT_YEAR, SPLIT_ORDER, type SplitName } from "@/app/utils/splitHistoryStorage";
+import { awardRecordId } from "@/app/utils/journalOps";
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { getAllProByRole, getMostPlayerOfTheMatch, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
 import { getAllPlayerStatSummaries, readGameLog, readStatSources, splitKey, type Competition } from "./gameLogStorage";
@@ -40,8 +41,8 @@ export const AWARD_LABELS: Record<AwardKind, string> = {
 const ALL_PRO: AwardKind[] = ["all_pro_1", "all_pro_2", "all_pro_3"];
 const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
 
-const awardKey = (award: AwardRecord) =>
-  [award.playerId, award.award, award.league.type, award.league.id, award.year, award.split ?? "-"].join("|");
+// Identitatea premiului: aceeași în jurnalul de commit (appendRows nu adaugă de două ori).
+const awardKey = awardRecordId;
 
 export function readAwards(): AwardRecord[] {
   if (typeof window === "undefined") return [];

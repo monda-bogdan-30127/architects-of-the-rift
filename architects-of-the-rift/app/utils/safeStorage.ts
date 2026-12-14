@@ -6,13 +6,15 @@
 // STORAGE_SAFETY §2: scrierile care trebuie să ajungă împreună (rezultatul unei serii cu jurnalul de joc, istoricul și
 // Spirit-ul; sfârșitul split-ului; pașii internaționalei; scrierile din worker) se salvează complet sau deloc:
 // - `writeAtomically(entries)` verifică întâi spațiul (nimic nu se scrie dacă n-ar încăpea), scrie jurnalul
-//   `rift-commit-journal` cu valorile noi, aplică fiecare cheie, apoi șterge jurnalul. Dacă pagina se oprește la
+//   `rift-commit-journal` cu operațiile (STORAGE_COMPACTION §1: diferențele, nu valorile complete; app/utils/journalOps.ts),
+//   aplică fiecare cheie, apoi șterge jurnalul. Dacă pagina se oprește la
 //   jumătate, jurnalul se aplică din nou la următoarea pornire (`recoverCommitJournal`, idempotent).
 // - `runAtomically(fn)`: codul existent (modulele de stocare) scrie ca de obicei prin `safeSetItem`; cât rulează `fn`,
 //   scrierile se țin deoparte (citirile prin `readStorageItem` le văd), apoi merg toate într-un singur
 //   `writeAtomically`. Dacă nu încap sau `fn` aruncă, nu se scrie nimic.
 
 import { invalidateStorageCache } from "./storageCache";
+import { applyJournalOp, buildJournalOp, type JournalOp } from "./journalOps";
 
 export const STORAGE_FULL_EVENT = "rift-storage-full";
 
@@ -198,6 +200,21 @@ export function runAtomically(fn: () => void): boolean {
 }
 
 // ─── Scrierea atomică și jurnalul ────────────────────────────────────────────
+/** STORAGE_COMPACTION §3: cel mai mare jurnal din sesiune (estimarea de pornire până la primul commit mare). */
+export const JOURNAL_SIZE_ESTIMATE = 50_000;
+let maxJournalSize = 0;
+let lastJournalSize = 0;
+
+function noteJournalSize(size: number) {
+  lastJournalSize = size;
+  if (size > maxJournalSize) maxJournalSize = size;
+}
+
+/** Mărimea jurnalului ultimului commit și cea mai mare din sesiune (caractere, cu cheia). */
+export function getJournalStats() {
+  return { last: lastJournalSize, max: maxJournalSize, reserve: Math.max(maxJournalSize, JOURNAL_SIZE_ESTIMATE) };
+}
+
 /** Caracterele folosite acum (chei + valori), cum le numără browserul pentru limită. */
 export function getStorageUsage(): number {
   const store = getStore();
@@ -258,7 +275,9 @@ export function writeAtomically(entries: Record<string, string | null>): boolean
   if (changed.length === 0) return true;
 
   // 1. Spațiul: valorile noi în locul celor vechi, plus jurnalul (care stă în storage până la sfârșit).
-  const journal = JSON.stringify({ entries: Object.fromEntries(changed), at: Date.now() });
+  const ops = changed.map(([key, value]) => buildJournalOp(key, store.getItem(key), value));
+  const journal = JSON.stringify({ v: 2, ops, at: Date.now() });
+  noteJournalSize(COMMIT_JOURNAL_KEY.length + journal.length);
   const delta = changed.reduce((sum, [key, value]) => sum + entrySize(key, value) - entrySize(key, store.getItem(key)), 0);
   const usage = getStorageUsage();
   if (usage + delta + COMMIT_JOURNAL_KEY.length + journal.length > STORAGE_LIMIT) {
@@ -322,15 +341,22 @@ export function recoverCommitJournal(): boolean {
   }
   let entries: [string, string | null][] = [];
   try {
-    const parsed = JSON.parse(raw) as { entries?: Record<string, unknown> };
-    entries = Object.entries(parsed.entries ?? {}).filter(
-      (entry): entry is [string, string | null] => typeof entry[1] === "string" || entry[1] === null,
-    );
-  } catch {
-    // Jurnal stricat: scrierea lui a fost întreruptă înainte de orice cheie, deci nu e nimic de aplicat.
-    entries = [];
-  }
-  try {
+    let parsed: { entries?: Record<string, unknown>; ops?: JournalOp[] } = {};
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      // Jurnal stricat: scrierea lui a fost întreruptă înainte de orice cheie, deci nu e nimic de aplicat.
+      parsed = {};
+    }
+    if (Array.isArray(parsed.ops)) {
+      // v2: operațiile, aplicate peste ce e acum în storage (idempotente).
+      entries = parsed.ops.map((op) => [op.k, applyJournalOp(store.getItem(op.k), op)]);
+    } else {
+      // v1 (valorile complete): un jurnal rămas de dinainte de STORAGE_COMPACTION.
+      entries = Object.entries(parsed.entries ?? {}).filter(
+        (entry): entry is [string, string | null] => typeof entry[1] === "string" || entry[1] === null,
+      );
+    }
     applyEntries(store, entries);
   } catch (error) {
     journalPending = true;
