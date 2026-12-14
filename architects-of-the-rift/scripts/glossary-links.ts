@@ -2,14 +2,16 @@
 //   - `seeAlso` din glosar; id-uri unice; `short` ≤ 140 de caractere;
 //   - fiecare `<InfoTip term="…">` din app/ și components/ (literal; un `term={…}` calculat trebuie să fie în
 //     DYNAMIC_TERM_SOURCES, verificat aparte);
-//   - fiecare sfat din app/data/onboardingTips.ts (dacă există).
+//   - fiecare sfat din app/data/onboardingTips.ts: termenii lui, `<CoachMarks tip="…">` din cod și ancorele
+//     `data-coach` ale pașilor.
 //   npx tsx scripts/glossary-links.ts
 
-import { readdirSync, readFileSync, statSync, existsSync } from "fs";
+import { readdirSync, readFileSync, statSync } from "fs";
 import { join } from "path";
 import { GLOSSARY, getGlossaryEntry, traitGlossaryId } from "@/app/data/glossary";
 import { PLAYER_TRAIT_IDS } from "@/app/types/playerTraits";
 import { INTERNATIONAL_FORMATS } from "@/app/data/internationalFormats";
+import { ONBOARDING_TIPS } from "@/app/data/onboardingTips";
 
 const INTERNATIONAL_IDS = Object.keys(INTERNATIONAL_FORMATS);
 
@@ -43,8 +45,13 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 let infoTips = 0;
+const usedTips = new Map<string, number>();
+/** Rândurile care pomenesc o ancoră (`data-coach=…`, `coach={…}`): ancora unui pas trebuie să apară ca literal într-unul. */
+const coachLines: string[] = [];
 for (const file of [...walk("app"), ...walk("components")]) {
   const source = readFileSync(file, "utf8");
+  for (const match of source.matchAll(/<CoachMarks\b[^>]*?\btip="([^"]+)"/g)) usedTips.set(match[1], (usedTips.get(match[1]) ?? 0) + 1);
+  for (const line of source.split("\n")) if (/\b(data-coach|coach)=/.test(line)) coachLines.push(line);
   for (const match of source.matchAll(/<InfoTip\b[^>]*?\bterm=(?:"([^"]+)"|\{([^}]+)\})/g)) {
     infoTips += 1;
     if (match[1]) check(`${file}: InfoTip term "${match[1]}" missing`, Boolean(getGlossaryEntry(match[1])));
@@ -57,19 +64,17 @@ for (const file of [...walk("app"), ...walk("components")]) {
 }
 
 // Sfaturile (ONBOARDING §3).
-async function main() {
-  let tips = 0;
-  if (existsSync("app/data/onboardingTips.ts")) {
-    const { ONBOARDING_TIPS } = (await import("@/app/data/onboardingTips" as string)) as { ONBOARDING_TIPS: { id: string; terms: string[] }[] };
-    for (const tip of ONBOARDING_TIPS) {
-      tips += 1;
-      for (const term of tip.terms) check(`tip ${tip.id}: term ${term} missing`, Boolean(getGlossaryEntry(term)));
-    }
+for (const tip of ONBOARDING_TIPS) {
+  for (const term of tip.terms) check(`tip ${tip.id}: term ${term} missing`, Boolean(getGlossaryEntry(term)));
+  check(`tip ${tip.id}: no <CoachMarks tip="${tip.id}"> in the code (or more than one)`, usedTips.get(tip.id) === 1);
+  for (const step of tip.steps) {
+    if (step.anchor) check(`tip ${tip.id}: anchor ${step.anchor} not found as data-coach`, coachLines.some((line) => line.includes(`"${step.anchor}"`)));
   }
-  if (failures.length) {
-    console.error(`glossary-links: ${failures.length} failure(s)\n  ${failures.join("\n  ")}`);
-    process.exit(1);
-  }
-  console.log(`glossary-links: ok (${GLOSSARY.length} terms, ${infoTips} InfoTips, ${tips} tips)`);
 }
-void main();
+for (const id of usedTips.keys()) check(`<CoachMarks tip="${id}"> has no entry in onboardingTips.ts`, ONBOARDING_TIPS.some((tip) => tip.id === id));
+
+if (failures.length) {
+  console.error(`glossary-links: ${failures.length} failure(s)\n  ${failures.join("\n  ")}`);
+  process.exit(1);
+}
+console.log(`glossary-links: ok (${GLOSSARY.length} terms, ${infoTips} InfoTips, ${ONBOARDING_TIPS.length} tips)`);

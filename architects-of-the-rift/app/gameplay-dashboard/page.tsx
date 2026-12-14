@@ -31,6 +31,7 @@ import { LEAGUE_REGIONS } from "@/app/utils/otherLeagues";
 import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 import FormatDetails from "@/components/ui/FormatDetails";
+import CoachMarks from "@/components/ui/CoachMarks";
 import { PreparingStep, QualificationStep, SimulatingStep, TournamentMode } from "@/components/InternationalFlow";
 import {
   getInternationalAfterSplit,
@@ -231,6 +232,9 @@ export default function GameplayDashboardPage() {
         onOpenPlayoffResults={phase === "split" ? setPlayoffDialog : undefined}
         playoffAckVersion={playoffAckVersion}
       />
+
+      {/* ONBOARDING §3: primul tip din dashboard, doar fără vreun dialog deschis peste program. */}
+      <CoachMarks tip="dashboard" active={!international && !playoffDialog.open} />
 
       {international?.step === "qualification" && (
         <QualificationStep phase={international} userRegion={standingsRegion} controlledTeamSlug={controlledTeamSlug} />

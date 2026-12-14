@@ -9,6 +9,8 @@ import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
 import { teams } from "@/app/data/teams";
+import Button from "@/components/ui/Button";
+import { resetTips } from "@/app/utils/onboardingStorage";
 import { GLOSSARY, GLOSSARY_SECTIONS, getGlossaryEntry, type GlossaryEntry } from "@/app/data/glossary";
 
 type StoredSave = { region?: string; controlledTeamSlug?: string };
@@ -58,6 +60,7 @@ export default function HelpPage() {
   const controlledTeam = useMemo(() => teams.find((team) => team.slug === save?.controlledTeamSlug) ?? null, [save]);
   const [query, setQuery] = useState("");
   const [hash, setHash] = useState("");
+  const [tipsReset, setTipsReset] = useState(false);
 
   // Ancora din URL (`#spirit`): termenul se evidențiază; căutarea se golește ca să fie vizibil.
   useEffect(() => {
@@ -83,16 +86,34 @@ export default function HelpPage() {
       header={<PageHeader label={getDashboardLabel(controlledTeam)} title="Help" subtitle="What every concept in the game means and where it matters." />}
     >
       <div className="flex flex-col gap-[24px]">
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search terms"
-          aria-label="Search terms"
-          className="body rounded-[10px] border bg-[var(--bg-elevated)] text-[var(--text-primary)] outline-none"
-          style={{ padding: "10px 14px", borderColor: "var(--border-default)" }}
-          data-help-search
-        />
+        <div className="flex items-center gap-[12px]">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search terms"
+            aria-label="Search terms"
+            className="body min-w-0 flex-1 rounded-[10px] border bg-[var(--bg-elevated)] text-[var(--text-primary)] outline-none"
+            style={{ padding: "10px 14px", borderColor: "var(--border-default)" }}
+            data-help-search
+          />
+          {/* ONBOARDING §3: sfaturile apar din nou, fiecare la următoarea vizită a ecranului lui. */}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              resetTips();
+              setTipsReset(true);
+            }}
+            className="shrink-0"
+          >
+            SHOW TIPS AGAIN
+          </Button>
+        </div>
+        {tipsReset && (
+          <p className="body-small text-[var(--text-secondary)]" role="status" data-tips-reset>
+            Tips will show again on each screen, starting with the next one you open.
+          </p>
+        )}
         {visible.length === 0 && <p className="body-small text-[var(--text-secondary)]">No term matches “{query}”.</p>}
         {GLOSSARY_SECTIONS.map((section) => {
           const entries = visible.filter((entry) => entry.section === section.id);

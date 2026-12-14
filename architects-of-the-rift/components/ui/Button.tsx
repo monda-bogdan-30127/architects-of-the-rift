@@ -12,6 +12,8 @@ type ButtonProps = {
    * (invizibilă), deci butonul își păstrează dimensiunea; butonul e `disabled` și are `aria-busy`.
    */
   loading?: boolean;
+  /** ONBOARDING §3: ancora unui tip (`data-coach`), căutată de CoachMarks. */
+  "data-coach"?: string;
 };
 
 /** Spinner-ul unui buton în loading, centrat peste eticheta ascunsă. Pe fundalul `--primary`, arcul e negru. */
@@ -49,6 +51,7 @@ export default function Button({
   className = "",
   disabled = false,
   loading = false,
+  "data-coach": coach,
 }: ButtonProps) {
   // În loading, butonul nu se estompează (spinner-ul trebuie să se vadă).
   const baseClasses = `rounded-[12px] px-[16px] py-[12px] transition-all duration-150 uppercase ${
@@ -107,6 +110,7 @@ export default function Button({
       onClick={onClick}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      data-coach={coach}
       className={`${baseClasses} ${typographyClasses} ${variantClasses[variant]} ${positionClass} ${className}`}
     >
       <ButtonLabel hidden={loading}>{children}</ButtonLabel>

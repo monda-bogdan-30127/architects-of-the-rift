@@ -306,7 +306,7 @@ export default function MatchResultsDialog({
 
         {/* ─── Tab-uri (fixe) ─────────────────────────────────────── */}
         {tabs.length > 1 && (
-          <div role="tablist" aria-label="Game result" className="flex justify-center gap-[24px] self-stretch border-b border-[var(--border-default)]" onKeyDown={onTabKeyDown}>
+          <div role="tablist" aria-label="Game result" data-coach="results-tabs" className="flex justify-center gap-[24px] self-stretch border-b border-[var(--border-default)]" onKeyDown={onTabKeyDown}>
             {tabs.map((tab) => {
               const selected = tab === activeTab;
               return (
@@ -339,7 +339,7 @@ export default function MatchResultsDialog({
 
         {/* ─── Conținutul tab-urilor (înălțimea celui mai înalt, fără scroll) ── */}
         <div className="grid self-stretch" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
-          <div {...panelProps("scoreboard")}>
+          <div {...panelProps("scoreboard")} data-coach="results-scoreboard">
             <div className="flex min-w-0 items-start gap-[32px] self-stretch">
               {/* ── Left section ───────────────────────────────────── */}
               <section className="flex min-w-0 flex-1 flex-col gap-[12px]">

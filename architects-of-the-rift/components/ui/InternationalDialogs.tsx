@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import Button from "@/components/ui/Button";
 import TeamLogo from "@/components/ui/TeamLogo";
+import CoachMarks from "@/components/ui/CoachMarks";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
 import { teams } from "@/app/data/teams";
@@ -74,7 +75,7 @@ export function QualificationDialog({
 }) {
   return (
     <Shell title={`${tournamentName} Qualification`} dataDialog="qualification">
-      <p className="body-large text-[var(--text-primary)]">{message}</p>
+      <p data-coach="qualification" className="body-large text-[var(--text-primary)]">{message}</p>
       {qualifiedFromLeague.length > 0 && (
         <div className="flex flex-col items-center gap-[8px]">
           <p className="label text-[var(--text-secondary)]">Qualified from {leagueLabel}</p>
@@ -89,6 +90,8 @@ export function QualificationDialog({
       <Button variant="main" onClick={onContinue} className={continueButtonClass}>
         CONTINUE
       </Button>
+      {/* ONBOARDING §3: prima calificare la un turneu internațional. */}
+      <CoachMarks tip="international-qualification" />
     </Shell>
   );
 }

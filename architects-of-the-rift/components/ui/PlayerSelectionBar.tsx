@@ -61,7 +61,7 @@ export default function PlayerSelectionBar({
       "
     >
       {TEAM_FIT_LAYOUT === "strip" && (
-        <div className="border-b border-white/10 pb-[6px]">
+        <div className="border-b border-white/10 pb-[6px]" data-coach="team-fit">
           <TeamFitPanel selectedPlayers={selectedPlayers} layout="strip" />
         </div>
       )}
@@ -130,7 +130,7 @@ export default function PlayerSelectionBar({
 
       <div className="flex items-center gap-[16px]">
         {importCount !== null && (
-          <div className="flex flex-col items-start gap-[4px]">
+          <div className="flex flex-col items-start gap-[4px]" data-coach="imports">
             <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
               IMPORTS <InfoTip term="imports" size={11} />
             </p>
@@ -139,7 +139,7 @@ export default function PlayerSelectionBar({
             </p>
           </div>
         )}
-        <div className="flex flex-col items-start gap-[4px]">
+        <div className="flex flex-col items-start gap-[4px]" data-coach="left-rp">
           <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
             LEFT RP <InfoTip term="roster-points" size={11} />
           </p>

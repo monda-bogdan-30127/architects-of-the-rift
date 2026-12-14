@@ -86,10 +86,10 @@ function DamageSplit({ ad, ap, alignRight = false }: { ad: number; ap: number; a
   );
 }
 
-export function TeamAttributesPanel({ attributes, alignRight = false }: { attributes: TeamAttributes; alignRight?: boolean }) {
+export function TeamAttributesPanel({ attributes, alignRight = false, coach }: { attributes: TeamAttributes; alignRight?: boolean; coach?: string }) {
   const [open, setOpen] = useState(true);
   return (
-    <div style={{ marginTop: 10, borderTop: "1px solid var(--divider)", paddingTop: 6 }}>
+    <div data-coach={coach} style={{ marginTop: 10, borderTop: "1px solid var(--divider)", paddingTop: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4, flexDirection: alignRight ? "row-reverse" : "row", marginBottom: open ? 5 : 0 }}>
         <button
           type="button"

@@ -167,6 +167,7 @@ export default function DashboardSidebar() {
                 <button
                   key={item.href}
                   type="button"
+                  data-coach={item.href === ROAD_TO_HREF ? "road-to" : undefined}
                   onClick={() => router.push(item.href)}
                   className={`
                     sidebar-nav-button

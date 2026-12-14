@@ -1,5 +1,6 @@
 "use client";
 
+import CoachMarks from "@/components/ui/CoachMarks";
 import { safeSetItem } from "@/app/utils/safeStorage";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo, useState } from "react";
@@ -1066,6 +1067,7 @@ export default function DraftPage() {
         <div
           className="draft-scroll"
           style={{ flex: 1, overflowY: "auto" }}
+          data-coach="player-table"
         >
           <table
             style={{
@@ -1205,6 +1207,8 @@ export default function DraftPage() {
       </SetupLayout>
 
       {/* ── Sticky bottom: Player selection bar ───────────────────────────── */}
+      {/* ONBOARDING §3, sfatul 2 */}
+      <CoachMarks tip="build-roster" />
       <PlayerSelectionBar
         selectedPlayers={selectedPlayers}
         leftRp={leftRp}

@@ -49,6 +49,7 @@ import type { Role } from "@/app/types/champion";
 import { afterCommit, readStorageItem, runAtomically, safeRemoveItem, safeSetItem } from "@/app/utils/safeStorage";
 import { readGameLog, type GameLogRow } from "@/app/draft-engine/gameLogStorage";
 import { getChampionById } from "@/app/draft-engine/draftEvaluator";
+import CoachMarks from "@/components/ui/CoachMarks";
 
 type SeriesScheduleProps = {
   region: string;
@@ -204,7 +205,7 @@ function AwardsDialog({
               Awards
             </h2>
 
-            <div className="flex w-full flex-col items-center rounded-[12px] border border-[var(--border-default)] bg-[rgba(255,255,255,0.01)] px-[24px] py-[24px] text-center">
+            <div data-coach="awards" className="flex w-full flex-col items-center rounded-[12px] border border-[var(--border-default)] bg-[rgba(255,255,255,0.01)] px-[24px] py-[24px] text-center">
               <p className="body-large text-[var(--text-primary)]">
                 The Regular Season is over, and here are the awards:
               </p>
@@ -226,12 +227,14 @@ function AwardsDialog({
           </div>
 
           <div className="flex items-center justify-center">
-            <Button variant="main" onClick={onClose}>
+            <Button variant="main" onClick={onClose} data-coach="to-playoffs">
               MOVE TO PLAYOFFS
             </Button>
           </div>
         </div>
       </div>
+      {/* ONBOARDING §3: primul sfârșit de sezon regulat. */}
+      <CoachMarks tip="regular-season-end" />
     </div>
   );
 }
@@ -338,6 +341,7 @@ export function SeriesCard({
       ref={cardRef}
       data-series-card={series.id}
       data-active={isActive || undefined}
+      data-coach={isActive ? "schedule" : undefined}
       className={`relative overflow-hidden rounded-[8px] border border-[var(--border-default)] ${
         isActive ? "shadow-[0_0_0_1px_rgba(16,228,249,0.24)]" : ""
       }`}
@@ -434,6 +438,7 @@ export function SeriesCard({
           <Button
             variant="main"
             onClick={onPlay}
+            data-coach="play"
             className="absolute bottom-[16px] right-[16px] min-w-[117px]"
           >
             PLAY
@@ -1090,7 +1095,7 @@ export default function SeriesSchedule({
                   </Button>
                 </div>
               ) : batchSeries.length > 0 && !loadingSeriesId ? (
-                <Button variant="secondary" onClick={handleSimulateBatch}>
+                <Button variant="secondary" onClick={handleSimulateBatch} data-coach="batch">
                   {batchLabel}
                 </Button>
               ) : null}

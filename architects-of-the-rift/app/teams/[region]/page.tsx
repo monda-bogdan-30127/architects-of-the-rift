@@ -1,5 +1,6 @@
 "use client";
 
+import CoachMarks from "@/components/ui/CoachMarks";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import SetupLayout from "@/components/ui/SetupLayout";
@@ -43,10 +44,10 @@ export default function TeamsPage() {
     <>
       <SetupLayout
         onBack={() => router.push("/select-region")}
-        subtitle={`${region.toUpperCase()} Region`}
+        subtitle={<span data-coach="region">{region.toUpperCase()} Region</span>}
         title="Choose Your Team"
       >
-        <div className="grid grid-cols-5 gap-[24px]">
+        <div className="grid grid-cols-5 gap-[24px]" data-coach="team-grid">
           {regionTeams.map((team) => (
             <TeamCard
               key={team.id}
@@ -56,6 +57,9 @@ export default function TeamsPage() {
           ))}
         </div>
       </SetupLayout>
+
+      {/* ONBOARDING §3, sfatul 1 */}
+      <CoachMarks tip="choose-team" active={!isDialogOpen} />
 
       <Dialog
         open={isDialogOpen}

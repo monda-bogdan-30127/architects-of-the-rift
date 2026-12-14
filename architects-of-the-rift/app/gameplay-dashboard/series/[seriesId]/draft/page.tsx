@@ -39,6 +39,7 @@ import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import DraftScoutingPanel from "@/components/ui/DraftScoutingPanel";
 import { traitShort } from "@/app/data/glossary";
 import InfoTip from "@/components/ui/InfoTip";
+import CoachMarks from "@/components/ui/CoachMarks";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
 import { getTraitTone } from "@/app/utils/playerTraitUtils";
@@ -603,7 +604,7 @@ export default function DraftPage() {
 
         {/* Center title */}
         <div style={{ textAlign: "center", flex: 1 }}>
-          <h3 className="h3" style={{ color: "var(--text-primary)", marginBottom: "2px" }}>{title}</h3>
+          <h3 className="h3" data-coach="draft-title" style={{ color: "var(--text-primary)", marginBottom: "2px" }}>{title}</h3>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px" }}>
             <span className="body-small" style={{ color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>
               Bo{series.bo} · Fearless <InfoTip term="fearless" size={11} />
@@ -647,6 +648,7 @@ export default function DraftPage() {
         {/* Blue sidebar */}
         <SidebarPanel
           side="blue"
+          isUser={userSide === "blue"}
           team={blueTeam}
           score={blueWins}
           assignments={previewAssignmentsBlue}
@@ -776,6 +778,7 @@ export default function DraftPage() {
               <button
                 type="button"
                 className="draft-lock-btn"
+                data-coach="lock-in"
                 onClick={handleLockIn}
                 disabled={!isUserTurn || !selectedChampionId || (!!selectedChampionId && unavailableChampionIds.has(selectedChampionId))}
               >
@@ -821,6 +824,7 @@ export default function DraftPage() {
         {/* Red sidebar */}
         <SidebarPanel
           side="red"
+          isUser={userSide === "red"}
           team={redTeam}
           score={redWins}
           assignments={previewAssignmentsRed}
@@ -861,6 +865,9 @@ export default function DraftPage() {
         <ChampionHoverCard champion={hoveredChampion} anchor={hovered.rect} preview={hoverPreview} matchups={hoverMatchups} />
       )}
 
+      {/* ONBOARDING §3: primul draft (sub dialogul de rezultate, care are tipul lui). */}
+      <CoachMarks tip="first-draft" active={!resultsSimulation} />
+
       <MatchResultsDialog
         open={Boolean(resultsSimulation)}
         simulation={resultsSimulation}
@@ -878,6 +885,7 @@ export default function DraftPage() {
             : undefined
         }
       />
+      <CoachMarks tip="first-result" active={Boolean(resultsSimulation)} />
     </main>
   );
 }
@@ -924,8 +932,10 @@ function SidebarPanel({
   side, team, score, assignments, showSwap, openSwapRole,
   onSwapToggle, onSwapSelect, swapMenuContainerRef,
   lockedChampionIds, roster, currentStep, isUserTurn, alignRight = false, showMasteryWarnings = false,
-  identity, attributes, onChampionHover, onChampionHoverEnd, traitPreview = null, enemyAssignments, laneOrder,
+  identity, attributes, onChampionHover, onChampionHoverEnd, traitPreview = null, enemyAssignments, laneOrder, isUser = false,
 }: {
+  /** ONBOARDING §3: coloana userului poartă ancorele tipului „first-draft”. */
+  isUser?: boolean;
   side: Side;
   team: { name: string; abbreviation: string; logo: string; slug?: string };
   score: number;
@@ -987,6 +997,7 @@ function SidebarPanel({
 
   return (
     <aside
+      data-coach={isUser ? "draft-team" : undefined}
       className={isActiveTeam ? "draft-active-side" : ""}
       style={{
       width: 240,
@@ -1316,7 +1327,7 @@ function SidebarPanel({
       </div>
 
       {/* §7.2: atributele echipei (live, pliabil), deasupra campionilor blocați */}
-      <TeamAttributesPanel attributes={attributes} alignRight={alignRight} />
+      <TeamAttributesPanel attributes={attributes} alignRight={alignRight} coach={isUser ? "draft-attributes" : undefined} />
 
       {/* Locked champions */}
       {lockedChampionIds.length > 0 && (
