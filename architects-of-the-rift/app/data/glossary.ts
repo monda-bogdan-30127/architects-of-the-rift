@@ -150,7 +150,7 @@ const ENTRIES: GlossaryEntry[] = [
   },
   {
     id: "ovr",
-    term: "OVR",
+    term: "OVR / Rating",
     section: "roster",
     short: "A player's overall rating: the average of their six stats.",
     long: "OVR is the simple average of a player's six stats (Mechanics, Macro, Teamfighting, Clutch, Consistency, IQ). It is a quick summary for comparing players; in matches each stat matters on its own, and so do champion mastery, traits and Spirit.",

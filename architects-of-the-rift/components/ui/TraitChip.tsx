@@ -1,8 +1,11 @@
 // PLAYER_TRAITS / TEAM_FIT_LIVE §5 — chip-ul unui trait de jucător: fundal discret și tooltip cu descrierea, ca să se
-// vadă că e ceva cu efect în joc, nu text oarecare. Intensity 2 e marcată cu „●”.
+// vadă că e ceva cu efect în joc, nu text oarecare. Intensity 2 e marcată cu „●”. ONBOARDING §2: explicația vine din
+// glosar, prin InfoTip (hover / focus, cu linkul spre Help).
 
 import type { PlayerTrait } from "@/app/types/playerTraits";
 import { PLAYER_TRAIT_INFO } from "@/app/types/playerTraits";
+import { traitGlossaryId } from "@/app/data/glossary";
+import InfoTip from "@/components/ui/InfoTip";
 
 type Props = {
   trait: PlayerTrait;
@@ -23,8 +26,8 @@ export default function TraitChip({ trait, size = "normal", tone = "neutral" }: 
   const colors = TONE_COLORS[tone];
   const small = size === "small";
   return (
-    <span
-      title={`${info.label}${trait.intensity === 2 ? " (Strong)" : ""}: ${info.description}`}
+    <InfoTip
+      term={traitGlossaryId(trait.id)}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -44,7 +47,7 @@ export default function TraitChip({ trait, size = "normal", tone = "neutral" }: 
       }}
     >
       {info.label}
-      {trait.intensity === 2 ? <span style={{ color: "var(--text-highlight)" }}>●</span> : null}
-    </span>
+      {trait.intensity === 2 ? <span style={{ color: "var(--text-highlight)" }} title="Strong">●</span> : null}
+    </InfoTip>
   );
 }

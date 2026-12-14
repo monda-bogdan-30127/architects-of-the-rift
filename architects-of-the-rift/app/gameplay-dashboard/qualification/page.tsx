@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState } from "react";
 import TeamLogo from "@/components/ui/TeamLogo";
 import TeamRosterLink from "@/components/ui/TeamRosterLink";
+import InfoTip from "@/components/ui/InfoTip";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
@@ -440,7 +441,9 @@ function RegularTable({ league, rows, controlledTeamSlug }: { league: LeagueView
         <span className="flex-1">TEAM</span>
         <span className="w-[48px] text-right">W–L</span>
         <span className="w-[48px] text-right">GAMES</span>
-        <span className="w-[140px] text-right">STATUS</span>
+        <span className="flex w-[140px] items-center justify-end gap-[4px]">
+          STATUS <InfoTip term="qualification-status" size={11} />
+        </span>
       </div>
       {rows.map((row, index) => {
         const team = teamsBySlug.get(row.slug);
@@ -488,7 +491,9 @@ function PlayoffTable({ rows, controlledTeamSlug }: { league: LeagueView; rows: 
         <span className="w-[20px]">SEED</span>
         <span className="flex-1 pl-[8px]">TEAM</span>
         <span className="w-[150px]">BRACKET</span>
-        <span className="w-[230px] text-right">STATUS</span>
+        <span className="flex w-[230px] items-center justify-end gap-[4px]">
+          STATUS <InfoTip term="qualification-status" size={11} />
+        </span>
       </div>
       {inPlayoff.map((entry) => {
         const team = teamsBySlug.get(entry.slug);

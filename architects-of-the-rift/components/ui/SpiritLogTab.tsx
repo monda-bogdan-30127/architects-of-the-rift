@@ -18,6 +18,7 @@
 
 "use client";
 
+import InfoTip from "@/components/ui/InfoTip";
 import { readStorageItem } from "@/app/utils/safeStorage";
 
 import { useEffect, useMemo, useState } from "react";
@@ -284,6 +285,9 @@ export default function SpiritLogTab({ playerId }: Props) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24, paddingTop: 12 }}>
       <SpiritBar value={spirit} />
+      <p style={{ display: "flex", alignItems: "center", gap: 6, margin: 0, color: "var(--text-secondary)", fontSize: 12, fontFamily: '"Spiegel", sans-serif' }}>
+        What raises and lowers Spirit <InfoTip term="spirit" size={12} />
+      </p>
 
       {feedRows.length === 0 && (
         <p

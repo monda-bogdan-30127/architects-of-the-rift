@@ -4,6 +4,7 @@
 // Derivarea stă în playerTraitDerivation.ts (fără import de `players`), re-exportată de aici; `computeTeamFit` citește
 // `players` doar la apel.
 
+import { getGlossaryEntry } from "@/app/data/glossary";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -357,7 +358,8 @@ export function getTraitTone(id: PlayerTraitId, context: TraitToneContext): Trai
 // ─── §3.1 Comunicarea (roster view, tooltip) ─────────────────────────────────
 
 export type CommsLevel = "Poor" | "Average" | "Good" | "Elite";
-export const COMMS_TOOLTIP = "How well he talks and coordinates with the team. Affects teamfights and clutch moments.";
+/** ONBOARDING §2: textul vine din glosar. */
+export const COMMS_TOOLTIP = getGlossaryEntry("comms")?.short ?? "";
 
 /** Nivelul de comunicare: < 45 Poor, 45–59 Average, 60–74 Good, ≥ 75 Elite (roster view, Team Fit). */
 export function getCommsLevel(value: number): CommsLevel {

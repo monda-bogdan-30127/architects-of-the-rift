@@ -30,10 +30,8 @@ export const PLAYER_TRAIT_INFO: Record<
   PlayerTraitId,
   {
     family: PlayerTraitFamily;
-    /** Engleză, pentru UI. */
+    /** Engleză, pentru UI. Explicația e în glosar (app/data/glossary.ts, ONBOARDING §2). */
     label: string;
-    /** Engleză, o propoziție, pentru tooltip. */
-    description: string;
     /** Trait-uri care nu pot sta împreună. */
     excludes: PlayerTraitId[];
     /** Rolurile pe care trait-ul poate exista (și manual, și derivat). Lipsă = toate. */
@@ -43,7 +41,6 @@ export const PLAYER_TRAIT_INFO: Record<
   resource_hog: {
     family: "resources",
     label: "Resource Hog",
-    description: "Wants gold, levels and jungle attention. Higher ceiling on carries, unhappy when starved.",
     excludes: ["weakside_ready", "enabler"],
     roles: ["top", "jungle", "mid", "adc"],
   },
@@ -51,7 +48,6 @@ export const PLAYER_TRAIT_INFO: Record<
   weakside_ready: {
     family: "resources",
     label: "Weakside Ready",
-    description: "Holds his lane alone with few resources and no jungle help.",
     excludes: ["resource_hog", "needs_setup"],
     roles: ["top", "adc"],
   },
@@ -59,7 +55,6 @@ export const PLAYER_TRAIT_INFO: Record<
   enabler: {
     family: "resources",
     label: "Enabler",
-    description: "Happy on low-resource picks that set up others: tanks, engage, utility.",
     excludes: ["resource_hog", "needs_setup"],
     roles: ["jungle", "mid"],
   },
@@ -67,7 +62,6 @@ export const PLAYER_TRAIT_INFO: Record<
   roaming_support: {
     family: "resources",
     label: "Roaming Support",
-    description: "Leaves lane to roam mid and jungle; the ADC has to hold bot alone.",
     excludes: [],
     roles: ["support"],
   },
@@ -76,7 +70,6 @@ export const PLAYER_TRAIT_INFO: Record<
   blind_safe: {
     family: "draft",
     label: "Blind-Pick Safe",
-    description: "Loses little when picking first in his lane.",
     excludes: ["counter_specialist"],
     // NEXT_STEPS 3c: counter-pick / blind-pick contează pe solo lane-uri (1v1); botlane e 2v2, ADC-urile se aleg devreme.
     roles: ["top", "mid"],
@@ -84,7 +77,6 @@ export const PLAYER_TRAIT_INFO: Record<
   counter_specialist: {
     family: "draft",
     label: "Counter-Pick Specialist",
-    description: "Shines when he picks after his lane opponent, struggles when he has to blind.",
     excludes: ["blind_safe"],
     // NEXT_STEPS 3c: counter-pick / blind-pick contează pe solo lane-uri (1v1); botlane e 2v2, ADC-urile se aleg devreme.
     roles: ["top", "mid"],
@@ -92,13 +84,11 @@ export const PLAYER_TRAIT_INFO: Record<
   signature_player: {
     family: "draft",
     label: "Signature Player",
-    description: "Elite on his very best champions, noticeably weaker off them.",
     excludes: [],
   },
   needs_setup: {
     family: "draft",
     label: "Needs Setup",
-    description: "A carry who thrives when the team engages and peels for him, fades when left alone.",
     // „Are nevoie de echipă” contrazice „se descurcă singur pe weakside” / „face setup pentru alții”.
     excludes: ["self_sufficient", "weakside_ready", "enabler"],
     roles: ["top", "jungle", "mid", "adc"],
@@ -106,33 +96,28 @@ export const PLAYER_TRAIT_INFO: Record<
   self_sufficient: {
     family: "draft",
     label: "Self-Sufficient",
-    description: "Makes his own plays. Doesn't need engage or peel around him.",
     excludes: ["needs_setup"],
     roles: ["top", "jungle", "mid", "adc"],
   },
   series_adapter: {
     family: "draft",
     label: "Series Adapter",
-    description: "Reads opponents fast: gets better from game to game in a series.",
     excludes: ["fast_starter"],
   },
   fast_starter: {
     family: "draft",
     label: "Fast Starter",
-    description: "Hits hardest in game 1, opponents adjust to him as the series goes on.",
     excludes: ["series_adapter"],
   },
   matchup_resilient: {
     family: "draft",
     label: "Matchup Resilient",
-    description: "Losing matchups hurt him much less.",
     excludes: ["lane_dominator"],
     roles: ["top", "mid", "adc", "support"],
   },
   lane_dominator: {
     family: "draft",
     label: "Lane Dominator",
-    description: "Turns winning matchups into big leads.",
     excludes: ["matchup_resilient"],
     roles: ["top", "mid", "adc", "support"],
   },
@@ -141,27 +126,23 @@ export const PLAYER_TRAIT_INFO: Record<
   shotcaller: {
     family: "macro",
     label: "Shotcaller",
-    description: "Leads the team's calls. Best with followers, clashes with another shotcaller.",
     excludes: ["follower"],
   },
   follower: {
     family: "macro",
     label: "Follower",
-    description: "Executes calls cleanly when someone leads.",
     excludes: ["shotcaller"],
   },
   // Doar manual: PlayerTendencies nu are un semnal de parte a hărții (vezi playerTraitDerivation).
   topside_jungler: {
     family: "macro",
     label: "Topside Jungler",
-    description: "Paths and plays for top and mid.",
     excludes: ["botside_jungler"],
     roles: ["jungle"],
   },
   botside_jungler: {
     family: "macro",
     label: "Botside Jungler",
-    description: "Paths and plays for bot lane.",
     excludes: ["topside_jungler"],
     roles: ["jungle"],
   },

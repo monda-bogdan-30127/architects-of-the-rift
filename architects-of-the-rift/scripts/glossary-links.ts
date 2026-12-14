@@ -9,9 +9,12 @@ import { readdirSync, readFileSync, statSync, existsSync } from "fs";
 import { join } from "path";
 import { GLOSSARY, getGlossaryEntry, traitGlossaryId } from "@/app/data/glossary";
 import { PLAYER_TRAIT_IDS } from "@/app/types/playerTraits";
+import { INTERNATIONAL_FORMATS } from "@/app/data/internationalFormats";
+
+const INTERNATIONAL_IDS = Object.keys(INTERNATIONAL_FORMATS);
 
 /** `term={…}` calculate, acceptate: id-urile lor sunt verificate mai jos (toate trait-urile au intrare). */
-const DYNAMIC_TERMS = new Set<string>(["traitGlossaryId(trait.id)", "traitGlossaryId(id)"]);
+const DYNAMIC_TERMS = new Set<string>(["traitGlossaryId(trait.id)", "traitGlossaryId(id)", "term", "tip"]);
 
 const failures: string[] = [];
 const check = (name: string, ok: boolean) => {
@@ -27,6 +30,8 @@ for (const entry of GLOSSARY) {
   for (const target of entry.seeAlso ?? []) check(`${entry.id}: seeAlso ${target} missing`, Boolean(getGlossaryEntry(target)));
 }
 for (const id of PLAYER_TRAIT_IDS) check(`trait ${id} missing from the glossary`, Boolean(getGlossaryEntry(traitGlossaryId(id))));
+// `term={term}` (FormatDetails): formatul ligii și fiecare turneu internațional.
+for (const id of ["league-format", ...INTERNATIONAL_IDS]) check(`format term ${id} missing from the glossary`, Boolean(getGlossaryEntry(id)));
 
 // InfoTip-urile din cod.
 function walk(dir: string, out: string[] = []): string[] {
@@ -44,6 +49,10 @@ for (const file of [...walk("app"), ...walk("components")]) {
     infoTips += 1;
     if (match[1]) check(`${file}: InfoTip term "${match[1]}" missing`, Boolean(getGlossaryEntry(match[1])));
     else check(`${file}: InfoTip with a computed term (${match[2]}) not listed in glossary-links.ts`, DYNAMIC_TERMS.has(match[2].trim()));
+  }
+  // `term={tip}`: tip-urile sunt literale în configurația coloanelor (`tip: "roster-points"`).
+  if (/<InfoTip\b[^>]*\bterm=\{tip\}/.test(source)) {
+    for (const match of source.matchAll(/\btip: "([^"]+)"/g)) check(`${file}: column tip "${match[1]}" missing`, Boolean(getGlossaryEntry(match[1])));
   }
 }
 

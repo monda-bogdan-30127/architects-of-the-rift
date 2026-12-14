@@ -12,7 +12,8 @@ import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
-import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo } from "@/app/utils/playerTraitUtils";
+import { computeTeamFit, getCommsInfo } from "@/app/utils/playerTraitUtils";
+import InfoTip from "@/components/ui/InfoTip";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
   CAREER_SELECTION,
@@ -568,11 +569,11 @@ function PlayerCard({
           {/* PLAYER_TRAITS §3.1: comunicarea, ca nivel (shotcaller apare cu celelalte trait-uri) */}
           {player ? (
             <p
-              className="uppercase text-[var(--text-secondary)]"
-              title={COMMS_TOOLTIP}
-              style={{ fontSize: 12, lineHeight: "16px", fontWeight: 500, letterSpacing: "0.04em", textAlign: "center", cursor: "help" }}
+              className="flex items-center justify-center gap-[4px] uppercase text-[var(--text-secondary)]"
+              style={{ fontSize: 12, lineHeight: "16px", fontWeight: 500, letterSpacing: "0.04em" }}
             >
               Comms: <span className="text-[var(--text-primary)]">{getCommsInfo(player).level}</span>
+              <InfoTip term="comms" size={11} />
             </p>
           ) : null}
 
@@ -723,11 +724,11 @@ function TeamFitBlock({ slots }: { slots: TeamRosterSlot[] }) {
       style={{ padding: "10px 16px" }}
     >
       <p
-        className="uppercase text-[var(--text-secondary)]"
+        className="flex items-center gap-[6px] uppercase text-[var(--text-secondary)]"
         style={{ fontSize: 12, lineHeight: "16px", fontWeight: 600, letterSpacing: "0.04em" }}
-        title="How the players' resource traits fit together"
       >
         Team Fit · {fit.hogs.length} Resource {fit.hogs.length === 1 ? "Hog" : "Hogs"}
+        <InfoTip term="team-fit" size={11} />
       </p>
       {fit.warnings.map((warning) => (
         <p key={warning} className="body-small text-center text-[var(--warning)]">{warning}</p>

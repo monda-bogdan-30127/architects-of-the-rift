@@ -2,6 +2,7 @@
 // resurse (bara cu 3 segmente), comunicarea echipei, numărul de sfaturi de draft și cel mult 3 sfaturi. Tonul e de
 // sfat de la un analist: nimic nu blochează o alegere.
 
+import InfoTip from "@/components/ui/InfoTip";
 import type { Player } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
 import { computeTeamFit, getCommsLevel, topAdvice, type CommsLevel, type TeamFitAdvice } from "@/app/utils/playerTraitUtils";
@@ -64,7 +65,9 @@ export default function TeamFitPanel({
       }
       aria-label="Team Fit"
     >
-      <p className="label" style={{ fontSize: 9, color: "var(--text-primary)", margin: 0 }}>TEAM FIT</p>
+      <p className="label" style={{ fontSize: 9, color: "var(--text-primary)", margin: 0, display: "flex", alignItems: "center", gap: 4 }}>
+        TEAM FIT <InfoTip term="team-fit" size={10} />
+      </p>
 
       {/* Resources: 3 segmente (0–2 ok, al treilea roșu) */}
       <div style={{ display: "flex", alignItems: "center", gap: 6 }} title={hogNames ? `Resource Hogs: ${hogNames}` : "No Resource Hog yet"}>

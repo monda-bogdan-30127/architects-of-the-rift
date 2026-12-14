@@ -20,6 +20,7 @@ import {
   getSpiritFeelsLabel,
   getSpiritLabelConfig,
 } from "@/app/draft-engine/playerSpiritStorage";
+import InfoTip from "@/components/ui/InfoTip";
 
 const DEFAULT_SPIRIT = 65;
 
@@ -66,6 +67,8 @@ export default function SpiritIndicator({
 
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+      {/* ONBOARDING §2: ce e Spirit, la hover / focus pe punct. */}
+      <InfoTip term="spirit" style={{ borderRadius: "50%" }}>
       <span
         aria-label={`Spirit ${spiritValue}`}
         style={{
@@ -85,6 +88,7 @@ export default function SpiritIndicator({
       >
         {spiritValue}
       </span>
+      </InfoTip>
 
       {showLabel && (
         <span

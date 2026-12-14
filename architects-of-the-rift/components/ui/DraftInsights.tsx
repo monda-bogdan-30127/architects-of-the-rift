@@ -2,6 +2,7 @@
 
 // FEEDBACK_FIXES §7 — UI-ul de draft: tipul de comp, atributele echipei (live) și hover-ul pe campion.
 
+import InfoTip from "@/components/ui/InfoTip";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { players } from "@/app/data/players";
@@ -38,6 +39,8 @@ export function CompIdentityIndicator({ summary, alignRight = false }: { summary
         <span style={{ fontSize: 10, fontFamily: FONT, fontWeight: 700, letterSpacing: "0.06em", color: summary.split ? "var(--warning)" : "var(--text-primary)", textTransform: "uppercase" }}>
           {summary.split ?? summary.label}
         </span>
+        {/* ONBOARDING §2 */}
+        <InfoTip term="comp-identity" size={10} />
         {summary.companion && (
           <span style={{ fontSize: 10, fontFamily: FONT, color: "var(--text-secondary)" }}>{summary.companion}</span>
         )}
@@ -87,15 +90,18 @@ export function TeamAttributesPanel({ attributes, alignRight = false }: { attrib
   const [open, setOpen] = useState(true);
   return (
     <div style={{ marginTop: 10, borderTop: "1px solid var(--divider)", paddingTop: 6 }}>
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        className="label"
-        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, width: "100%", textAlign: alignRight ? "right" : "left", color: "var(--text-muted)", fontSize: 9, marginBottom: open ? 5 : 0 }}
-        aria-expanded={open}
-      >
-        TEAM ATTRIBUTES {open ? "▾" : "▸"}
-      </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 4, flexDirection: alignRight ? "row-reverse" : "row", marginBottom: open ? 5 : 0 }}>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          className="label"
+          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: alignRight ? "right" : "left", color: "var(--text-muted)", fontSize: 9 }}
+          aria-expanded={open}
+        >
+          TEAM ATTRIBUTES {open ? "▾" : "▸"}
+        </button>
+        <InfoTip term="team-attributes" size={10} />
+      </div>
       {open && (
         <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           {attributes.attributes.map((attribute) => (
@@ -103,7 +109,8 @@ export function TeamAttributesPanel({ attributes, alignRight = false }: { attrib
           ))}
           <DamageSplit ad={attributes.ad} ap={attributes.ap} alignRight={alignRight} />
           {attributes.warnings.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 3, justifyContent: alignRight ? "flex-end" : "flex-start" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 3, justifyContent: alignRight ? "flex-end" : "flex-start" }}>
+              <InfoTip term="needs" size={10} />
               {attributes.warnings.map((warning) => (
                 <span
                   key={warning.id}

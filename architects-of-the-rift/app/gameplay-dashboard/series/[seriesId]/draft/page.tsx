@@ -37,6 +37,8 @@ import type { Player } from "@/app/types/player";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import DraftScoutingPanel from "@/components/ui/DraftScoutingPanel";
+import { traitShort } from "@/app/data/glossary";
+import InfoTip from "@/components/ui/InfoTip";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
 import { getTraitTone } from "@/app/utils/playerTraitUtils";
@@ -603,7 +605,9 @@ export default function DraftPage() {
         <div style={{ textAlign: "center", flex: 1 }}>
           <h3 className="h3" style={{ color: "var(--text-primary)", marginBottom: "2px" }}>{title}</h3>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "16px" }}>
-            <span className="body-small" style={{ color: "var(--text-muted)" }}>Bo{series.bo}</span>
+            <span className="body-small" style={{ color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+              Bo{series.bo} · Fearless <InfoTip term="fearless" size={11} />
+            </span>
             {/*
             <button
               type="button"
@@ -1182,7 +1186,7 @@ function SidebarPanel({
                       const order = laneOrder?.[role] ?? (enemyAssignments?.[role] ? "counter" : "blind");
                       // UI_FIXES_1 §5: cel mult 2 trait-uri pe card; restul în „+N”, cu toate în tooltip.
                       const describe = (entry: (typeof traits)[number]) =>
-                        `${PLAYER_TRAIT_INFO[entry.id].label}${entry.intensity === 2 ? " (Strong)" : ""}: ${PLAYER_TRAIT_INFO[entry.id].description}`;
+                        `${PLAYER_TRAIT_INFO[entry.id].label}${entry.intensity === 2 ? " (Strong)" : ""}: ${traitShort(entry.id)}`;
                       const shown = traits.length > 2 ? traits.slice(0, 2) : traits;
                       const hidden = traits.length - shown.length;
                       const chips = shown.map((trait) => {
@@ -1318,7 +1322,7 @@ function SidebarPanel({
       {lockedChampionIds.length > 0 && (
         <div style={{ marginTop: "10px", borderTop: "1px solid var(--divider)", paddingTop: "8px" }}>
           <div className="label" style={{ color: "var(--text-muted)", fontSize: "9px", marginBottom: "5px", textAlign: alignRight ? "right" : "left" }}>
-            LOCKED
+            LOCKED <InfoTip term="fearless" size={9} />
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "3px", justifyContent: alignRight ? "flex-end" : "flex-start" }}>
             {lockedChampionIds.map((chamId, i) => {

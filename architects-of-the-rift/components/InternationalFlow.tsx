@@ -295,7 +295,7 @@ export function TournamentMode({
           subtitle={
             <div className="flex items-center gap-[12px]">
               <span className="min-w-0 truncate">{summarizeInternationalFormat(phase.international)}</span>
-              <FormatDetails lines={describeInternationalFormat(phase.international)} />
+              <FormatDetails lines={describeInternationalFormat(phase.international)} term={phase.international} />
             </div>
           }
         />

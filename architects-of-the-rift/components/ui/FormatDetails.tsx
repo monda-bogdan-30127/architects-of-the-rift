@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import InfoTip from "@/components/ui/InfoTip";
 
 /** UI_FIXES_2 A3: popover cu descrierea completă a formatului (închidere: click în afară sau Escape). */
-export default function FormatDetails({ lines }: { lines: string[] }) {
+/** ONBOARDING §2: `term` = termenul din glosar de lângă buton (formatul ligii / turneul). */
+export default function FormatDetails({ lines, term = "league-format" }: { lines: string[]; term?: string }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -24,7 +26,7 @@ export default function FormatDetails({ lines }: { lines: string[] }) {
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative shrink-0">
+    <div ref={containerRef} className="relative flex shrink-0 items-center gap-[6px]">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -33,6 +35,7 @@ export default function FormatDetails({ lines }: { lines: string[] }) {
       >
         FORMAT DETAILS
       </button>
+      <InfoTip term={term} size={12} />
       {open && (
         <div
           role="dialog"

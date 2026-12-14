@@ -22,6 +22,7 @@ import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
+import InfoTip from "@/components/ui/InfoTip";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import "flag-icons/css/flag-icons.min.css";
@@ -111,13 +112,13 @@ const ROLE_LABELS: Record<Role, string> = {
 };
 
 // TEAM_FIT_LIVE §4: cu COMMS și TRAITS coloanele de stats sunt mai înguste: etichete scurte, numele complet în tooltip.
-const TABLE_COLUMNS: { key: SortKey; label: string; title: string }[] = [
-  { key: "rosterPoints", label: "RP",        title: "Roster points" },
-  { key: "rating",       label: "RATING",    title: "Rating" },
+const TABLE_COLUMNS: { key: SortKey; label: string; title: string; tip?: string }[] = [
+  { key: "rosterPoints", label: "RP",        title: "Roster points", tip: "roster-points" },
+  { key: "rating",       label: "RATING",    title: "Rating", tip: "ovr" },
   { key: "mec",          label: "MECH",      title: "Mechanics" },
   { key: "mac",          label: "MACRO",     title: "Macro" },
   // TEAM_FIT_LIVE §4: nivelul de comunicare (sortat după valoarea de dedesubt)
-  { key: "comms",        label: "COMMS",     title: "Communication" },
+  { key: "comms",        label: "COMMS",     title: "Communication", tip: "comms" },
   { key: "tfg",          label: "TEAMFIGHT", title: "Teamfighting" },
   { key: "clt",          label: "CLUTCH",    title: "Clutch" },
   { key: "con",          label: "CONSIST.",  title: "Consistency" },
@@ -1025,7 +1026,7 @@ export default function DraftPage() {
                 <th style={thStyle}>NAME</th>
                 <th style={thStyle} title="Nationality">NAT</th>
                 <th style={thStyle}>POSITION</th>
-                {TABLE_COLUMNS.map(({ key, label, title }) => {
+                {TABLE_COLUMNS.map(({ key, label, title, tip }) => {
                   const isActive = sortKey === key;
                   return (
                     <th
@@ -1045,13 +1046,15 @@ export default function DraftPage() {
                       }}
                     >
                       {label}
+                      {/* ONBOARDING §2: explicația din glosar (fără să sorteze coloana). */}
+                      {tip && <InfoTip term={tip} size={11} stopClick style={{ marginLeft: 3 }} />}
                       <span style={{ marginLeft: 4, opacity: isActive ? 1 : 0 }}>
                         {sortDir === "desc" ? "↓" : "↑"}
                       </span>
                     </th>
                   );
                 })}
-                <th style={thStyle}>TRAITS</th>
+                <th style={thStyle}>TRAITS <InfoTip term="traits" size={11} style={{ marginLeft: 3 }} /></th>
                 <th style={{ ...thStyle, textAlign: "center" }}>POOL</th>
               </tr>
             </thead>

@@ -1,5 +1,6 @@
 "use client";
 
+import InfoTip from "@/components/ui/InfoTip";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
@@ -466,7 +467,12 @@ export default function AwardsPage() {
         <PageHeader
           label={dashboardLabel}
           title="Award Race"
-          subtitle={<>Players need at least {MIN_GAMES} games to enter the race. Rankings use regular-season games of the current split.</>}
+          subtitle={
+            <span className="inline-flex items-center gap-[6px]">
+              Players need at least {MIN_GAMES} games to enter the race. Rankings use regular-season games of the current split.
+              <InfoTip term="award-race" size={12} />
+            </span>
+          }
         />
       }
     >

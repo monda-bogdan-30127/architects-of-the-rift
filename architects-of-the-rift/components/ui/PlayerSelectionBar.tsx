@@ -2,6 +2,7 @@
 
 import Button from "@/components/ui/Button";
 import TeamFitPanel from "@/components/ui/TeamFitPanel";
+import InfoTip from "@/components/ui/InfoTip";
 import type { Player } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
 
@@ -129,15 +130,19 @@ export default function PlayerSelectionBar({
 
       <div className="flex items-center gap-[16px]">
         {importCount !== null && (
-          <div className="flex flex-col items-start gap-[4px]" title={`At most ${maxImports} imports in the lineup`}>
-            <p className="label text-[var(--text-primary)]">IMPORTS</p>
+          <div className="flex flex-col items-start gap-[4px]">
+            <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
+              IMPORTS <InfoTip term="imports" size={11} />
+            </p>
             <p className="h3" style={{ color: importColor }}>
               {importCount}/{maxImports}
             </p>
           </div>
         )}
         <div className="flex flex-col items-start gap-[4px]">
-          <p className="label text-[var(--text-primary)]">LEFT RP</p>
+          <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
+            LEFT RP <InfoTip term="roster-points" size={11} />
+          </p>
           <p
             className={`h3 ${leftRp < 0 ? "text-red-500" : "text-[var(--text-highlight)]"
               }`}
