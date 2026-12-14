@@ -8,7 +8,10 @@
 //   victorii, K/D/A, suma notelor, Game MVP; pe campion);
 // - echipa și rolul sunt cele din ultimul split;
 // - comasarea din nou nu schimbă nimic; trecerea în 2028 nu comasează nimic;
-// - selectorul din Stats arată anul ca „2027 · Full year” (listStatSplits întoarce split null).
+// - selectorul din Stats arată anul ca „2027 · Full year” (listStatSplits întoarce split null);
+// - „Before 20XX” (decizia după raportul pe 6 ani): anii mai vechi de 5 ani, doar totaluri pe jucător, competiție și
+//   stage (egale cu suma split-urilor), fără campioni; Career nu se schimbă; fiecare pas e un commit separat, iar un
+//   pas nesalvat se reia.
 const store = new Map<string, string>();
 const ls = {
   getItem: (k: string) => store.get(k) ?? null,
@@ -28,6 +31,7 @@ scope.CustomEvent = class {
 };
 
 import {
+  BEFORE_ARCHIVE_KEY,
   compactSplitArchive,
   getAllPlayerStatSummaries,
   listStatSplits,
@@ -163,6 +167,102 @@ const asTuples = JSON.stringify({
 const yearSize = JSON.stringify(yearEntry).length;
 console.log(`  2027: 3 splits ${splitsSize} chars → year ${yearSize} (−${(100 - (yearSize / splitsSize) * 100).toFixed(0)}%); as tuples ${asTuples} (−${(100 - (asTuples / yearSize) * 100).toFixed(1)}% more)`);
 console.log(`  ${compared} player × champion totals compared`);
+
+// „Before 20XX”: 6 ani pe split-uri (2027–2032), apoi trecerea pe rând în 2029…2034, fiecare pas cu commit-ul lui.
+const longArchive: SplitArchive = {};
+for (let year = 2027; year <= 2032; year += 1) for (const split of splits) longArchive[`${year}-${split}`] = makeSplit(year, split);
+const totalsOf = (sources: typeof before, selection: StatSelection) =>
+  new Map(
+    [...getAllPlayerStatSummaries(sources, selection)].map(([playerId, s]) => [
+      playerId,
+      [s.games, s.wins, s.kda?.kills ?? 0, s.kda?.deaths ?? 0, s.kda?.assists ?? 0, s.scoreSum, s.gameMvps],
+    ]),
+  );
+const sameTotals = (a: Map<string, number[]>, b: Map<string, number[]>, what: string) => {
+  check(a.size === b.size, `${what}: ${b.size} players vs ${a.size}`);
+  for (const [playerId, values] of a) {
+    const got = b.get(playerId);
+    check(!!got && values.every((value, i) => Math.abs(value - got[i]) < 1e-6), `${what} ${playerId}: ${got?.join(",")} vs ${values.join(",")}`);
+  }
+};
+store.set(SPLIT_ARCHIVE_KEY, JSON.stringify(longArchive));
+const longBefore = readStatSources(2033, "winter");
+const careerBefore = new Map(
+  ["all", ...competitions.map((c) => `${c.type}:${c.id}`)].flatMap((competition) =>
+    (["regular", "playoff"] as const).map((stage) => [`${competition}/${stage}`, totalsOf(longBefore, { split: "career", competition, stage })] as const),
+  ),
+);
+let commits = 0;
+let failNext = false;
+const commit = (step: () => void) => {
+  if (failNext) {
+    failNext = false;
+    return false;
+  }
+  const was = store.get(SPLIT_ARCHIVE_KEY);
+  step();
+  if (store.get(SPLIT_ARCHIVE_KEY) !== was) commits += 1;
+  return true;
+};
+for (let year = 2029; year <= 2033; year += 1) {
+  commits = 0;
+  // 2033: primul pas pică (nesalvat), apoi se reia, ca la următoarea deschidere.
+  if (year === 2033) {
+    failNext = true;
+    check(compactSplitArchive(year, commit) === false, "2033: an unsaved step reports false");
+  }
+  check(compactSplitArchive(year, commit) === true, `${year}: compaction saved`);
+  check(commits === (year === 2033 ? 2 : 1), `${year}: ${commits} commits with changes`);
+}
+const longAfter = readStatSources(2033, "winter");
+const longKeys = Object.keys(longAfter.archive).sort();
+check(
+  JSON.stringify(longKeys) === JSON.stringify(["2028-year", "2029-year", "2030-year", "2031-year", "2032-spring", "2032-summer", "2032-winter", BEFORE_ARCHIVE_KEY]),
+  `archive keys in 2033: ${longKeys.join(", ")}`,
+);
+check(longAfter.archive[BEFORE_ARCHIVE_KEY]?.before === 2028, "Before 2028");
+for (const competition of ["all", ...competitions.map((c) => `${c.type}:${c.id}`)]) {
+  for (const stage of ["all", "regular", "playoff"] as const) {
+    const expected = new Map<string, number[]>();
+    for (const split of splits) {
+      for (const [playerId, values] of totalsOf(longBefore, { split: `2027-${split}`, competition, stage })) {
+        const into = expected.get(playerId) ?? [0, 0, 0, 0, 0, 0, 0];
+        values.forEach((value, i) => (into[i] += value));
+        expected.set(playerId, into);
+      }
+    }
+    for (const [playerId, values] of [...expected]) if (values[0] === 0) expected.delete(playerId);
+    sameTotals(expected, totalsOf(longAfter, { split: BEFORE_ARCHIVE_KEY, competition, stage }), `Before 2028 ${competition}/${stage}`);
+    const champions = [...getAllPlayerStatSummaries(longAfter, { split: BEFORE_ARCHIVE_KEY, competition, stage }).values()].flatMap((s) => s.champions);
+    check(champions.length === 0, `Before 2028 ${competition}/${stage}: no champion lines (${champions.length})`);
+    if (stage !== "all") sameTotals(careerBefore.get(`${competition}/${stage}`)!, totalsOf(longAfter, { split: "career", competition, stage }), `career ${competition}/${stage}`);
+  }
+}
+const longListed = listStatSplits(longAfter).map((split) => (split.before !== undefined ? `before:${split.before}` : `${split.key}`));
+check(
+  longListed.join(" ") === "2032-summer 2032-spring 2032-winter 2031-year 2030-year 2029-year 2028-year before:2028",
+  `stat splits in 2033: ${longListed.join(" ")}`,
+);
+// 2034: 2028 intră și el; „Before 2029” = 2027 + 2028.
+const in2033 = store.get(SPLIT_ARCHIVE_KEY);
+check(compactSplitArchive(2033, commit) && store.get(SPLIT_ARCHIVE_KEY) === in2033, "2033 again changes nothing");
+compactSplitArchive(2034, commit);
+const in2034 = readStatSources(2034, "winter");
+check(in2034.archive[BEFORE_ARCHIVE_KEY]?.before === 2029 && !in2034.archive["2028-year"], "2034: Before 2029, 2028-year merged");
+const expected2034 = new Map<string, number[]>();
+for (const year of [2027, 2028]) {
+  for (const split of splits) {
+    for (const [playerId, values] of totalsOf(longBefore, { split: `${year}-${split}`, competition: "all", stage: "all" })) {
+      const into = expected2034.get(playerId) ?? [0, 0, 0, 0, 0, 0, 0];
+      values.forEach((value, i) => (into[i] += value));
+      expected2034.set(playerId, into);
+    }
+  }
+}
+sameTotals(expected2034, totalsOf(in2034, { split: BEFORE_ARCHIVE_KEY, competition: "all", stage: "all" }), "Before 2029");
+const beforeSize = JSON.stringify(in2034.archive[BEFORE_ARCHIVE_KEY]).length;
+const yearSizes = ["2029-year", "2030-year"].map((key) => JSON.stringify(in2034.archive[key]).length);
+console.log(`  Before 2029 (2 years, totals only): ${beforeSize} chars; a full year with champions: ~${yearSizes[0]}`);
 
 if (failures > 0) {
   console.error(`archive-compaction: ${failures} failure(s)`);

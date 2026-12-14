@@ -39,7 +39,7 @@ import { getCurrentSplitInfo, incrementSplit } from "@/app/utils/splitHistorySto
 
 type Optional = {
   runAtomically?: (fn: () => void) => boolean;
-  compactSplitArchive?: (year: number) => void;
+  compactSplitArchive?: (year: number, commit?: (step: () => void) => boolean) => unknown;
   getLastJournalSize?: () => number;
 };
 const atomic = (safeStorage as Optional).runAtomically ?? ((fn: () => void) => (fn(), true));
@@ -80,14 +80,15 @@ for (let index = 0; index < splits; index += 1) {
     for (const match of matches) if (match.template.round === round && match.series && !match.result) play(match.series.id);
   }
   hash.update(JSON.stringify(gameLog.readGameLog().map((row) => [row.playerId, row.championId, row.kills, row.deaths, row.assists, row.score])));
-  // Sfârșitul split-ului, ca în finishSeason: arhiva, comasarea (după Summer) și split-ul următor, într-un commit.
+  // Sfârșitul split-ului, ca în finishSeason: arhiva și split-ul următor într-un commit, apoi comasarea (după Summer)
+  // în commit-urile ei.
   const before = JSON.stringify(gameLog.readSplitArchive());
   const ended = atomic(() => {
     gameLog.archiveGameLog();
-    if (split === "summer" && compact) compact(year + 1);
     incrementSplit();
   });
   if (!ended) throw new Error(`the end of ${split} ${year} was not saved`);
+  if (split === "summer" && compact) compact(year + 1, atomic);
   const archiveNow = gameLog.readSplitArchive();
   const archiveKeys = Object.keys(archiveNow).join(", ");
   // Comasarea (STORAGE_COMPACTION §2): mărimea anului înainte și după, și cât ar câștiga codarea ca tuplu.

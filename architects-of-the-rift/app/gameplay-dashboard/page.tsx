@@ -94,6 +94,8 @@ export default function GameplayDashboardPage() {
       setFormatMode(readSplitFormatMode(getCurrentSplit()));
     };
     syncSplit();
+    // Comasarea arhivei rămasă nesalvată (vezi finishSeason); fără nimic de comasat nu scrie nimic.
+    compactSplitArchive(getCurrentSplitInfo().year, runAtomically);
     window.addEventListener("rift-series-state-updated", syncSplit);
     return () => window.removeEventListener("rift-series-state-updated", syncSplit);
   }, []);
@@ -183,9 +185,6 @@ export default function GameplayDashboardPage() {
       // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
       if (splitInfo.split === "summer") {
         for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
-        // STORAGE_COMPACTION §2: trecerea în anul nou; anii mai vechi decât cel care tocmai s-a încheiat se comasează
-        // (după Rookie of the Year, care citește split-urile anului curent).
-        compactSplitArchive(splitInfo.year + 1);
       }
       writeSeasonPhase("split");
       incrementSplit();
@@ -196,6 +195,9 @@ export default function GameplayDashboardPage() {
       startingNextSplit.current = false;
       return;
     }
+    // STORAGE_COMPACTION (decizia după raportul pe 6 ani): la trecerea în anul nou, comasarea arhivei se face după
+    // commit-ul de sfârșit de split, în commit-uri proprii (jurnale mici). Nesalvată → se reia la următoarea deschidere.
+    compactSplitArchive(getCurrentSplitInfo().year, runAtomically);
     startNextSplit();
   }
 

@@ -649,7 +649,17 @@ function PlayerCard({
               <StatFilters sources={sources} currentSplit={currentSplit} selection={selection} onChange={onSelectionChange} />
               {summary ? <StatSummary summary={summary} /> : null}
               {/* Tabelul de campioni (§9.3), ca pe gol.gg, fără KP. */}
-              {summary ? <ChampionStatsTable lines={summary.champions} /> : null}
+              {summary ? (
+                <ChampionStatsTable
+                  lines={summary.champions}
+                  emptyText={
+                    // „Before 20XX” are doar totaluri: fără tabel de campioni.
+                    sources.archive[selection.split]?.before !== undefined
+                      ? `Champion breakdown not kept for seasons before ${sources.archive[selection.split].before}`
+                      : undefined
+                  }
+                />
+              ) : null}
             </div>
           ) : activeTab === "mastery" && player ? (
             <ChampionMasteryTab

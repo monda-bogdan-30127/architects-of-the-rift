@@ -84,8 +84,14 @@ export function StatFilters({
     const options: Option[] = [{ value: CURRENT_SPLIT_SELECTION, label: formatSplitLabel(currentSplit) }];
     for (const split of listStatSplits(sources)) {
       if (split.key === sources.currentSplitKey) continue;
-      // STORAGE_COMPACTION §2: anii vechi sunt comasați (split null).
-      options.push({ value: split.key, label: split.split === null ? `${split.year} · Full year` : formatSplitLabel({ year: split.year, split: split.split }) });
+      // STORAGE_COMPACTION §2: anii vechi sunt comasați (split null); cei mai vechi de 5 ani, „Before 20XX”.
+      const label =
+        split.before !== undefined
+          ? `Before ${split.before}`
+          : split.split === null
+            ? `${split.year} · Full year`
+            : formatSplitLabel({ year: split.year, split: split.split });
+      options.push({ value: split.key, label });
     }
     options.push({ value: CAREER_SELECTION, label: "Career" });
     if (sources.legacy) options.push({ value: LEGACY_SELECTION, label: "Legacy" });
@@ -204,7 +210,7 @@ function sortValue(line: ChampionStatLine, key: SortKey): number | string {
 }
 
 /** Tabelul de campioni: sortabil pe orice coloană (click pe antet = schimbă direcția), implicit după Games. */
-export function ChampionStatsTable({ lines }: { lines: ChampionStatLine[] }) {
+export function ChampionStatsTable({ lines, emptyText = "No games in this selection." }: { lines: ChampionStatLine[]; emptyText?: string }) {
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({ key: "games", direction: "desc" });
 
   const sorted = useMemo(() => {
@@ -229,7 +235,7 @@ export function ChampionStatsTable({ lines }: { lines: ChampionStatLine[] }) {
   if (lines.length === 0) {
     return (
       <p className="text-[var(--text-secondary)]" style={{ fontSize: 13, lineHeight: "20px" }}>
-        No games in this selection.
+        {emptyText}
       </p>
     );
   }

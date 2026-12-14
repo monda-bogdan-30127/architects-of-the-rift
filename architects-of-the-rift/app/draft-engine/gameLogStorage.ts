@@ -52,8 +52,10 @@ export type ArchivedCompetition = {
 
 export type ArchivedSplit = {
   year: number;
-  /** null = anul întreg, comasat (STORAGE_COMPACTION §2; cheia „2027-year”). */
+  /** null = anul întreg, comasat (STORAGE_COMPACTION §2; cheia „2027-year”), sau intrarea „Before 20XX”. */
   split: SplitName | null;
+  /** Doar la intrarea „Before 20XX” (cheia „before”): anul 20XX. Tuplurile sunt totaluri (campionul `TOTALS_CHAMPION`). */
+  before?: number;
   /** Cheia: `competitionKey` („league:lck”). */
   competitions: Record<string, ArchivedCompetition>;
 };
@@ -315,61 +317,110 @@ export function archiveGameLog() {
   safeRemoveItem(GAME_LOG_KEY);
 }
 
-// ─── Comasarea pe ani (STORAGE_COMPACTION §2) ────────────────────────────────
+// ─── Comasarea pe ani (STORAGE_COMPACTION §2) și „Before 20XX” (decizia după raportul pe 6 ani) ──────────────
 export const yearArchiveKey = (year: number) => `${year}-year`;
+/** Intrarea unică „Before 20XX”: anii mai vechi de 5 ani, doar totaluri (fără campioni). */
+export const BEFORE_ARCHIVE_KEY = "before";
+/** Campionul „pseudo” al intrării „Before 20XX”: totalurile jucătorului pe competiție și stage. */
+export const TOTALS_CHAMPION = "*";
+/** Câți ani rămân cu împărțirea pe campioni: în anul N, anii < N − 5 intră în „Before N−5”. */
+export const KEEP_CHAMPION_YEARS = 5;
 
-/**
- * La trecerea în anul `newYear` (după Worlds, în commit-ul de sfârșit de split): split-urile din anii mai vechi decât
- * anul trecut (`< newYear - 1`) devin o singură intrare pe an, „2027-year” cu `split: null`. Tuplurile se adună pe
- * competiție → jucător → stage → campion; echipa și rolul jucătorului sunt cele din ultimul split. Anul curent și cel
- * trecut rămân pe split-uri. Idempotent (un an deja comasat nu mai are split-uri). Simularea nu citește arhiva.
- */
-export function compactSplitArchive(newYear: number) {
-  const archive = readSplitArchive();
-  const order: (SplitName | null)[] = [null, "winter", "spring", "summer"];
-  const byYear = new Map<number, [string, ArchivedSplit][]>();
-  for (const [key, split] of Object.entries(archive)) {
-    if (split.year >= newYear - 1 || split.split === null) continue;
-    byYear.set(split.year, [...(byYear.get(split.year) ?? []), [key, split]]);
+const SPLIT_ORDER: (SplitName | null)[] = [null, "winter", "spring", "summer"];
+
+function roundScores(split: ArchivedSplit) {
+  for (const competition of Object.values(split.competitions)) {
+    for (const player of Object.values(competition.players)) {
+      for (const stage of Object.values(player.stages)) {
+        for (const tuple of Object.values(stage ?? {})) tuple[5] = Math.round(tuple[5] * 100) / 100;
+      }
+    }
   }
-  if (byYear.size === 0) return;
+}
 
-  for (const [year, entries] of [...byYear].sort((a, b) => a[0] - b[0])) {
-    const yearKey = yearArchiveKey(year);
-    const merged: ArchivedSplit = { year, split: null, competitions: {} };
-    // Un an comasat deja (n-ar trebui să existe lângă split-uri) intră primul, apoi split-urile în ordine.
-    const sources = [...(archive[yearKey] ? [archive[yearKey]] : []), ...entries.map(([, split]) => split)];
-    sources.sort((a, b) => order.indexOf(a.split) - order.indexOf(b.split));
-    for (const split of sources) {
-      for (const [compKey, competition] of Object.entries(split.competitions)) {
-        const target = (merged.competitions[compKey] ??= { competition: competition.competition, players: {} });
-        for (const [playerId, player] of Object.entries(competition.players)) {
-          const into = (target.players[playerId] ??= { teamSlug: player.teamSlug, role: player.role, stages: {} });
-          into.teamSlug = player.teamSlug;
-          into.role = player.role;
-          for (const [stage, champions] of Object.entries(player.stages) as [GameStage, Record<string, StatTuple>][]) {
-            const stageInto = (into.stages[stage] ??= {});
-            for (const [championId, tuple] of Object.entries(champions ?? {})) {
-              const sum = (stageInto[championId] ??= emptyTuple());
-              tuple.forEach((value, index) => {
-                sum[index] += value;
-              });
-            }
+/** Adună `sources` (în ordine cronologică) în `merged`; `totalsOnly` = toți campionii unui stage într-un singur tuplu. */
+function mergeInto(merged: ArchivedSplit, sources: ArchivedSplit[], totalsOnly: boolean) {
+  for (const split of sources) {
+    for (const [compKey, competition] of Object.entries(split.competitions)) {
+      const target = (merged.competitions[compKey] ??= { competition: competition.competition, players: {} });
+      for (const [playerId, player] of Object.entries(competition.players)) {
+        const into = (target.players[playerId] ??= { teamSlug: player.teamSlug, role: player.role, stages: {} });
+        // Echipa și rolul: din ultima sursă (ultimul split).
+        into.teamSlug = player.teamSlug;
+        into.role = player.role;
+        for (const [stage, champions] of Object.entries(player.stages) as [GameStage, Record<string, StatTuple>][]) {
+          const stageInto = (into.stages[stage] ??= {});
+          for (const [championId, tuple] of Object.entries(champions ?? {})) {
+            const sum = (stageInto[totalsOnly ? TOTALS_CHAMPION : championId] ??= emptyTuple());
+            tuple.forEach((value, index) => {
+              sum[index] += value;
+            });
           }
         }
       }
     }
-    for (const competition of Object.values(merged.competitions)) {
-      for (const player of Object.values(competition.players)) {
-        for (const stage of Object.values(player.stages)) {
-          for (const tuple of Object.values(stage ?? {})) tuple[5] = Math.round(tuple[5] * 100) / 100;
-        }
-      }
-    }
-    for (const [key] of entries) delete archive[key];
-    archive[yearKey] = merged;
   }
+  roundScores(merged);
+}
+
+/**
+ * Pasul 1: split-urile din anii mai vechi decât anul trecut (`< newYear - 1`) devin „2027-year” (`split: null`), tuplurile
+ * adunate pe competiție → jucător → stage → campion. Un an pe apel (fiecare an e propriul commit). false = nimic de făcut.
+ */
+function compactOneYear(newYear: number): boolean {
+  const archive = readSplitArchive();
+  const years = Object.entries(archive)
+    .filter(([key, split]) => key !== BEFORE_ARCHIVE_KEY && split.split !== null && split.year < newYear - 1 && split.year >= newYear - KEEP_CHAMPION_YEARS)
+    .map(([, split]) => split.year);
+  if (years.length === 0) return false;
+  const year = Math.min(...years);
+  const yearKey = yearArchiveKey(year);
+  const entries = Object.entries(archive).filter(([key, split]) => key !== BEFORE_ARCHIVE_KEY && split.year === year && split.split !== null);
+  const merged: ArchivedSplit = { year, split: null, competitions: {} };
+  // Un an comasat deja (n-ar trebui să existe lângă split-uri) intră primul, apoi split-urile în ordine.
+  const sources = [...(archive[yearKey] ? [archive[yearKey]] : []), ...entries.map(([, split]) => split)];
+  sources.sort((a, b) => SPLIT_ORDER.indexOf(a.split) - SPLIT_ORDER.indexOf(b.split));
+  mergeInto(merged, sources, false);
+  for (const [key] of entries) delete archive[key];
+  archive[yearKey] = merged;
   safeSetItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive));
+  return true;
+}
+
+/**
+ * Pasul 2: tot ce e mai vechi de 5 ani (`< newYear - 5`; ani comasați sau, dacă au rămas, split-uri) intră în intrarea
+ * unică „Before 20XX” (`before: newYear - 5`), doar cu totalurile pe jucător, competiție și stage. false = nimic de făcut.
+ */
+function compactIntoBefore(newYear: number): boolean {
+  const cutoff = newYear - KEEP_CHAMPION_YEARS;
+  const archive = readSplitArchive();
+  const old = Object.entries(archive).filter(([key, split]) => key !== BEFORE_ARCHIVE_KEY && split.year < cutoff);
+  const current = archive[BEFORE_ARCHIVE_KEY];
+  if (old.length === 0 && (!current || (current.before ?? current.year) >= cutoff)) return false;
+  const merged: ArchivedSplit = { year: cutoff, split: null, before: cutoff, competitions: {} };
+  const sources = old.map(([, split]) => split);
+  sources.sort((a, b) => a.year - b.year || SPLIT_ORDER.indexOf(a.split) - SPLIT_ORDER.indexOf(b.split));
+  mergeInto(merged, [...(current ? [current] : []), ...sources], true);
+  for (const [key] of old) delete archive[key];
+  archive[BEFORE_ARCHIVE_KEY] = merged;
+  safeSetItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive));
+  return true;
+}
+
+/**
+ * La trecerea în anul `newYear` (după Worlds), separat de commit-ul de sfârșit de split: întâi anii mai vechi de 5 ani
+ * intră în „Before 20XX”, apoi split-urile anului dinainte de cel trecut devin „20XX · Full year”. Fiecare pas e propriul
+ * commit (`commit` = runAtomically la apelant), ca jurnalul fiecăruia să rămână mic. Idempotent; un pas nesalvat se reia
+ * la următoarea încărcare. Simularea nu citește arhiva.
+ */
+export function compactSplitArchive(newYear: number, commit: (step: () => void) => boolean = (step) => (step(), true)) {
+  let changed = true;
+  for (let guard = 0; changed && guard < 50; guard += 1) {
+    changed = false;
+    if (!commit(() => (changed = compactIntoBefore(newYear) || changed))) return false;
+    if (!commit(() => (changed = compactOneYear(newYear) || changed))) return false;
+  }
+  return true;
 }
 
 // ─── Agregarea pentru afișare ────────────────────────────────────────────────
@@ -451,7 +502,7 @@ function collectLines(sources: StatSources, playerId: string | null, selection: 
 }
 
 function summarize(byChampion: Map<string, StatTuple> | undefined): PlayerStatSummary {
-  const champions: ChampionStatLine[] = [...(byChampion ?? new Map<string, StatTuple>()).entries()].map(([championId, t]) => ({
+  const all: ChampionStatLine[] = [...(byChampion ?? new Map<string, StatTuple>()).entries()].map(([championId, t]) => ({
     championId,
     games: t[0],
     wins: t[1],
@@ -463,7 +514,9 @@ function summarize(byChampion: Map<string, StatTuple> | undefined): PlayerStatSu
     gameMvps: t[6],
     hasKda: true,
   }));
-  const total = champions.reduce(
+  // „Before 20XX” are doar totaluri (TOTALS_CHAMPION): intră în sumar, nu și în tabelul de campioni.
+  const champions = all.filter((line) => line.championId !== TOTALS_CHAMPION);
+  const total = all.reduce(
     (sum, line) => {
       sum.games += line.games;
       sum.wins += line.wins;
@@ -524,9 +577,13 @@ export function getAllPlayerStatSummaries(sources: StatSources, selection: StatS
 }
 
 /** Split-urile cu date (curent + arhivate), cel mai recent primul. */
-export function listStatSplits(sources: StatSources): { key: string; year: number; split: SplitName | null }[] {
-  const seen = new Map<string, { key: string; year: number; split: SplitName | null }>();
-  for (const [key, split] of Object.entries(sources.archive)) seen.set(key, { key, year: split.year, split: split.split });
+export type StatSplitEntry = { key: string; year: number; split: SplitName | null; before?: number };
+
+export function listStatSplits(sources: StatSources): StatSplitEntry[] {
+  const seen = new Map<string, StatSplitEntry>();
+  for (const [key, split] of Object.entries(sources.archive)) {
+    seen.set(key, split.before !== undefined ? { key, year: split.year, split: null, before: split.before } : { key, year: split.year, split: split.split });
+  }
   for (const row of sources.log) {
     const key = splitKey(row.year, row.split);
     if (!seen.has(key)) seen.set(key, { key, year: row.year, split: row.split });
@@ -534,7 +591,10 @@ export function listStatSplits(sources: StatSources): { key: string; year: numbe
   const order: SplitName[] = ["winter", "spring", "summer"];
   // Anul comasat (split null) nu are split-uri lângă el; în același an ar sta după ele.
   const rank = (split: SplitName | null) => (split === null ? -1 : order.indexOf(split));
-  return [...seen.values()].sort((a, b) => b.year - a.year || rank(b.split) - rank(a.split));
+  // „Before 20XX” e ultima (cea mai veche).
+  return [...seen.values()].sort(
+    (a, b) => Number(a.before !== undefined) - Number(b.before !== undefined) || b.year - a.year || rank(b.split) - rank(a.split),
+  );
 }
 
 /** Competițiile cu date în selecția de split (fără „all”). */
