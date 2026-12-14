@@ -1,18 +1,18 @@
 "use client";
 
-// Mesajul vizibil când o scriere în localStorage depășește cota (app/utils/safeStorage.ts). STORAGE_SAFETY §3: și
-// înainte de asta: peste 95% același banner („full”), peste 80% un avertisment care nu blochează nimic.
+// Mesajul vizibil când o scriere în localStorage depășește cota (app/utils/safeStorage.ts). STORAGE_SAFETY §3 +
+// STORAGE_COMPACTION §3: și înainte de asta (getStorageLevel): „full” când spațiul liber nu mai ajunge pentru cel mai
+// mare jurnal de commit, avertismentul galben peste 80% sau sub 3 jurnale libere. Textul arată procentul real.
 
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   STORAGE_FULL_EVENT,
-  STORAGE_FULL_RATIO,
   STORAGE_LIMIT,
   STORAGE_USAGE_EVENT,
-  STORAGE_WARN_RATIO,
   clearStorageFullState,
   getLastStorageUsage,
   getStorageFullState,
+  getStorageLevel,
 } from "@/app/utils/safeStorage";
 
 function subscribeFull(onChange: () => void) {
@@ -31,11 +31,12 @@ const WARN_STYLE = { border: "1px solid #E0A93B", background: "#2A2010", color: 
 export default function StorageFullBanner() {
   const failure = useSyncExternalStore(subscribeFull, getStorageFullState, () => null);
   const usage = useSyncExternalStore(subscribeUsage, getLastStorageUsage, () => null);
+  const usageLevel = useSyncExternalStore(subscribeUsage, getStorageLevel, () => null);
   // Închis de user: nivelul la care a fost închis (reapare doar la nivelul următor sau la o scriere eșuată).
   const [dismissedLevel, setDismissedLevel] = useState<"warn" | "full" | null>(null);
 
   const ratio = usage === null ? 0 : usage / STORAGE_LIMIT;
-  const level = failure || ratio > STORAGE_FULL_RATIO ? "full" : ratio > STORAGE_WARN_RATIO ? "warn" : null;
+  const level = failure ? "full" : usageLevel;
   if (!level) return null;
   if (!failure && (dismissedLevel === level || (dismissedLevel === "full" && level === "warn"))) return null;
 

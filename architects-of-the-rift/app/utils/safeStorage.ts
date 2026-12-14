@@ -22,10 +22,12 @@ export const STORAGE_FULL_EVENT = "rift-storage-full";
 export const STORAGE_LIMIT = 5_242_880;
 export const COMMIT_JOURNAL_KEY = "rift-commit-journal";
 
-// STORAGE_SAFETY §3: avertismentul din timp. Peste 80%: banner care nu blochează nimic. Peste 95%: banner-ul
-// „Save storage is full”, înainte să pice o scriere.
+// STORAGE_SAFETY §3 + STORAGE_COMPACTION §3: avertismentul din timp. Un commit are nevoie de loc și pentru jurnal, deci
+// pragurile țin cont de cel mai mare jurnal din sesiune (`reserve`, cel puțin estimarea de pornire):
+// - galben (nu blochează nimic): peste 80% sau spațiul liber sub 3 × reserve;
+// - „full”: spațiul liber sub reserve (următorul commit mare probabil pică).
 export const STORAGE_WARN_RATIO = 0.8;
-export const STORAGE_FULL_RATIO = 0.95;
+export const STORAGE_WARN_JOURNALS = 3;
 export const STORAGE_USAGE_EVENT = "rift-storage-usage";
 
 let lastUsage: number | null = null;
@@ -35,10 +37,26 @@ export function getLastStorageUsage(): number | null {
   return lastUsage;
 }
 
+let lastReserve = 0;
+
 function setUsage(usage: number) {
-  if (usage === lastUsage) return;
+  const { reserve } = getJournalStats();
+  if (usage === lastUsage && reserve === lastReserve) return;
   lastUsage = usage;
+  lastReserve = reserve;
   window.dispatchEvent(new Event(STORAGE_USAGE_EVENT));
+}
+
+export type StorageLevel = "warn" | "full" | null;
+
+/** Nivelul avertismentului după ultima măsurătoare (null = nemăsurat sau sub praguri). */
+export function getStorageLevel(): StorageLevel {
+  if (lastUsage === null) return null;
+  const free = STORAGE_LIMIT - lastUsage;
+  const { reserve } = getJournalStats();
+  if (free < reserve) return "full";
+  if (lastUsage > STORAGE_LIMIT * STORAGE_WARN_RATIO || free < STORAGE_WARN_JOURNALS * reserve) return "warn";
+  return null;
 }
 
 /** Recalculează folosirea (dashboard-ul, la încărcare). */
