@@ -36,7 +36,7 @@ import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
-import { getSeasonFavorites } from "@/app/draft-engine/seasonThreatSystem";
+import DraftScoutingPanel from "@/components/ui/DraftScoutingPanel";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
 import { getTraitTone } from "@/app/utils/playerTraitUtils";
@@ -49,8 +49,6 @@ const CHAMPION_GRID_COLUMNS = 6;
 const MINI_SLOT_SIZE = 34;
 /** §7.3: hover-ul pe campion apare după atât. */
 const HOVER_DELAY_MS = 250;
-// DUO_PRIORITY_AND_FEARLESS §4: panoul cu favoriții de sezon ai adversarului e ascuns (codul rămâne).
-const SHOW_SEASON_SCOUTING = false;
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
 const FILTERS: Array<{ key: Role | "all"; label: string; icon: string }> = [
@@ -488,11 +486,8 @@ export default function DraftPage() {
   const analysisBlue = swapStage ? currentAssignmentsBlue : getAnalysisRoles(currentGame.picksBlue, rosterBlue, currentGame.pickRolesBlue);
   const analysisRed = swapStage ? currentAssignmentsRed : getAnalysisRoles(currentGame.picksRed, rosterRed, currentGame.pickRolesRed);
 
-  // DRAFT_THINKING §7.6: scouting înainte de primul ban — favoriții de sezon ai adversarului (read-only).
+  // ROSTERS_SCOUTING §4: scouting-ul adversarului în prima fază de ban-uri (panou închis implicit, doar afișare).
   const scoutedTeam = userSide === "blue" ? redTeam : blueTeam;
-  const seasonScouting = SHOW_SEASON_SCOUTING && currentGame.phaseIndex === 0 && scoutedTeam.slug
-    ? getSeasonFavorites(scoutedTeam.slug, getTeamRosterFromSources({ team: scoutedTeam, save: draftSave }), 3)
-    : [];
 
   const previewAssignmentsBlue = selectedChampionId && isUserTurn && currentStep?.action === "pick" && currentStep.side === "blue"
     ? mapPicksToRoleOrder([...currentGame.picksBlue, selectedChampionId])
@@ -743,38 +738,9 @@ export default function DraftPage() {
             </div>
           </div>
 
-          {/* Favoriții sezonului (scouting, doar înainte de primul ban) */}
-          {seasonScouting.length > 0 && (
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "6px 14px",
-              padding: "7px 14px",
-              borderBottom: "1px solid var(--divider)",
-              flexShrink: 0,
-            }}>
-              <span className="label" style={{ fontSize: "9px", color: "var(--text-muted)", letterSpacing: "0.12em" }}>
-                SEASON FAVORITES: {scoutedTeam.abbreviation}
-              </span>
-              {seasonScouting.map((favorite) => {
-                const champion = getChampionById(favorite.championId);
-                const player = favorite.playerId ? players.find((entry) => entry.id === favorite.playerId) : null;
-                return (
-                  <span key={favorite.championId} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                    {champion?.image && (
-                      <Image src={champion.image} alt={champion.name} width={18} height={18} style={{ objectFit: "cover", borderRadius: "2px" }} />
-                    )}
-                    <span style={{ fontSize: "10px", fontFamily: '"Spiegel", sans-serif', fontWeight: 700, color: "var(--text-primary)" }}>
-                      {champion?.name ?? favorite.championId}
-                    </span>
-                    <span style={{ fontSize: "10px", fontFamily: '"Spiegel", sans-serif', color: "var(--text-secondary)" }}>
-                      {favorite.wins}–{favorite.games - favorite.wins}{player ? ` · ${player.name}` : ""}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
+          {/* ROSTERS_SCOUTING §4: scouting-ul adversarului, doar în prima fază de ban-uri */}
+          {currentGame.phaseIndex === 0 && scoutedTeam.slug && (
+            <DraftScoutingPanel key={`${series.seriesId}-${currentGame.number}`} teamSlug={scoutedTeam.slug} teamName={scoutedTeam.name} userRegion={draftSave?.region ?? "lck"} />
           )}
 
           {/* Champion grid */}
