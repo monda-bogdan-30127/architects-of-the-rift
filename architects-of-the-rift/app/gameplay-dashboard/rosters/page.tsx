@@ -15,13 +15,20 @@ import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import { COMMS_TOOLTIP, computeTeamFit, getCommsInfo } from "@/app/utils/playerTraitUtils";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
+  CAREER_SELECTION,
   CURRENT_SPLIT_SELECTION,
+  LEGACY_SELECTION,
+  competitionLabel,
   getPlayerStatSummary,
+  listStatCompetitions,
+  listStatSplits,
   readStatSources,
   type StatSelection,
   type StatSources,
 } from "@/app/draft-engine/gameLogStorage";
-import { getCurrentSplit, getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
+import { formatSplitLabel, getCurrentSplit, getCurrentSplitInfo, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
+import { computeTeamScouting } from "@/app/utils/teamScouting";
+import TeamScoutingCard from "@/components/ui/TeamScoutingCard";
 import { buildSyncedView, syncedAwards, syncedGameLog } from "@/app/utils/syncedView";
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { INTERNATIONAL_REGIONS, formatInternationalLabel, type InternationalRegion } from "@/app/data/internationalFormats";
@@ -792,6 +799,26 @@ function PlayerThumbnails({
 }
 
 type RostersTab = InternationalRegion | "tournament";
+
+/** Selecția de la STATS în cuvinte, pentru cartonașul de scouting: „Winter 2027 · All competitions · Regular season”. */
+function describeSelection(sources: StatSources, currentSplit: CurrentSplit, selection: StatSelection): string {
+  let split = formatSplitLabel(currentSplit);
+  if (selection.split === CAREER_SELECTION) split = "Career";
+  else if (selection.split === LEGACY_SELECTION) split = "Legacy";
+  else if (selection.split !== CURRENT_SPLIT_SELECTION) {
+    const entry = listStatSplits(sources).find((item) => item.key === selection.split);
+    split = !entry ? selection.split : entry.before !== undefined ? `Before ${entry.before}` : entry.split === null ? `${entry.year} · Full year` : formatSplitLabel({ year: entry.year, split: entry.split });
+  }
+  const competition =
+    selection.competition === "all"
+      ? "All competitions"
+      : (() => {
+          const found = listStatCompetitions(sources, selection.split).find((item) => `${item.type}:${item.id}` === selection.competition);
+          return found ? competitionLabel(found) : selection.competition;
+        })();
+  const stage = selection.stage === "all" ? "All stages" : selection.stage === "regular" ? "Regular season" : "Playoffs";
+  return `${split} · ${competition} · ${stage}`;
+}
 type Tournament = { label: string; state: InternationalState; view: InternationalView };
 
 /** Echipele unei ligi: echipa userului prima, apoi ordinea din teams.ts. */
@@ -993,6 +1020,11 @@ function RostersContent() {
     return { team: selectedTeam, slots };
   }, [save, selectedTeam]);
   const currentSlot = currentGroup?.slots.find((s) => s.role === selectedRole) ?? null;
+  // §2: scouting-ul echipei pe selecția de la STATS (jurnalul și premiile, deja sincronizate).
+  const scouting = useMemo(
+    () => (selectedTeam ? computeTeamScouting(statSources, selectedTeam.slug, statSelection, seriesState, inGameAwards) : null),
+    [statSources, selectedTeam, statSelection, seriesState, inGameAwards],
+  );
   const isControlledTeam = Boolean(save && currentGroup && currentGroup.team.slug === save.controlledTeamSlug);
 
   // §1: echipa în URL (reîncărcarea și „Back” revin la ea); replace, ca istoricul să nu se umple cu echipe.
@@ -1065,6 +1097,9 @@ function RostersContent() {
 
             <ArrowButton direction="right" onClick={() => stepTeam(1)} disabled={tabTeams.length <= 1} />
           </div>
+
+          {/* ROSTERS_SCOUTING §2: scouting-ul echipei, deasupra jucătorilor */}
+          {scouting && <TeamScoutingCard scouting={scouting} selectionLabel={describeSelection(statSources, currentSplit, statSelection)} />}
 
           {/* Player thumbnails (above card) */}
           <PlayerThumbnails

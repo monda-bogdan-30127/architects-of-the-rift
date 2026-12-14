@@ -16,7 +16,7 @@ import type { SplitName } from "./splitHistoryStorage";
 import { buildRoundRobinSchedule, type SeriesDefinition, type SeriesState } from "./leagueBracket";
 import { leagueProgress, syncLeague, syncTargetFor, type LeagueProgress, type SyncedLeague } from "./qualificationRace";
 
-export type SyncedLeagueView = SyncedLeague & {
+type SyncedLeagueView = SyncedLeague & {
   region: InternationalRegion;
   isUser: boolean;
   format: LeagueFormat;
