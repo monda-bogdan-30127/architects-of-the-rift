@@ -15,11 +15,7 @@ import { registerTraitGradeProvider } from "./playerTraitDerivation";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-export const MASTERY_GRADES: readonly ChampionMasteryGrade[] = [
-  "SS", "S", "A", "B", "C", "D", "F",
-] as const;
-
-export const MASTERY_MULTIPLIERS: Record<ChampionMasteryGrade, number> = {
+const MASTERY_MULTIPLIERS: Record<ChampionMasteryGrade, number> = {
   SS: 1.35,
   S:  1.20,
   A:  1.10,
@@ -29,7 +25,7 @@ export const MASTERY_MULTIPLIERS: Record<ChampionMasteryGrade, number> = {
   F:  0.00,
 };
 
-export const GRADE_COMFORT_SCORES: Record<ChampionMasteryGrade, number> = {
+const GRADE_COMFORT_SCORES: Record<ChampionMasteryGrade, number> = {
   SS: 10.0,
   S:   9.25,
   A:   8.5,
@@ -43,19 +39,11 @@ export const GRADE_RANK: Record<ChampionMasteryGrade, number> = {
   SS: 6, S: 5, A: 4, B: 3, C: 2, D: 1, F: 0,
 };
 
-export const isMasteryGrade = (value: unknown): value is ChampionMasteryGrade =>
-  typeof value === "string" && (MASTERY_GRADES as readonly string[]).includes(value);
-
 export const getMasteryMultiplier = (grade: ChampionMasteryGrade): number =>
   MASTERY_MULTIPLIERS[grade];
 
 export const gradeToComfortScore = (grade: ChampionMasteryGrade): number =>
   GRADE_COMFORT_SCORES[grade];
-
-export const compareGrades = (
-  a: ChampionMasteryGrade,
-  b: ChampionMasteryGrade,
-): number => GRADE_RANK[a] - GRADE_RANK[b];
 
 // ─── Meta dampening ──────────────────────────────────────────────────────────
 
@@ -104,19 +92,6 @@ export const getChampionGrade = (
   return "F";
 };
 
-export const getSimMultiplier = (player: Player, champion: string): number =>
-  MASTERY_MULTIPLIERS[getChampionGrade(player, champion)];
-
-// ─── Predicates ──────────────────────────────────────────────────────────────
-
-export const canPlay = (player: Player, champion: string): boolean =>
-  getChampionGrade(player, champion) !== "F";
-
-export const isSignaturePick = (player: Player, champion: string): boolean => {
-  const grade = getChampionGrade(player, champion);
-  return grade === "SS" || grade === "S";
-};
-
 // ─── Pool resolution ─────────────────────────────────────────────────────────
 
 export const getResolvedChampionPool = (
@@ -163,21 +138,6 @@ export const getResolvedChampionPool = (
   return entries.sort((a, b) => b.multiplier - a.multiplier);
 };
 
-export const getDraftablePoolSize = (player: Player): number =>
-  getResolvedChampionPool(player).length;
-
-export const getMasteryStats = (
-  player: Player,
-): Record<ChampionMasteryGrade, number> => {
-  const stats: Record<ChampionMasteryGrade, number> = {
-    SS: 0, S: 0, A: 0, B: 0, C: 0, D: 0, F: 0,
-  };
-  for (const entry of getResolvedChampionPool(player)) {
-    stats[entry.grade]++;
-  }
-  return stats;
-};
-
 // ─── Draft scoring ───────────────────────────────────────────────────────────
 
 export const getMasteryContinuousBonus = (
@@ -185,16 +145,6 @@ export const getMasteryContinuousBonus = (
 ): number => {
   if (grade === "F") return -8.0;
   return (MASTERY_MULTIPLIERS[grade] - 1.0) * 10;
-};
-
-export const getDraftPickWeight = (
-  player: Player,
-  champion: string,
-  baseWeight = 1.0,
-): number => {
-  const grade = getChampionGrade(player, champion);
-  if (grade === "F") return 0;
-  return baseWeight * getMasteryMultiplier(grade);
 };
 
 export const getBanPressureScore = (

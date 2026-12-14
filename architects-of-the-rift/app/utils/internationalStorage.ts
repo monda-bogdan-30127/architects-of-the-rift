@@ -36,14 +36,14 @@ import { addAwards, type AwardRecord } from "@/app/draft-engine/awardsStorage";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import { players } from "@/app/data/players";
 
-export const SEASON_PHASE_KEY = "rift-season-phase";
+const SEASON_PHASE_KEY = "rift-season-phase";
 export const SEASON_PHASE_EVENT = "rift-season-phase-updated";
 
 /**
  * Pașii după finala split-ului: dialogul de calificare → „Preparing” (celelalte ligi, tragerea la sorți) → turneul
  * (userul calificat) sau simularea lui (necalificat / eliminat) → dialogul de rezultate.
  */
-export type InternationalStep = "qualification" | "preparing" | "playing" | "simulating" | "results";
+type InternationalStep = "qualification" | "preparing" | "playing" | "simulating" | "results";
 export type InternationalPhase = { international: InternationalId; year: number; step: InternationalStep };
 export type SeasonPhase = "split" | InternationalPhase;
 
@@ -227,7 +227,7 @@ export function describeQualifiedTeam(team: QualifiedTeam): string {
   return team.via === "msi-extra" ? `${seed} (MSI extra slot)` : seed;
 }
 
-export function ordinal(value: number): string {
+function ordinal(value: number): string {
   const mod100 = value % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${value}th`;
   return `${value}${["th", "st", "nd", "rd"][value % 10] ?? "th"}`;
@@ -235,7 +235,7 @@ export function ordinal(value: number): string {
 
 // ─── Rezultatul și premiile ──────────────────────────────────────────────────
 /** Finals MVP: nota medie cea mai mare în finală, din echipa campioană (§10.1, ca la ligi). */
-export function getInternationalFinalsMvp(championSlug: string, finalSeriesId: string): InternationalFinalsMvp | null {
+function getInternationalFinalsMvp(championSlug: string, finalSeriesId: string): InternationalFinalsMvp | null {
   const rows = readGameLog().filter((row) => row.seriesId === finalSeriesId && row.teamSlug === championSlug);
   const byPlayer = new Map<string, { scores: number[]; champions: Map<string, number> }>();
   for (const row of rows) {

@@ -1,5 +1,4 @@
 import type { PlayerStats } from "@/app/types/player";
-import type { ChampionPlayerScaling } from "@/app/types/champion";
 
 /** OVR-ul afișat: media simplă a celor 6 statistici, rotunjită (aceeași cifră ca pe ecranul de draft). */
 export function calculateOverall(stats: PlayerStats): number {
@@ -26,22 +25,3 @@ export function calculateRosterPoints(stats: PlayerStats): number {
   return 6;
 }
 
-export function calculateChampionFit(
-  playerStats: PlayerStats,
-  scaling?: ChampionPlayerScaling
-): number {
-  if (!scaling) {
-    return 0;
-  }
-
-  let score = 0;
-
-  if (scaling.mec) score += playerStats.mec * scaling.mec;
-  if (scaling.mac) score += playerStats.mac * scaling.mac;
-  if (scaling.tfg) score += playerStats.tfg * scaling.tfg;
-  if (scaling.clt) score += playerStats.clt * scaling.clt;
-  if (scaling.con) score += playerStats.con * scaling.con;
-  if (scaling.iq) score += playerStats.iq * scaling.iq;
-
-  return Number(score.toFixed(2));
-}

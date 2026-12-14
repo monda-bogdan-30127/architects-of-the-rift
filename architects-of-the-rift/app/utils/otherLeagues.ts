@@ -16,7 +16,7 @@ import {
 
 export const LEAGUE_REGIONS = ["lck", "lpl", "lec", "lcs"] as const;
 
-export function getOtherLeagueRegions(userRegion: string): string[] {
+function getOtherLeagueRegions(userRegion: string): string[] {
   const own = userRegion.toLowerCase();
   return LEAGUE_REGIONS.filter((region) => region !== own);
 }

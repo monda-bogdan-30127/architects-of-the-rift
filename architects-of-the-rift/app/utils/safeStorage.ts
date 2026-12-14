@@ -26,8 +26,8 @@ export const COMMIT_JOURNAL_KEY = "rift-commit-journal";
 // pragurile țin cont de cel mai mare jurnal din sesiune (`reserve`, cel puțin estimarea de pornire):
 // - galben (nu blochează nimic): peste 80% sau spațiul liber sub 3 × reserve;
 // - „full”: spațiul liber sub reserve (următorul commit mare probabil pică).
-export const STORAGE_WARN_RATIO = 0.8;
-export const STORAGE_WARN_JOURNALS = 3;
+const STORAGE_WARN_RATIO = 0.8;
+const STORAGE_WARN_JOURNALS = 3;
 export const STORAGE_USAGE_EVENT = "rift-storage-usage";
 
 let lastUsage: number | null = null;
@@ -219,7 +219,7 @@ export function runAtomically(fn: () => void): boolean {
 
 // ─── Scrierea atomică și jurnalul ────────────────────────────────────────────
 /** STORAGE_COMPACTION §3: cel mai mare jurnal din sesiune (estimarea de pornire până la primul commit mare). */
-export const JOURNAL_SIZE_ESTIMATE = 50_000;
+const JOURNAL_SIZE_ESTIMATE = 50_000;
 let maxJournalSize = 0;
 let lastJournalSize = 0;
 
@@ -228,13 +228,14 @@ function noteJournalSize(size: number) {
   if (size > maxJournalSize) maxJournalSize = size;
 }
 
-/** Mărimea jurnalului ultimului commit și cea mai mare din sesiune (caractere, cu cheia). */
+// used by scripts/multi-split-hash.ts (through the namespace import, so knip cannot see it: @public below)
+/** Mărimea jurnalului ultimului commit și cea mai mare din sesiune (caractere, cu cheia). @public */
 export function getJournalStats() {
   return { last: lastJournalSize, max: maxJournalSize, reserve: Math.max(maxJournalSize, JOURNAL_SIZE_ESTIMATE) };
 }
 
 /** Caracterele folosite acum (chei + valori), cum le numără browserul pentru limită. */
-export function getStorageUsage(): number {
+function getStorageUsage(): number {
   const store = getStore();
   if (!store) return 0;
   let total = 0;

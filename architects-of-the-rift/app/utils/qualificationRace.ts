@@ -20,7 +20,7 @@ import {
 const modeOf = (format: LeagueFormat): SplitFormatMode => (format.bracket.id === "legacy-single-8" ? "legacy" : "current");
 
 // ─── Sezonul regulat ─────────────────────────────────────────────────────────
-export type RegularStatus = "clinched" | "eliminated" | "race";
+type RegularStatus = "clinched" | "eliminated" | "race";
 
 export type RegularRaceRow = {
   slug: string;
@@ -75,7 +75,7 @@ export function upperBracketSeeds(template: BracketTemplate): number {
 }
 
 // ─── Playoff-ul ──────────────────────────────────────────────────────────────
-export type PlayoffStatus = "qualified" | "out" | "race";
+type PlayoffStatus = "qualified" | "out" | "race";
 
 export type PlayoffOutlook = {
   slug: string;
@@ -224,7 +224,7 @@ function describePosition(template: BracketTemplate, real: ResolvedBracketMatch[
 
 // ─── Momentul tabelului (§4.1) și vederea sincronizată (§5) ─────────────────
 /** Câte runde din sezonul regulat sunt complete (toate seriile jucate), de la prima. */
-export function completeRegularRounds(schedule: SeriesDefinition[], seriesState: SeriesState): number {
+function completeRegularRounds(schedule: SeriesDefinition[], seriesState: SeriesState): number {
   const rounds = Math.max(0, ...schedule.map((series) => series.round));
   for (let round = 1; round <= rounds; round += 1) {
     if (schedule.some((series) => series.round === round && !seriesState[series.id])) return round - 1;
@@ -232,12 +232,12 @@ export function completeRegularRounds(schedule: SeriesDefinition[], seriesState:
   return rounds;
 }
 
-export function regularRoundCount(schedule: SeriesDefinition[]): number {
+function regularRoundCount(schedule: SeriesDefinition[]): number {
   return Math.max(0, ...schedule.map((series) => series.round));
 }
 
 /** Câte runde de playoff sunt complete (0 înainte de playoff). */
-export function completePlayoffRounds(format: LeagueFormat, matches: ResolvedBracketMatch[]): number {
+function completePlayoffRounds(format: LeagueFormat, matches: ResolvedBracketMatch[]): number {
   const current = getCurrentPlayoffRound(format, matches);
   return current === null ? getRoundCount(format) : current - 1;
 }

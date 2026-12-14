@@ -31,16 +31,16 @@ import type {
   Role,
 } from "../types/champion";
 
-export type MatchupIssueSeverity = "error" | "warning";
+type MatchupIssueSeverity = "error" | "warning";
 
-export interface MatchupValidationIssue {
+interface MatchupValidationIssue {
   severity: MatchupIssueSeverity;
   key: string;
   message: string;
 }
 
 /** Câte relații în fiecare celulă level × phase. */
-export type LevelPhaseCounts = Record<MatchupLevel, Record<MatchupPhase, number>>;
+type LevelPhaseCounts = Record<MatchupLevel, Record<MatchupPhase, number>>;
 
 export interface MatchupValidationResult {
   issues: MatchupValidationIssue[];

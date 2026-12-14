@@ -47,16 +47,6 @@ export function getSeriesMeta(series: SeriesDefinition): SeriesMeta {
 
 const leagueCompetition = (region: string): Competition => ({ type: "league", id: region.toLowerCase() });
 
-export function isPlayoffSeriesId(seriesId: string) {
-  return seriesId.toLowerCase().includes("playoff");
-}
-
-/** Echipele din id-ul seriei: ultimele două segmente (slug-urile nu conțin „-”). */
-export function getTeamSlugsFromSeriesId(seriesId: string) {
-  const parts = seriesId.split("-");
-  return { leftTeamSlug: parts[parts.length - 2] ?? "", rightTeamSlug: parts[parts.length - 1] ?? "" };
-}
-
 export function getRegionTeams(region: string): Team[] {
   return teams.filter((team) => team.region.toLowerCase() === region.toLowerCase()).sort((a, b) => a.sortOrder - b.sortOrder);
 }

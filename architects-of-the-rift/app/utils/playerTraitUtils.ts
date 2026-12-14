@@ -27,7 +27,7 @@ function isSetupChampion(championId: string, role: Role): boolean {
  * MAJORITATEA campionilor lui de bază (≥ 3 din 5) oferă engage / reliableCC ≥ 4 pe rolul lui. Cu „un singur campion
  * de engage” (8e5a7fa) treceau toți; cu vechea etichetă de stil, aproape niciun support.
  */
-export function playsSetup(player: Player, role: Role): boolean {
+function playsSetup(player: Player, role: Role): boolean {
   if (hasTrait(player, "enabler")) return true;
   const best = player.bestChampions;
   return best.length > 0 && best.filter((championId) => isSetupChampion(championId, role)).length * 2 > best.length;
@@ -47,7 +47,7 @@ export const getLowResourceTrait = (player: Pick<Player, "traits"> | null | unde
 
 // ─── §2 Team Fit ─────────────────────────────────────────────────────────────
 
-export type TeamFitLevel = "good" | "neutral" | "warning";
+type TeamFitLevel = "good" | "neutral" | "warning";
 
 /** TEAM_FIT_LIVE §1.3 — un sfat de analist (engleză). `id` e stabil, pentru diferențele din preview. */
 export type TeamFitAdvice = {
@@ -363,7 +363,7 @@ export const COMMS_TOOLTIP = "How well he talks and coordinates with the team. A
 export function getCommsLevel(value: number): CommsLevel {
   return value >= 75 ? "Elite" : value >= 60 ? "Good" : value >= 45 ? "Average" : "Poor";
 }
-export const COMMS_LEVEL_ORDER: readonly CommsLevel[] = ["Poor", "Average", "Good", "Elite"];
+const COMMS_LEVEL_ORDER: readonly CommsLevel[] = ["Poor", "Average", "Good", "Elite"];
 
 /**
  * `hiddenTraits.communication` (același câmp ca în computeTeamChemistry) ca nivel. Vechea etichetă „Leader” a fost

@@ -19,7 +19,7 @@ function readSeriesState(): SeriesState {
   }
 }
 
-export function findSeriesDefinition(seriesId: string): SeriesDefinition | null {
+function findSeriesDefinition(seriesId: string): SeriesDefinition | null {
   if (typeof window === "undefined") return null;
   const seriesState = readSeriesState();
   const international = getInternationalIdFromSeriesId(seriesId);

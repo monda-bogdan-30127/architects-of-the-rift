@@ -50,7 +50,7 @@ export function createRng(seed: string): () => number {
 }
 
 /** Seed-ul unei trageri: `<turneu>-<an>:<tragere>`. */
-export const drawSeed = (id: InternationalId, year: number, draw: string) => `${id}-${year}:${draw}`;
+const drawSeed = (id: InternationalId, year: number, draw: string) => `${id}-${year}:${draw}`;
 
 const pick = <T,>(items: T[], rng: () => number): T => items[Math.floor(rng() * items.length)];
 
@@ -118,8 +118,8 @@ export type Placement = {
   gameDiff: number;
 };
 
-export type GroupRow = { slug: string; wins: number; losses: number; gameWins: number; gameLosses: number; place: number | null };
-export type SwissRow = { slug: string; wins: number; losses: number; status: "alive" | "advanced" | "eliminated" };
+type GroupRow = { slug: string; wins: number; losses: number; gameWins: number; gameLosses: number; place: number | null };
+type SwissRow = { slug: string; wins: number; losses: number; status: "alive" | "advanced" | "eliminated" };
 
 export type InternationalView = {
   /** Seriile cu echipele cunoscute, jucate sau nu, în ordinea programului. */
@@ -263,7 +263,7 @@ const compareTeamKeys = (a: TeamRankKey, b: TeamRankKey) => a.place - b.place ||
  * Regiunile după cea mai bună echipă (locul în turneu; între semifinaliste: locul din grupă, apoi diferența de
  * jocuri), apoi după a doua echipă, apoi după diferența de jocuri a regiunii. Ultima departajare: ordinea fixă.
  */
-export function rankRegions(placements: Placement[], regionOfSlug: (slug: string) => InternationalRegion | undefined): InternationalRegion[] {
+function rankRegions(placements: Placement[], regionOfSlug: (slug: string) => InternationalRegion | undefined): InternationalRegion[] {
   const byRegion = new Map<InternationalRegion, TeamRankKey[]>();
   const gameDiffByRegion = new Map<InternationalRegion, number>();
   for (const placement of placements) {
@@ -389,7 +389,7 @@ export function createWorlds(
 type PairCost = (a: string, b: string) => number;
 
 /** Toate perechile posibile dintr-o listă pară; întoarce una la întâmplare dintre cele cu costul minim. */
-export function drawPairs(items: string[], cost: PairCost, rng: () => number): [string, string][] {
+function drawPairs(items: string[], cost: PairCost, rng: () => number): [string, string][] {
   let best = Number.POSITIVE_INFINITY;
   let options: [string, string][][] = [];
   const walk = (rest: string[], acc: [string, string][], total: number) => {
@@ -415,7 +415,7 @@ export function drawPairs(items: string[], cost: PairCost, rng: () => number): [
 }
 
 /** Fiecare echipă din `top` cu una din `bottom`; una la întâmplare dintre variantele cu cost minim. */
-export function drawBipartite(top: string[], bottom: string[], cost: PairCost, rng: () => number): [string, string][] {
+function drawBipartite(top: string[], bottom: string[], cost: PairCost, rng: () => number): [string, string][] {
   let best = Number.POSITIVE_INFINITY;
   let options: string[][] = [];
   const walk = (index: number, used: boolean[], acc: string[], total: number) => {
@@ -522,7 +522,7 @@ function firstRoundPairs(template: BracketTemplate): [number, number][] {
  * Seed-urile 1–8 ale Bracket Stage: dacă un meci din prima rundă e între echipe din aceeași regiune, se schimbă
  * 7 cu 8, apoi 5 cu 6 (§4.3). Dacă nicio variantă nu scapă de toate, rămâne cea cu cele mai puține.
  */
-export function msiBracketSeeds(seeds: string[], regionOfSlug: (slug: string) => InternationalRegion | undefined, template = MSI_BRACKET): string[] {
+function msiBracketSeeds(seeds: string[], regionOfSlug: (slug: string) => InternationalRegion | undefined, template = MSI_BRACKET): string[] {
   const conflicts = (order: string[]) =>
     firstRoundPairs(template).filter(([a, b]) => regionOfSlug(order[a - 1]) === regionOfSlug(order[b - 1])).length;
   const swap = (order: string[], a: number, b: number) => {
@@ -739,7 +739,7 @@ function resolveWorlds(state: InternationalState, seriesState: SeriesState): Int
  * (jumătăți diferite), fiecare cu o echipă cu 3-2; celelalte patru în perechi trase la sorți. Dintre toate variantele
  * se alege una la întâmplare cu cele mai puține meciuri repetate, apoi cu cele mai puține meciuri din aceeași regiune.
  */
-export function drawKnockout(qualified: { slug: string; losses: number }[], cost: PairCost, rng: () => number): string[] {
+function drawKnockout(qualified: { slug: string; losses: number }[], cost: PairCost, rng: () => number): string[] {
   const unbeaten = qualified.filter((team) => team.losses === 0).map((team) => team.slug);
   const lastChance = qualified.filter((team) => team.losses === SWISS_FORMAT.lossesToExit - 1).map((team) => team.slug);
   let best = Number.POSITIVE_INFINITY;

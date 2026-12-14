@@ -1,7 +1,7 @@
 import { safeSetItem, readStorageItem } from "./safeStorage";
 
-export const SPLIT_HISTORY_KEY = "rift-split-history";
-export const CURRENT_SPLIT_KEY = "rift-current-split";
+const SPLIT_HISTORY_KEY = "rift-split-history";
+const CURRENT_SPLIT_KEY = "rift-current-split";
 
 // PLAYTEST_1_FIXES §7.3 pct. 5 — calendarul: 3 split-uri pe an (Winter, Spring, Summer), primul Winter 2027. Anul se
 // schimbă după Summer. `rift-current-split` ține `{ year, split }`; salvările vechi aveau un număr (1, 2, 3…), care
@@ -26,12 +26,12 @@ export type SplitHistoryEntry = {
   regularSeasonMvp: string;
 };
 
-export function getSplitInfoFromIndex(index: number): CurrentSplit {
+function getSplitInfoFromIndex(index: number): CurrentSplit {
   const zeroBased = Math.max(0, Math.floor(index) - 1);
   return { year: FIRST_SPLIT_YEAR + Math.floor(zeroBased / SPLIT_ORDER.length), split: SPLIT_ORDER[zeroBased % SPLIT_ORDER.length] };
 }
 
-export function getSplitIndex(info: CurrentSplit): number {
+function getSplitIndex(info: CurrentSplit): number {
   return (info.year - FIRST_SPLIT_YEAR) * SPLIT_ORDER.length + SPLIT_ORDER.indexOf(info.split) + 1;
 }
 

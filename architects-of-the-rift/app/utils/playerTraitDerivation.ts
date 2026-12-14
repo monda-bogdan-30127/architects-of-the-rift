@@ -18,6 +18,7 @@ import {
   type PlayerTraitId,
 } from "@/app/types/playerTraits";
 
+// used by scripts/trait-inventory.ts (via playerTraitUtils)
 /**
  * PLAYER_TRAITS §1.3 — derivarea familiei Resources, relativă la rol: pragurile absolute descriau rolul, nu
  * jucătorul (aproape toți ADC-ii erau Resource Hog, aproape toți junglerii Weakside Ready). Pentru fiecare rol se ia
@@ -61,9 +62,9 @@ const MAX_DERIVED_PER_FAMILY: Partial<Record<PlayerTraitFamily, number>> = { dra
 const FAMILY_ORDER: PlayerTraitFamily[] = ["resources", "draft", "macro", "mental"];
 
 /** Fracția celor cu trait-ul (pe rol) care primesc intensity 2. */
-export const TRAIT_STRONG_SHARE = 1 / 3;
+const TRAIT_STRONG_SHARE = 1 / 3;
 
-export type ManualTraitInput = { id: PlayerTraitId; intensity?: 1 | 2 };
+type ManualTraitInput = { id: PlayerTraitId; intensity?: 1 | 2 };
 export type TraitOverride = { traits?: ManualTraitInput[]; noDerivedTraits?: PlayerTraitId[] };
 
 type TraitSource = { id: string; role: Role; playstyle: PlayerPlaystyleProfile; hiddenTraits: PlayerHiddenTraits };
@@ -112,6 +113,7 @@ function signatureConcentration(player: Player): number | null {
   return mean(values.slice(0, 2)) - mean(values.slice(0, 8));
 }
 
+// used by scripts/trait-inventory.ts (via playerTraitUtils)
 /**
  * PLAYER_TRAITS §7.2 — derivarea familiei Draft & Series, relativă la rol: pe fiecare rol, primii `share` după scor.
  *   blind_safe / counter_specialist: clasament după blindPickStrength − counterPickStrength (capetele opuse);
@@ -182,7 +184,7 @@ const primaryLevel = (player: Player) => {
  * nivelului general. Fără rezidual, trait-ul ajungea practic la cei mai buni supporți. mapPlay nu se folosește:
  * phaseProfile există doar la câțiva jucători.
  */
-export const ROAM_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRule>> = {
+const ROAM_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRule>> = {
   roaming_support: {
     share: { support: 0.25 },
     metric: (player, { pct }) =>
@@ -196,6 +198,7 @@ export const ROAM_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRule
 
 const hiddenOf = (player: Player) => player.advancedProfile.hiddenTraits;
 
+// used by scripts/trait-inventory.ts (via playerTraitUtils)
 /**
  * PLAYER_TRAITS §8.2 — derivarea familiei Macro.
  *
@@ -223,7 +226,9 @@ export const MACRO_TRAIT_DERIVATION: Partial<Record<PlayerTraitId, DraftTraitRul
   },
 };
 
+// used by scripts/trait-inventory.ts (via playerTraitUtils)
 export const SHOTCALLER_DERIVATION_LABEL = "un lider pe echipa de origine: leadership + communication maxim (intensity 2: treimea de sus)";
+// used by scripts/trait-inventory.ts (via playerTraitUtils)
 export const JUNGLE_SIDE_DERIVATION_LABEL =
 "partea resource_hog-ului din echipa de origine (top / mid → topside, ADC → botside; hogs pe ambele părți → fără trait)";
 
@@ -355,7 +360,7 @@ function deriveGreedyTraits(
  * Ținta pe rol (`share`) e totală: cota derivată = ținta − jucătorii setați manual cu trait-ul pe acel rol, iar
  * jucătorii cu un trait manual din aceeași familie nu mai intră în derivare.
  */
-export function deriveLeagueTraits(
+function deriveLeagueTraits(
   sources: TraitSource[],
   manual: ReadonlyMap<string, readonly PlayerTraitId[]> = new Map(),
 ): Map<string, { trait: PlayerTrait; score: number }[]> {
@@ -393,7 +398,7 @@ export function deriveLeagueTraits(
  * permise, cel mult MAX_PLAYER_TRAITS. Se păstrează și trait-urile familiilor inactive (pentru inventar); UI-ul și
  * efectele le filtrează cu `isActiveTrait`. Un trait manual pe un rol nepermis e ignorat și raportat de validare.
  */
-export function resolvePlayerTraits(
+function resolvePlayerTraits(
   role: Role,
   derived: { trait: PlayerTrait; score: number }[],
   override?: TraitOverride,
