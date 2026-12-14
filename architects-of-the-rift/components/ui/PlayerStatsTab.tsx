@@ -84,7 +84,8 @@ export function StatFilters({
     const options: Option[] = [{ value: CURRENT_SPLIT_SELECTION, label: formatSplitLabel(currentSplit) }];
     for (const split of listStatSplits(sources)) {
       if (split.key === sources.currentSplitKey) continue;
-      options.push({ value: split.key, label: formatSplitLabel(split) });
+      // STORAGE_COMPACTION §2: anii vechi sunt comasați (split null).
+      options.push({ value: split.key, label: split.split === null ? `${split.year} · Full year` : formatSplitLabel({ year: split.year, split: split.split }) });
     }
     options.push({ value: CAREER_SELECTION, label: "Career" });
     if (sources.legacy) options.push({ value: LEGACY_SELECTION, label: "Legacy" });

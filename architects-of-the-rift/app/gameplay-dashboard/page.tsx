@@ -24,7 +24,7 @@ import { describeLeagueFormat, summarizeLeagueFormat, type SplitFormatMode } fro
 import { readSplitFormatMode } from "@/app/draft-engine/storageMigration";
 import { setPlayoffAck } from "@/app/utils/playoffStorage";
 import { clearSplitKeys, startNextSplit } from "@/app/utils/startNextSplit";
-import { archiveGameLog } from "@/app/draft-engine/gameLogStorage";
+import { archiveGameLog, compactSplitArchive } from "@/app/draft-engine/gameLogStorage";
 import { waitForPaint } from "@/app/utils/waitForPaint";
 import { whenOtherLeaguesDone } from "@/app/utils/otherLeaguesController";
 import { LEAGUE_REGIONS } from "@/app/utils/otherLeagues";
@@ -183,6 +183,9 @@ export default function GameplayDashboardPage() {
       // INTERNATIONALS §3: și pentru celelalte ligi (premiile lor sunt complete, ca ale ligii userului).
       if (splitInfo.split === "summer") {
         for (const region of LEAGUE_REGIONS) recordRookieOfTheYear({ type: "league", id: region }, splitInfo.year);
+        // STORAGE_COMPACTION §2: trecerea în anul nou; anii mai vechi decât cel care tocmai s-a încheiat se comasează
+        // (după Rookie of the Year, care citește split-urile anului curent).
+        compactSplitArchive(splitInfo.year + 1);
       }
       writeSeasonPhase("split");
       incrementSplit();

@@ -52,12 +52,13 @@ export type ArchivedCompetition = {
 
 export type ArchivedSplit = {
   year: number;
-  split: SplitName;
+  /** null = anul întreg, comasat (STORAGE_COMPACTION §2; cheia „2027-year”). */
+  split: SplitName | null;
   /** Cheia: `competitionKey` („league:lck”). */
   competitions: Record<string, ArchivedCompetition>;
 };
 
-/** Cheia: „2027-winter”. */
+/** Cheia: „2027-winter”, sau „2027-year” pentru un an comasat. */
 export type SplitArchive = Record<string, ArchivedSplit>;
 
 /** Statisticile de dinainte de §9: fără campion pe K/D/A, fără stage. */
@@ -314,6 +315,63 @@ export function archiveGameLog() {
   safeRemoveItem(GAME_LOG_KEY);
 }
 
+// ─── Comasarea pe ani (STORAGE_COMPACTION §2) ────────────────────────────────
+export const yearArchiveKey = (year: number) => `${year}-year`;
+
+/**
+ * La trecerea în anul `newYear` (după Worlds, în commit-ul de sfârșit de split): split-urile din anii mai vechi decât
+ * anul trecut (`< newYear - 1`) devin o singură intrare pe an, „2027-year” cu `split: null`. Tuplurile se adună pe
+ * competiție → jucător → stage → campion; echipa și rolul jucătorului sunt cele din ultimul split. Anul curent și cel
+ * trecut rămân pe split-uri. Idempotent (un an deja comasat nu mai are split-uri). Simularea nu citește arhiva.
+ */
+export function compactSplitArchive(newYear: number) {
+  const archive = readSplitArchive();
+  const order: (SplitName | null)[] = [null, "winter", "spring", "summer"];
+  const byYear = new Map<number, [string, ArchivedSplit][]>();
+  for (const [key, split] of Object.entries(archive)) {
+    if (split.year >= newYear - 1 || split.split === null) continue;
+    byYear.set(split.year, [...(byYear.get(split.year) ?? []), [key, split]]);
+  }
+  if (byYear.size === 0) return;
+
+  for (const [year, entries] of [...byYear].sort((a, b) => a[0] - b[0])) {
+    const yearKey = yearArchiveKey(year);
+    const merged: ArchivedSplit = { year, split: null, competitions: {} };
+    // Un an comasat deja (n-ar trebui să existe lângă split-uri) intră primul, apoi split-urile în ordine.
+    const sources = [...(archive[yearKey] ? [archive[yearKey]] : []), ...entries.map(([, split]) => split)];
+    sources.sort((a, b) => order.indexOf(a.split) - order.indexOf(b.split));
+    for (const split of sources) {
+      for (const [compKey, competition] of Object.entries(split.competitions)) {
+        const target = (merged.competitions[compKey] ??= { competition: competition.competition, players: {} });
+        for (const [playerId, player] of Object.entries(competition.players)) {
+          const into = (target.players[playerId] ??= { teamSlug: player.teamSlug, role: player.role, stages: {} });
+          into.teamSlug = player.teamSlug;
+          into.role = player.role;
+          for (const [stage, champions] of Object.entries(player.stages) as [GameStage, Record<string, StatTuple>][]) {
+            const stageInto = (into.stages[stage] ??= {});
+            for (const [championId, tuple] of Object.entries(champions ?? {})) {
+              const sum = (stageInto[championId] ??= emptyTuple());
+              tuple.forEach((value, index) => {
+                sum[index] += value;
+              });
+            }
+          }
+        }
+      }
+    }
+    for (const competition of Object.values(merged.competitions)) {
+      for (const player of Object.values(competition.players)) {
+        for (const stage of Object.values(player.stages)) {
+          for (const tuple of Object.values(stage ?? {})) tuple[5] = Math.round(tuple[5] * 100) / 100;
+        }
+      }
+    }
+    for (const [key] of entries) delete archive[key];
+    archive[yearKey] = merged;
+  }
+  safeSetItem(SPLIT_ARCHIVE_KEY, JSON.stringify(archive));
+}
+
 // ─── Agregarea pentru afișare ────────────────────────────────────────────────
 export type ChampionStatLine = {
   championId: string;
@@ -466,15 +524,17 @@ export function getAllPlayerStatSummaries(sources: StatSources, selection: StatS
 }
 
 /** Split-urile cu date (curent + arhivate), cel mai recent primul. */
-export function listStatSplits(sources: StatSources): { key: string; year: number; split: SplitName }[] {
-  const seen = new Map<string, { key: string; year: number; split: SplitName }>();
+export function listStatSplits(sources: StatSources): { key: string; year: number; split: SplitName | null }[] {
+  const seen = new Map<string, { key: string; year: number; split: SplitName | null }>();
   for (const [key, split] of Object.entries(sources.archive)) seen.set(key, { key, year: split.year, split: split.split });
   for (const row of sources.log) {
     const key = splitKey(row.year, row.split);
     if (!seen.has(key)) seen.set(key, { key, year: row.year, split: row.split });
   }
   const order: SplitName[] = ["winter", "spring", "summer"];
-  return [...seen.values()].sort((a, b) => b.year - a.year || order.indexOf(b.split) - order.indexOf(a.split));
+  // Anul comasat (split null) nu are split-uri lângă el; în același an ar sta după ele.
+  const rank = (split: SplitName | null) => (split === null ? -1 : order.indexOf(split));
+  return [...seen.values()].sort((a, b) => b.year - a.year || rank(b.split) - rank(a.split));
 }
 
 /** Competițiile cu date în selecția de split (fără „all”). */
