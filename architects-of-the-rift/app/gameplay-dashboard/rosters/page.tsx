@@ -130,51 +130,6 @@ function StatPair({
   );
 }
 
-function ArrowButton({
-  direction,
-  onClick,
-  disabled,
-}: {
-  direction: "left" | "right";
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={direction === "left" ? "Previous team" : "Next team"}
-      className="flex items-center justify-center rounded-[12px] transition-opacity"
-      style={{
-        width: 56,
-        height: 48,
-        backgroundColor: "var(--primary)",
-        color: "var(--bg-main)",
-        opacity: disabled ? 0.35 : 1,
-        cursor: disabled ? "not-allowed" : "pointer",
-      }}
-    >
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {direction === "left" ? (
-          <polyline points="15 18 9 12 15 6" />
-        ) : (
-          <polyline points="9 18 15 12 9 6" />
-        )}
-      </svg>
-    </button>
-  );
-}
-
 type PlayerTab = "stats" | "mastery" | "spirit" | "awards";
 type MasterySort = "grade" | "alpha";
 
@@ -1038,11 +993,6 @@ function RostersContent() {
     const first = teamsOfTab(tab)[0];
     if (first) selectTeam(first.slug);
   };
-  const stepTeam = (delta: number) => {
-    if (!selectedTeam || tabTeams.length <= 1) return;
-    const index = tabTeams.findIndex((team) => team.slug === selectedTeam.slug);
-    selectTeam(tabTeams[(index + delta + tabTeams.length) % tabTeams.length].slug);
-  };
 
   const tabs: { key: RostersTab; label: string; note?: string }[] = [
     ...(tournament ? [{ key: "tournament" as const, label: tournament.label.toUpperCase() }] : []),
@@ -1075,10 +1025,8 @@ function RostersContent() {
             <TeamSelector teams={tabTeams} selectedSlug={currentGroup.team.slug} onSelect={selectTeam} />
           </div>
 
-          {/* Team navigator */}
-          <div className="flex items-center justify-between gap-[16px]">
-            <ArrowButton direction="left" onClick={() => stepTeam(-1)} disabled={tabTeams.length <= 1} />
-
+          {/* DRAFT_LOCK §1: numele echipei, ca titlu; echipa se alege din taburi și din rândul de logo-uri. */}
+          <div className="flex items-center justify-center gap-[16px]">
             <div className="flex flex-1 items-center justify-center gap-[10px]">
               <h2
                 className="text-center text-[var(--text-primary)]"
@@ -1095,8 +1043,6 @@ function RostersContent() {
                 <RegionTag region={tournamentRegion(currentGroup.team.slug)!} />
               )}
             </div>
-
-            <ArrowButton direction="right" onClick={() => stepTeam(1)} disabled={tabTeams.length <= 1} />
           </div>
 
           {/* ROSTERS_SCOUTING §2: scouting-ul echipei, deasupra jucătorilor */}
