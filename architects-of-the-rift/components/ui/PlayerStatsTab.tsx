@@ -14,7 +14,6 @@ import {
   listStatCompetitions,
   listStatSplits,
   type ChampionStatLine,
-  type Competition,
   type GameStage,
   type PlayerStatSummary,
   type StatSelection,

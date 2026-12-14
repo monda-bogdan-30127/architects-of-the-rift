@@ -6,10 +6,10 @@ import type { Player } from "@/app/types/player";
 import { isActiveTrait, type PlayerTrait } from "@/app/types/playerTraits";
 import TraitChip from "@/components/ui/TraitChip";
 
-export const MAX_DEFINING_TRAITS = 3;
+const MAX_DEFINING_TRAITS = 3;
 
 /** Trait-urile active ale jucătorului, cele mai puternice primele (intensity 2 înaintea lui 1), maxim 3. */
-export function getDefiningTraits(player: Pick<Player, "traits"> | null | undefined): PlayerTrait[] {
+function getDefiningTraits(player: Pick<Player, "traits"> | null | undefined): PlayerTrait[] {
   return (player?.traits ?? [])
     .filter(isActiveTrait)
     .map((trait, index) => ({ trait, index }))

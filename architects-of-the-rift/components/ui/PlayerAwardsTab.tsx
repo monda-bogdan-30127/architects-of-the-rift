@@ -29,7 +29,7 @@ const teamLabel = (team: string) => teams.find((entry) => entry.slug === team ||
 const capitalize = (value: string) => `${value[0]?.toUpperCase() ?? ""}${value.slice(1)}`;
 
 /** „2027 Spring · LCS · All-Pro 1st Team (Cloud9)”. */
-export function formatAward(award: PlayerAward) {
+function formatAward(award: PlayerAward) {
   // INTERNATIONALS §5.4: turneele, „MSI 2027 · Champion (Gen.G)”.
   if (award.league.type === "international" && !award.split) {
     return `${competitionLabel(award.league)} ${award.year} · ${AWARD_LABELS[award.award] ?? award.award} (${teamLabel(award.team)})`;

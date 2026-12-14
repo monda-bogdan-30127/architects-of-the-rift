@@ -5,7 +5,7 @@ import RegionalStandings from "@/components/ui/RegionalStandings";
 
 // UI_FIXES_2 A1: același cadru pe Games Schedule, Rosters și Award Race. Coloanele laterale au exact lățimea
 // componentelor (sidebar 88, clasament 240), deci coloana centrală are 728 px pe toate paginile.
-export const DASHBOARD_GRID = "88px minmax(0, 1fr) 240px";
+const DASHBOARD_GRID = "88px minmax(0, 1fr) 240px";
 
 type DashboardLayoutProps = {
   header: React.ReactNode;

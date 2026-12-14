@@ -13,7 +13,7 @@ export const COMMS_COLORS: Record<CommsLevel, string> = {
   Elite: "var(--text-highlight)",
 };
 
-export const ADVICE_ICON: Record<TeamFitAdvice["level"], string> = { warning: "⚠", tip: "•", good: "✓" };
+const ADVICE_ICON: Record<TeamFitAdvice["level"], string> = { warning: "⚠", tip: "•", good: "✓" };
 export const ADVICE_COLOR: Record<TeamFitAdvice["level"], string> = {
   warning: "var(--warning)",
   tip: "var(--text-secondary)",
