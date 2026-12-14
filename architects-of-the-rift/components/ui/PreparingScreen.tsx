@@ -38,7 +38,7 @@ export default function PreparingScreen({ title, status, progress }: Props) {
         }
       `}</style>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/svg/rift's-architects-logo.svg" alt="Rift's Architects" style={{ width: 160, height: "auto" }} />
+      <img src="/svg/architects-of-the-rift-logo.svg" alt="Architects of the Rift" style={{ width: 160, height: "auto" }} />
       <h1 className="h1 text-[var(--text-primary)]">{title}</h1>
       <div className="flex w-[420px] flex-col items-center gap-[12px]">
         <div className="h-[6px] w-full overflow-hidden rounded-full" style={{ background: "var(--bg-surface)" }}>

@@ -297,8 +297,8 @@ export default function HomePage() {
                     }}
                   >
                     <Image
-                      src="/svg/rift's-architects-logo.svg"
-                      alt="Rift's Architects logo"
+                      src="/svg/architects-of-the-rift-logo.svg"
+                      alt="Architects of the Rift logo"
                       width={366}
                       height={72}
                       priority
@@ -357,7 +357,7 @@ export default function HomePage() {
               <div className="absolute inset-0" style={{ zIndex: 1 }}>
                 <Image
                   src="/pictures/start-page-picture.png"
-                  alt="Rift's Architects start page"
+                  alt="Architects of the Rift start page"
                   fill
                   priority
                   className="home-hero-image object-contain"
@@ -365,6 +365,16 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+
+          {/* ── Legal notice (CLEANUP §6) ───────────────────────────────── */}
+          <p
+            className="absolute bottom-[16px] left-1/2 w-full max-w-[960px] -translate-x-1/2 px-[24px] text-center"
+            style={{ fontSize: 10, lineHeight: 1.5, color: "var(--text-muted)" }}
+          >
+            Architects of the Rift was created under Riot Games&apos; &ldquo;Legal Jibber Jabber&rdquo; policy using
+            assets owned by Riot Games. Riot Games does not endorse or sponsor this project. Team names, logos and
+            player photos belong to their respective owners. This is a free, non-commercial fan project.
+          </p>
         </section>
       </PageContainer>
 
