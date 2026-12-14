@@ -1,0 +1,29 @@
+# CLEANUP §1: la fiecare push și pull request, typecheck + lint + validatorii (npm run check) și testele
+# (draft-scenarios, amprenta simulării, hash-ul pe mai multe split-uri; npm test).
+name: check
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: architects-of-the-rift
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: architects-of-the-rift/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test

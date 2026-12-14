@@ -12,6 +12,8 @@
     "test:international-formats": "npx tsx scripts/international-formats.ts",
     "test:qualification-race": "npx tsx scripts/qualification-race.ts",
     "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players && npm run test:international-formats && npm run test:qualification-race && npm run test:commit-journal && npm run test:archive-compaction",
+    "test": "tsx scripts/test.ts",
+    "baselines:update": "tsx scripts/test.ts --update",
     "matchups": "npx tsx scripts/matchups-report.ts",
     "photos:list": "node scripts/fetch-player-photos.mjs --list",
     "photos:convert": "node scripts/fetch-player-photos.mjs --convert",
@@ -32,7 +34,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "knip": "^6.56.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }
