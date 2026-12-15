@@ -11,7 +11,6 @@ import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader from "@/components/ui/PageHeader";
 import FormatDetails from "@/components/ui/FormatDetails";
 import InternationalSchedule from "@/components/ui/InternationalSchedule";
-import InternationalStandings from "@/components/ui/InternationalStandings";
 import PreparingScreen from "@/components/ui/PreparingScreen";
 import { EliminatedDialog, InternationalResultsDialog, QualificationDialog } from "@/components/ui/InternationalDialogs";
 import {
@@ -287,7 +286,6 @@ export function TournamentMode({
   return (
     <DashboardLayout
       region={record.state.teams[0]?.region ?? "lck"}
-      aside={<InternationalStandings state={record.state} view={view} seriesState={seriesState} controlledTeamSlug={controlledTeamSlug} />}
       header={
         <PageHeader
           label={label}

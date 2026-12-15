@@ -22,7 +22,11 @@ type Props = {
   controlledTeamSlug: string;
 };
 
-export default function InternationalStandings({ state, view, seriesState, controlledTeamSlug }: Props) {
+export default function InternationalStandings({ title, ...props }: Props & {
+  /** SPIRIT_VOLATILITY, anexa: „MSI 2027 Standings” deasupra etapelor, în stilul lui „Region Standings”. */
+  title: string;
+}) {
+  const { state, view, seriesState, controlledTeamSlug } = props;
   const phases = INTERNATIONAL_FORMATS[state.id].phases;
   const currentIndex = view.currentPhase ? phases.findIndex((phase) => phase.key === view.currentPhase) : phases.length - 1;
   // Etapa curentă sus, apoi cele de dinainte (cea mai recentă prima).
@@ -35,6 +39,10 @@ export default function InternationalStandings({ state, view, seriesState, contr
       data-international-standings
     >
       <div className="flex flex-col gap-[16px]">
+        <div className="flex flex-col gap-[12px]">
+          <h2 className="h2 text-[var(--text-primary)]" data-international-standings-title>{title}</h2>
+          <div className="h-px self-stretch" style={{ backgroundColor: "var(--border-default)" }} />
+        </div>
         {shown.map((phase, index) => (
           <div key={phase.key} className="flex flex-col gap-[12px]">
             {index > 0 && <div className="h-px self-stretch" style={{ backgroundColor: "var(--border-strong)" }} />}

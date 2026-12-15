@@ -47,7 +47,6 @@ import SpiritLogTab from "@/components/ui/SpiritLogTab";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { rostersHref } from "@/components/ui/TeamRosterLink";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
-import InternationalStandings from "@/components/ui/InternationalStandings";
 import { readInternationalRecord, readSeasonPhase, SEASON_PHASE_EVENT } from "@/app/utils/internationalStorage";
 import { resolveInternational, type InternationalState, type InternationalView } from "@/app/utils/internationalBracket";
 import type { Team } from "@/app/types/team";
@@ -1005,14 +1004,12 @@ function RostersContent() {
   const tournamentRegion = (slug: string) => tournament?.state.teams.find((team) => team.slug === slug)?.region ?? null;
 
   const dashboardLabel = getDashboardLabel(controlledTeam);
-  // §1: coloana din dreapta — liga echipei selectate (vederea sincronizată); în modul turneu, clasamentul turneului.
+  // §1: coloana din dreapta — liga echipei selectate (vederea sincronizată); în modul turneu, clasamentul turneului
+  // (din DashboardLayout, ca pe toate paginile).
   const standingsRegion = selectedTeam?.region.toLowerCase() ?? userRegion;
-  const aside = tournament ? (
-    <InternationalStandings state={tournament.state} view={tournament.view} seriesState={seriesState} controlledTeamSlug={controlledSlug} />
-  ) : undefined;
 
   return (
-    <DashboardLayout region={standingsRegion} aside={aside} header={<PageHeader label={dashboardLabel} title="Rosters" />}>
+    <DashboardLayout region={standingsRegion} header={<PageHeader label={dashboardLabel} title="Rosters" />}>
       {!save || !controlledTeam || !currentGroup ? (
         <p className="body-large text-[var(--text-secondary)]">
           No draft save found yet.

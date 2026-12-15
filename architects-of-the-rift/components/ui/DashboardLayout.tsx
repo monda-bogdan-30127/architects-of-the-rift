@@ -2,6 +2,8 @@
 
 import DashboardSidebar from "@/components/ui/DashboardSidebar";
 import RegionalStandings from "@/components/ui/RegionalStandings";
+import InternationalStandings from "@/components/ui/InternationalStandings";
+import { useActiveInternational } from "@/app/hooks/useActiveInternational";
 
 // UI_FIXES_2 A1: același cadru pe Games Schedule, Rosters și Award Race. Coloanele laterale au exact lățimea
 // componentelor (sidebar 88, clasament 240), deci coloana centrală are 728 px pe toate paginile.
@@ -11,11 +13,14 @@ type DashboardLayoutProps = {
   header: React.ReactNode;
   region: string;
   children: React.ReactNode;
-  /** INTERNATIONALS §5.2: coloana din dreapta în modul turneu (grupele, Swiss-ul, bracket-ul) în locul clasamentului. */
-  aside?: React.ReactNode;
 };
 
-export default function DashboardLayout({ header, region, children, aside }: DashboardLayoutProps) {
+/**
+ * Coloana din dreapta: cât ține o internațională, clasamentul turneului pe toate paginile dashboard-ului
+ * (SPIRIT_VOLATILITY, anexa; înainte, doar Games Schedule și Rosters); altfel „Region Standings”.
+ */
+export default function DashboardLayout({ header, region, children }: DashboardLayoutProps) {
+  const international = useActiveInternational();
   return (
     <main className="min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       <div
@@ -41,7 +46,17 @@ export default function DashboardLayout({ header, region, children, aside }: Das
         </div>
 
         <div style={{ position: "sticky", top: 16, alignSelf: "start" }}>
-          {aside ?? <RegionalStandings region={region} />}
+          {international === undefined ? null : international ? (
+            <InternationalStandings
+              title={`${international.label} Standings`}
+              state={international.state}
+              view={international.view}
+              seriesState={international.seriesState}
+              controlledTeamSlug={international.controlledTeamSlug}
+            />
+          ) : (
+            <RegionalStandings region={region} />
+          )}
         </div>
       </div>
     </main>
