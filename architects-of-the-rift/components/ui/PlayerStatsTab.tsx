@@ -3,7 +3,7 @@
 // PLAYTEST_1_FIXES §9.3 — Roster → STATS: selectorul (split, competiție, stage), sumarul și tabelul de campioni
 // (ca pe gol.gg, fără KP). Datele vin din jurnalul de joc, din arhiva pe split și din „Legacy” (gameLogStorage).
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getRegisteredChampionById } from "@/app/draft-engine/championRegistry";
 import {
   CAREER_SELECTION,
@@ -73,7 +73,9 @@ export function StatFilters({
   currentSplit,
   selection,
   onChange,
+  playerId,
 }: {
+  playerId?: string | null;
   sources: StatSources;
   currentSplit: CurrentSplit;
   selection: StatSelection;
@@ -97,8 +99,13 @@ export function StatFilters({
     return options;
   }, [sources, currentSplit]);
 
-  const competitions = useMemo(() => listStatCompetitions(sources, selection.split), [sources, selection.split]);
+  const competitions = useMemo(() => listStatCompetitions(sources, selection.split, playerId), [sources, selection.split, playerId]);
   const isLegacy = selection.split === LEGACY_SELECTION;
+  // Alt jucător fără jocuri în competiția aleasă: filtrul revine la All.
+  const competitionMissing = selection.competition !== "all" && !competitions.some((competition) => competitionKey(competition) === selection.competition);
+  useEffect(() => {
+    if (competitionMissing) onChange({ ...selection, competition: "all" });
+  }, [competitionMissing, onChange, selection]);
 
   return (
     <div className="flex flex-col gap-[6px]">

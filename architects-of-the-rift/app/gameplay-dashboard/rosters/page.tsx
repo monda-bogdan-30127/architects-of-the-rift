@@ -633,7 +633,7 @@ function PlayerCard({
                 />
               </div>
 
-              <StatFilters sources={sources} currentSplit={currentSplit} selection={selection} onChange={onSelectionChange} />
+              <StatFilters playerId={player?.id} sources={sources} currentSplit={currentSplit} selection={selection} onChange={onSelectionChange} />
               {summary ? <StatSummary summary={summary} /> : null}
               {/* Tabelul de campioni (§9.3), ca pe gol.gg, fără KP. */}
               {summary ? (

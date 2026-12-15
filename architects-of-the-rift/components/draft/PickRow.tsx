@@ -232,7 +232,7 @@ export default function PickRow({
             textOverflow: "ellipsis",
             textTransform: "uppercase",
           }}>
-            {roster?.[role] ? roster[role] : "—"}
+            {roster?.[role] ? (players.find((entry) => entry.id === roster[role])?.name ?? roster[role]) : "—"}
           </span>
           {showSpiritStatus && roster?.[role] ? <SpiritStatusBadges playerId={roster[role]!} compact /> : null}
 

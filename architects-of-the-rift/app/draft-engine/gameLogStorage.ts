@@ -598,15 +598,16 @@ export function listStatSplits(sources: StatSources): StatSplitEntry[] {
 }
 
 /** Competițiile cu date în selecția de split (fără „all”). */
-export function listStatCompetitions(sources: StatSources, splitSelection: string): Competition[] {
+/** Competițiile cu jocuri în selecție; cu `playerId`, doar cele în care jucătorul are jocuri (PLAYTEST_2 A4). */
+export function listStatCompetitions(sources: StatSources, splitSelection: string, playerId?: string | null): Competition[] {
   if (splitSelection === LEGACY_SELECTION) return [];
   const resolved = splitSelection === CURRENT_SPLIT_SELECTION ? sources.currentSplitKey : splitSelection;
   const matches = (key: string) => splitSelection === CAREER_SELECTION || key === resolved;
   const found = new Map<string, Competition>();
-  for (const row of sources.log) if (matches(splitKey(row.year, row.split))) found.set(competitionKey(row.competition), row.competition);
+  for (const row of sources.log) if (matches(splitKey(row.year, row.split)) && (!playerId || row.playerId === playerId)) found.set(competitionKey(row.competition), row.competition);
   for (const [key, split] of Object.entries(sources.archive)) {
     if (!matches(key)) continue;
-    for (const competition of Object.values(split.competitions)) found.set(competitionKey(competition.competition), competition.competition);
+    for (const competition of Object.values(split.competitions)) if (!playerId || competition.players[playerId]) found.set(competitionKey(competition.competition), competition.competition);
   }
   // Ligile înaintea turneelor internaționale.
   return [...found.values()].sort((a, b) => (a.type === b.type ? a.id.localeCompare(b.id) : a.type === "league" ? -1 : 1));

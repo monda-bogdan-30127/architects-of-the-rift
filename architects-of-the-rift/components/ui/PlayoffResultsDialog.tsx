@@ -41,7 +41,7 @@ export default function PlayoffResultsDialog({
   }
 
   const buttonLabel =
-    isFinal ? "MOVE TO THE NEXT SPLIT" : "MOVE TO NEXT ROUND";
+    isFinal ? "CONTINUE" : "MOVE TO NEXT ROUND";
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(11,11,15,0.40)] backdrop-blur-[4px] px-[16px]">
