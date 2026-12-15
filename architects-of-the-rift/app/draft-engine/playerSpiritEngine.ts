@@ -16,6 +16,7 @@ import { getResourceDemand } from "./championResource";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { setupLevel, teamSetupFor } from "./traitEffects";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
+import { calculateOverall } from "@/app/utils/playerUtils";
 import {
   SPIRIT_INITIAL_VALUE,
   SPIRIT_MIN,
@@ -42,9 +43,14 @@ const DELTA_SERIES_WIN          = +3;
 const DELTA_SERIES_LOSS         = -6;
 const DELTA_SWEEP_WIN           = +5;   // replaces series_win, not additive
 const DELTA_SWEEP_LOSS          = -10;  // replaces series_loss, not additive
-const DELTA_HIGH_SCORE          = +3;   // ≥ 7.5 in ≥ 2 games
-const DELTA_LOW_SCORE           = -5;   // ≤ 4.5 in ≥ 2 games
-const DELTA_GAME_MVP            = +1;   // per occurrence
+// SPIRIT_VOLATILITY §1: în locul notelor absolute (high_score +3 / low_score −5), nota față de așteptarea jucătorului.
+const DELTA_ABOVE_EXPECTATIONS        = +2;
+const DELTA_ABOVE_EXPECTATIONS_ROLE   = +3;   // jucătorii cu OVR < ROLE_PLAYER_OVR
+const DELTA_BELOW_EXPECTATIONS        = -3;
+const DELTA_BELOW_EXPECTATIONS_STAR   = -4;   // starii (OVR ≥ STAR_OVR)
+const STAR_OVR = 85;
+const ROLE_PLAYER_OVR = 75;
+const DELTA_GAME_MVP           = +1;   // per occurrence
 const DELTA_SERIES_MVP          = +4;
 const DELTA_COMFORT_PICKS       = +2;   // 2+ games on SS/S/A
 const DELTA_OFF_COMFORT         = -5;   // 2+ games on C/D in this series
@@ -81,14 +87,12 @@ const SHOTCALL_IGNORED_COMM    = 45;
 const DELTA_WELL_SUPPORTED     = +2;      // resource_hog de pe partea junglerului, serie câștigată
 const DELTA_NEGLECTED          = -2;      // resource_hog de pe partea opusă junglerului, serie pierdută
 
-// PLAYTEST_1_FIXES §2.5: pragurile pe percentile ale noii note (media ~6,5): notă mare = top ~15% (p85),
-// notă mică = ultimele ~15% (p15). Erau 7,5 / 4,5 pe nota veche (media 7,84): 64% / 0,1% din note.
-const HIGH_SCORE_THRESHOLD = 7.7;
-const LOW_SCORE_THRESHOLD  = 5.3;
-const HIGH_LOW_GAMES_NEEDED = 2;
-// §2.5: aceleași percentile pe notele învinșilor ca pe nota veche (7,0 ≈ p35, 5,5 ≈ p2).
-const CARRIED_ALONE_PERSONAL_THRESHOLD = 5.4;
-const CARRIED_ALONE_TEAMMATES_THRESHOLD = 4.4;
+// SPIRIT_VOLATILITY §1: pragurile sunt relative la nota așteptată a fiecărui jucător (rol + OVR, config
+// spirit.expectedScore): „sus” = expected + marjă, „jos” = expected − marjă (înainte: 7,7 / 5,3 absolut, PLAYTEST_1 §2.5).
+const EXPECTATION_GAMES_NEEDED = 2;
+// carried_alone: el cel puțin la nivelul lui (înainte: media ≥ 5,4), coechipierii în medie sub așteptări cu cel puțin
+// marja (înainte: media ≥ 4,4 absolut).
+const CARRIED_ALONE_PERSONAL_GAP = 0;
 
 const COMFORT_GAMES_NEEDED = 2;       // games on SS/S/A or C/D within a series
 const OFF_COMFORT_STREAK_LIMIT = 3;   // consecutive C/D games (cross-series)
@@ -104,14 +108,13 @@ const STREAK_LIMIT = 3;
 
 // ─── Hidden-trait modulation ────────────────────────────────────────────────
 //
-// composure ≥ 80 → all deltas × 0.8  (stoic, hard to rattle)
-// volatility ≥ 80 → all deltas × 1.3 (reactive, swings hard)
-// Both flags may apply simultaneously; effects multiply.
+// SPIRIT_VOLATILITY §6: continuu pentru toți (înainte: doar composure ≥ 80 × 0,8 și volatility ≥ 80 × 1,3):
+//   multiplier = clamp(1 + 0,6 × (volatility − 50) / 100 − 0,4 × (composure − 50) / 100, 0,7, 1,4)
 
-const COMPOSURE_THRESHOLD = 80;
-const VOLATILITY_THRESHOLD = 80;
-const COMPOSURE_MULTIPLIER = 0.8;
-const VOLATILITY_MULTIPLIER = 1.3;
+const VOLATILITY_WEIGHT = 0.6;
+const COMPOSURE_WEIGHT = 0.4;
+const PERSONALITY_MULTIPLIER_MIN = 0.7;
+const PERSONALITY_MULTIPLIER_MAX = 1.4;
 
 // ─── Asymmetric per-series cap ──────────────────────────────────────────────
 //
@@ -231,9 +234,18 @@ function buildEvent(
 
 // ─── Per-controlled-player computation ──────────────────────────────────────
 
+/** SPIRIT_VOLATILITY §1: nota medie a jucătorilor cu același OVR pe același rol (config spirit.expectedScore). */
+export function expectedScore(player: Player, role: Role): number {
+  const config = DRAFT_THINKING_CONFIG.spirit.expectedScore;
+  const line = config.byRole[role];
+  return line.a + line.b * (calculateOverall(player.stats) - config.median);
+}
+
 type PlayerGameRow = {
   gameNumber: number;
   score: number;
+  /** Nota față de așteptarea jucătorului pe rolul jucat (score − expected). */
+  gap: number;
   championId: string | null;
   role: Role;
   grade: ChampionMasteryGrade;
@@ -257,6 +269,7 @@ function buildPlayerGameRows(
     rows.push({
       gameNumber: game.gameNumber,
       score: entry.score,
+      gap: entry.score - expectedScore(player, entry.role),
       championId: entry.championId,
       role: entry.role,
       grade: getChampionGrade(player, entry.championId),
@@ -316,31 +329,41 @@ function applySeriesResult(
   return { wins, losses, isSweep, isWin, isLoss, isCloseLoss };
 }
 
-// ─── Trigger: score thresholds ──────────────────────────────────────────────
+// ─── Trigger: nota față de așteptări (SPIRIT_VOLATILITY §1) ─────────────────
 
-function applyScoreTriggers(
+const margin = () => DRAFT_THINKING_CONFIG.spirit.expectationMargin;
+const isAbove = (row: PlayerGameRow) => row.gap >= margin();
+const isBelow = (row: PlayerGameRow) => row.gap <= -margin();
+
+/**
+ * Peste / sub așteptări în ≥ 2 jocuri. Un star mediocru într-o victorie e sub presiune (−4); un jucător de rol care
+ * joacă peste nivelul lui e mulțumit (+3). Întoarce dacă a fost peste așteptări (pentru comfort_zone, §2).
+ */
+function applyExpectationTriggers(
   events: SpiritEvent[],
   playerId: string,
+  player: Player,
   rows: PlayerGameRow[],
   seriesId: string,
-): void {
-  const highCount = rows.filter((r) => r.score >= HIGH_SCORE_THRESHOLD).length;
-  const lowCount  = rows.filter((r) => r.score <= LOW_SCORE_THRESHOLD).length;
-
-  if (highCount >= HIGH_LOW_GAMES_NEEDED) {
+): { above: boolean; below: boolean } {
+  const ovr = calculateOverall(player.stats);
+  const above = rows.filter(isAbove).length >= EXPECTATION_GAMES_NEEDED;
+  const below = rows.filter(isBelow).length >= EXPECTATION_GAMES_NEEDED;
+  if (above) {
     events.push(buildEvent(
-      playerId, DELTA_HIGH_SCORE, "high_score",
-      `Strong scores in ${highCount} games`,
+      playerId, ovr < ROLE_PLAYER_OVR ? DELTA_ABOVE_EXPECTATIONS_ROLE : DELTA_ABOVE_EXPECTATIONS, "above_expectations",
+      "Playing above expectations",
       seriesId,
     ));
   }
-  if (lowCount >= HIGH_LOW_GAMES_NEEDED) {
+  if (below) {
     events.push(buildEvent(
-      playerId, DELTA_LOW_SCORE, "low_score",
-      `Weak scores in ${lowCount} games`,
+      playerId, ovr >= STAR_OVR ? DELTA_BELOW_EXPECTATIONS_STAR : DELTA_BELOW_EXPECTATIONS, "below_expectations",
+      "Under pressure: not playing to their level",
       seriesId,
     ));
   }
+  return { above, below };
 }
 
 // ─── Trigger: MVPs ──────────────────────────────────────────────────────────
@@ -413,10 +436,10 @@ function applyComfortTriggers(
     ));
   }
 
-  // Underperformance on signature — score ≤4.5 on SS/S/A champion hits harder
+  // Underperformance on signature — sub așteptări (§1) on SS/S/A champion hits harder
   // because the player expected to dominate on their best champ.
   const underperformSignature = rows.filter(
-    (r) => isComfortGrade(r.grade) && r.score <= LOW_SCORE_THRESHOLD,
+    (r) => isComfortGrade(r.grade) && isBelow(r),
   ).length;
   if (underperformSignature > 0) {
     events.push(buildEvent(
@@ -428,10 +451,10 @@ function applyComfortTriggers(
     ));
   }
 
-  // Overperformance on off-comfort — score ≥ HIGH_SCORE_THRESHOLD on C/D champion feels great
-  // because the player exceeded expectations on a stretch champion.
+  // Overperformance on off-comfort — peste așteptări (§1) pe un campion C/D: the player exceeded expectations
+  // on a stretch champion.
   const overperformOffComfort = rows.filter(
-    (r) => isOffComfortGrade(r.grade) && r.score >= HIGH_SCORE_THRESHOLD,
+    (r) => isOffComfortGrade(r.grade) && isAbove(r),
   ).length;
   if (overperformOffComfort > 0) {
     events.push(buildEvent(
@@ -767,8 +790,9 @@ function applyStreakBonus(
 
 // ─── Trigger: carried alone, lost ──────────────────────────────────────────
 //
-// If this player averaged ≥ CARRIED_ALONE_PERSONAL_THRESHOLD in a lost series while teammates averaged ≤ CARRIED_ALONE_TEAMMATES_THRESHOLD,
-// the player carried but the team failed.  Distinct frustration profile.
+// SPIRIT_VOLATILITY §1: într-o serie pierdută, jucătorul a jucat cel puțin la nivelul lui (media gap-ului ≥
+// CARRIED_ALONE_PERSONAL_GAP), iar coechipierii au fost în medie sub așteptări cu cel puțin marja.
+// The player carried but the team failed.  Distinct frustration profile.
 
 function applyCarriedAloneTrigger(
   events: SpiritEvent[],
@@ -779,13 +803,13 @@ function applyCarriedAloneTrigger(
 ): void {
   if (!isLoss || rows.length === 0) return;
 
-  const personalAvg = rows.reduce((s, r) => s + r.score, 0) / rows.length;
-  if (personalAvg < CARRIED_ALONE_PERSONAL_THRESHOLD) return;
+  const personalGap = rows.reduce((s, r) => s + r.gap, 0) / rows.length;
+  if (personalGap < CARRIED_ALONE_PERSONAL_GAP) return;
 
-  // Collect teammate scores from all games of the controlled side this player
+  // Collect teammate gaps (score − expected) from all games of the controlled side this player
   // played in.  A "teammate" is anyone on the same side, in the same game,
   // who is NOT this player.
-  const teammateScores: number[] = [];
+  const teammateGaps: number[] = [];
   for (const game of ctx.games) {
     const playerEntry = game.playerEntries.find((e) => e.playerId === playerId);
     if (!playerEntry) continue;
@@ -793,13 +817,15 @@ function applyCarriedAloneTrigger(
     for (const entry of game.playerEntries) {
       if (entry.playerId === playerId) continue;
       if (entry.side !== playerSide) continue;
-      teammateScores.push(entry.score);
+      const teammate = ctx.playersById.get(entry.playerId);
+      if (!teammate) continue;
+      teammateGaps.push(entry.score - expectedScore(teammate, entry.role));
     }
   }
-  if (teammateScores.length === 0) return;
+  if (teammateGaps.length === 0) return;
 
-  const teammateAvg = teammateScores.reduce((s, v) => s + v, 0) / teammateScores.length;
-  if (teammateAvg > CARRIED_ALONE_TEAMMATES_THRESHOLD) return;
+  const teammateGap = teammateGaps.reduce((s, v) => s + v, 0) / teammateGaps.length;
+  if (teammateGap > -margin()) return;
 
   events.push(buildEvent(
     playerId, DELTA_CARRIED_ALONE_LOST, "carried_alone_lost",
@@ -811,20 +837,22 @@ function applyCarriedAloneTrigger(
 // ─── Hidden-trait multiplier (composure / volatility) ──────────────────────
 //
 // Modulate the magnitude (not sign) of every delta event for a player
-// based on their personality.  Stoic players (composure ≥ 80) absorb hits
-// and highs more calmly; volatile players (volatility ≥ 80) swing harder.
-//
-// Both effects can compound (a stoic but volatile player → 0.8 × 1.3 = 1.04,
-// nearly neutral, which makes intuitive sense — emotional control offsets
-// reactivity).
+// based on their personality.  Stoic players (high composure) absorb hits
+// and highs more calmly; volatile players (high volatility) swing harder.
+// SPIRIT_VOLATILITY §6: continuu, pentru toți jucătorii.
+
+export function personalityMultiplier(player: Player | undefined): number {
+  const composure  = player?.advancedProfile?.hiddenTraits?.composure  ?? 50;
+  const volatility = player?.advancedProfile?.hiddenTraits?.volatility ?? 50;
+  return clamp(
+    1 + (VOLATILITY_WEIGHT * (volatility - 50)) / 100 - (COMPOSURE_WEIGHT * (composure - 50)) / 100,
+    PERSONALITY_MULTIPLIER_MIN,
+    PERSONALITY_MULTIPLIER_MAX,
+  );
+}
 
 function applyTraitMultiplier(events: SpiritEvent[], player: Player): SpiritEvent[] {
-  const composure  = player.advancedProfile?.hiddenTraits?.composure  ?? 50;
-  const volatility = player.advancedProfile?.hiddenTraits?.volatility ?? 50;
-
-  let multiplier = 1.0;
-  if (composure  >= COMPOSURE_THRESHOLD)  multiplier *= COMPOSURE_MULTIPLIER;
-  if (volatility >= VOLATILITY_THRESHOLD) multiplier *= VOLATILITY_MULTIPLIER;
+  const multiplier = personalityMultiplier(player);
 
   if (multiplier === 1.0) return events;
 
@@ -924,7 +952,7 @@ export function computeSeriesSpiritDeltas(
 
     const { isWin, isLoss } = applySeriesResult(events, playerId, rows, ctx.seriesId, ctx.bo);
 
-    applyScoreTriggers(events, playerId, rows, ctx.seriesId);
+    applyExpectationTriggers(events, playerId, player, rows, ctx.seriesId);
     applyMvpTriggers(events, playerId, rows, ctx.seriesMvpPlayerId, ctx.seriesId, isLoss);
     applyComfortTriggers(events, playerId, rows, ctx.seriesId);
     applyTraitTriggers(events, playerId, player, rows, ctx, isWin, isLoss);

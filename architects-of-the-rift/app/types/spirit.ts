@@ -15,8 +15,11 @@ export type SpiritReason =
   | "sweep_win"          // 2-0 in Bo3 or 3-0 in Bo5
   | "sweep_loss"         // 0-2 in Bo3 or 0-3 in Bo5
   | "close_loss_cushion" // lost 1-2 (Bo3) or 2-3 (Bo5) — fought through
-  | "high_score"         // ≥ 7.5 in ≥ 2 games
-  | "low_score"          // ≤ 4.5 in ≥ 2 games
+  | "high_score"         // (istoric) notă mare absolută în ≥ 2 jocuri; înlocuit de above_expectations
+  | "low_score"          // (istoric) notă mică absolută în ≥ 2 jocuri; înlocuit de below_expectations
+  // SPIRIT_VOLATILITY §1 — pragurile relative la nota așteptată a jucătorului (rol + OVR)
+  | "above_expectations" // ≥ expected + 1,0 în ≥ 2 jocuri
+  | "below_expectations" // ≤ expected − 1,0 în ≥ 2 jocuri
   | "game_mvp"           // awarded Game MVP in a game
   | "series_mvp"         // awarded Series MVP
   | "mvp_loss_cushion"   // Series MVP in a lost series

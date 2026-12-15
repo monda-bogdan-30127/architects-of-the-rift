@@ -888,5 +888,21 @@ export const DRAFT_THINKING_CONFIG = {
      * ~0,4–0,6, iar la 8 o echipă toată Motivated ar câștiga ~+20 de puncte.
      */
     phaseEffectScale: 3, // frozen: NEXT_STEPS 8 (cb95f7a)
+    /**
+     * SPIRIT_VOLATILITY §1: nota așteptată a unui jucător = a_rol + b_rol × (OVR − median), potrivită de
+     * scripts/spirit-expectations.ts pe 800 de jocuri AI vs AI (abaterea pe joc ~1,0). Doar Spirit-ul echipei userului
+     * o citește (pragurile „sub / peste așteptări” sunt expected ∓ expectationMargin).
+     */
+    expectedScore: {
+      median: 76, // tunable: scripts/spirit-expectations.ts
+      byRole: {
+        top: { a: 6.48, b: 0.051 }, // tunable: scripts/spirit-expectations.ts
+        jungle: { a: 6.53, b: 0.051 }, // tunable: scripts/spirit-expectations.ts
+        mid: { a: 6.48, b: 0.055 }, // tunable: scripts/spirit-expectations.ts
+        adc: { a: 6.34, b: 0.066 }, // tunable: scripts/spirit-expectations.ts
+        support: { a: 6.43, b: 0.051 }, // tunable: scripts/spirit-expectations.ts
+      },
+    },
+    expectationMargin: 1.0, // tunable: SPIRIT_VOLATILITY §1
   },
 } as const;

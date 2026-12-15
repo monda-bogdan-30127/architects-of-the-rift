@@ -45,6 +45,8 @@ const REASON_LABEL: Record<SpiritReason, string> = {
   close_loss_cushion:      "Close loss — fought hard",
   high_score:              "Strong scores",
   low_score:               "Weak scores",
+  above_expectations:      "Playing above expectations",
+  below_expectations:      "Under pressure",
   game_mvp:                "Game MVP",
   series_mvp:              "Series MVP",
   mvp_loss_cushion:        "Carried in a loss",
