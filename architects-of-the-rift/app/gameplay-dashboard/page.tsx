@@ -29,6 +29,7 @@ import { waitForPaint } from "@/app/utils/waitForPaint";
 import { whenOtherLeaguesDone } from "@/app/utils/otherLeaguesController";
 import { LEAGUE_REGIONS } from "@/app/utils/otherLeagues";
 import { recordRookieOfTheYear } from "@/app/draft-engine/awardsStorage";
+import { onSpiritSplitTransition } from "@/app/draft-engine/playerSpiritStorage";
 import { getMvpRace } from "@/app/draft-engine/awardsUtils";
 import FormatDetails from "@/components/ui/FormatDetails";
 import CoachMarks from "@/components/ui/CoachMarks";
@@ -189,6 +190,8 @@ export default function GameplayDashboardPage() {
       }
       writeSeasonPhase("split");
       incrementSplit();
+      // SPIRIT_VOLATILITY §4: oboseala scade la jumătate între split-uri, 0 în anul nou.
+      onSpiritSplitTransition(getCurrentSplitInfo());
       clearSplitKeys();
     });
     if (!saved) {

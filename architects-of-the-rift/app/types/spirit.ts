@@ -48,7 +48,12 @@ export type SpiritReason =
   | "trusted_follower"     // follower: leadership_boost × 1.5
   | "shotcall_ignored"     // shotcaller: serie pierdută, comunicarea medie a echipei < 45
   | "well_supported"       // resource_hog de pe partea junglerului, serie câștigată
-  | "neglected";           // resource_hog de pe partea opusă junglerului, serie pierdută
+  | "neglected"            // resource_hog de pe partea opusă junglerului, serie pierdută
+  // SPIRIT_VOLATILITY §2–§4
+  | "comfort_zone"         // Spirit ≥ 80 la începutul seriei, nimic personal pozitiv în serie
+  | "won_title"            // finală câștigată (titlul ligii sau al unei internaționale), toată echipa
+  | "lost_final"           // finală pierdută, toată echipa
+  | "tired";               // oboseala High la începutul seriei
 
 // ─── Spirit label ───────────────────────────────────────────────────────────
 
@@ -87,8 +92,12 @@ export type PlayerSpiritStore = {
   history: SpiritEvent[];                 // capped at 150
   streaks: Record<string, PlayerStreaks>; // playerId → cross-series state
   leadershipCycleCounter: number;         // incremented per controlled-team series
+  /** SPIRIT_VOLATILITY §4: oboseala pe jucător (crește pe serie, la jumătate între split-uri, 0 în anul nou). */
+  load: Record<string, number>;
   lastUpdatedAt: number;
 };
+
+export type FatigueLevel = "Low" | "Medium" | "High";
 
 // ─── Spirit modifier lookup (applied in matchSimulator) ─────────────────────
 

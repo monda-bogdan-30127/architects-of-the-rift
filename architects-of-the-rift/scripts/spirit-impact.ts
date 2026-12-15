@@ -45,7 +45,7 @@ const stride = Math.max(1, Math.floor(pairs.length / gameCount));
 function spiritStore(roster: Partial<Record<Role, string>>, value: (role: Role) => number): PlayerSpiritStore {
   const spirits: Record<string, number> = {};
   for (const role of ROLE_ORDER) if (roster[role]) spirits[roster[role]!] = value(role);
-  return { version: 1, spirits, history: [], streaks: {}, leadershipCycleCounter: 0, lastUpdatedAt: 0 };
+  return { version: 1, spirits, history: [], streaks: {}, leadershipCycleCounter: 0, load: {}, lastUpdatedAt: 0 };
 }
 
 function controlledWins(game: DraftGameState, series: ActiveDraftSeries, save: DraftSave, side: "blue" | "red") {

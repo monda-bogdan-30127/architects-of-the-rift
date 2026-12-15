@@ -46,8 +46,7 @@ import {
 import { getCurrentSplitInfo, incrementSplit } from "@/app/utils/splitHistoryStorage";
 import { createInitialSeries } from "@/app/draft-engine/draftEngine";
 import { simulateAiVsAiSeries } from "@/app/draft-engine/aiSeriesSimulator";
-import { readSpiritStore } from "@/app/draft-engine/playerSpiritStorage";
-import * as spiritStorage from "@/app/draft-engine/playerSpiritStorage";
+import { onSpiritSplitTransition, readSpiritLoad, readSpiritStore } from "@/app/draft-engine/playerSpiritStorage";
 import { SPIRIT_LABELS, type SpiritLabel } from "@/app/types/spirit";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import type { Role } from "@/app/types/champion";
@@ -112,9 +111,6 @@ const yearlyMotivatedAll: number[] = [];
 let yearMotivated: Record<string, boolean> = {};
 let yearSampled: Record<string, boolean> = {};
 const fatigueBySplit: number[] = [];
-
-type Optional = { readSpiritLoad?: (playerId: string) => number; onSpiritSplitTransition?: (next: { year: number; split: string }) => void };
-const optional = spiritStorage as unknown as Optional;
 
 function sampleAfterSeries(seriesId: string) {
   const spirit = readSpiritStore();
@@ -200,9 +196,9 @@ for (let yearIndex = 0; yearIndex < years; yearIndex += 1) {
     store.set("rift-series-state", "{}");
     for (const leagueRegion of INTERNATIONAL_REGIONS) playLeague(leagueRegion, state);
     if (playInternational(state)) internationalsPlayed += 1;
-    if (optional.readSpiritLoad) fatigueBySplit.push(rosterIds.reduce((sum, id) => sum + optional.readSpiritLoad!(id), 0) / rosterIds.length);
+    fatigueBySplit.push(rosterIds.reduce((sum, id) => sum + readSpiritLoad(id), 0) / rosterIds.length);
     incrementSplit();
-    optional.onSpiritSplitTransition?.(getCurrentSplitInfo());
+    onSpiritSplitTransition(getCurrentSplitInfo());
   }
   yearlyMotivatedAll.push(rosterIds.filter((id) => yearSampled[id] && yearMotivated[id]).length);
   process.stderr.write(`year ${yearIndex + 1}/${years} · ${((Date.now() - started) / 1000).toFixed(0)}s\n`);

@@ -904,5 +904,23 @@ export const DRAFT_THINKING_CONFIG = {
       },
     },
     expectationMargin: 1.0, // tunable: SPIRIT_VOLATILITY §1
+    /** SPIRIT_VOLATILITY §3: toate efectele seriei × factorul etapei, înainte de plafon (finala: plafonul negativ −20). */
+    stake: {
+      regular: 1.0, // tunable: SPIRIT_VOLATILITY §3
+      playoff: 1.25, // tunable: SPIRIT_VOLATILITY §3
+      international: 1.4, // tunable: SPIRIT_VOLATILITY §3
+      final: 1.5, // tunable: SPIRIT_VOLATILITY §3
+      finalNegativeCap: -20, // tunable: SPIRIT_VOLATILITY §3
+    },
+    /**
+     * SPIRIT_VOLATILITY §4: oboseala. Crește după fiecare serie jucată (× internationalFactor la internaționale), scade
+     * la jumătate între split-uri, 0 în anul nou. Medium de la `medium`, High de la `high`.
+     */
+    fatigue: {
+      perSeries: { 1: 0.5, 3: 1, 5: 1.5 }, // tunable: SPIRIT_VOLATILITY §4
+      internationalFactor: 1.2, // tunable: SPIRIT_VOLATILITY §4
+      medium: 10, // tunable: SPIRIT_VOLATILITY §8
+      high: 18, // tunable: SPIRIT_VOLATILITY §8
+    },
   },
 } as const;

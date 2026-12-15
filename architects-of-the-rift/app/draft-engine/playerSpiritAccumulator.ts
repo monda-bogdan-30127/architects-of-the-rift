@@ -157,18 +157,20 @@ export function flushSeriesToSpiritEngine(args: {
     currentSpirits:         spiritStore.spirits,
     currentStreaks:         spiritStore.streaks,
     leadershipCycleCounter: spiritStore.leadershipCycleCounter,
+    currentLoad:            spiritStore.load,
   };
 
   const deltaResults = computeSeriesSpiritDeltas(ctx);
 
   // Convert engine output to storage input.
   const inputs: SpiritDeltaInput[] = deltaResults
-    .filter((r) => r.events.length > 0)   // skip players with zero events
+    .filter((r) => r.events.length > 0 || r.newLoad !== undefined)   // skip players who didn't play
     .map((r) => ({
       playerId:        r.playerId,
       events:          r.events,
       newSpiritValue:  r.newValue,
       newStreaks:      r.newStreaks,
+      newLoad:         r.newLoad,
     }));
 
   // Even if no events fired, the controlled team played a series so the

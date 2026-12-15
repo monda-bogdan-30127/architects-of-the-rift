@@ -14,10 +14,13 @@ import {
   type PlayerSpiritStore,
   type SpiritEvent,
   type PlayerStreaks,
+  type FatigueLevel,
   type SpiritLabel,
   type SpiritLabelConfig,
 } from "@/app/types/spirit";
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
+import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
+import { SPLIT_ORDER, type CurrentSplit } from "@/app/utils/splitHistoryStorage";
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -44,6 +47,7 @@ function emptyStore(): PlayerSpiritStore {
     history: [],
     streaks: {},
     leadershipCycleCounter: 0,
+    load: {},
     lastUpdatedAt: 0,
   };
 }
@@ -125,12 +129,21 @@ function normalizeSpiritStore(raw: unknown): PlayerSpiritStore {
     }
   }
 
+  // SPIRIT_VOLATILITY §4: oboseala (lipsește în salvările de dinainte → 0)
+  const load: Record<string, number> = {};
+  if (r.load && typeof r.load === "object") {
+    for (const [playerId, value] of Object.entries(r.load)) {
+      if (isFiniteNumber(value) && value > 0) load[playerId] = value;
+    }
+  }
+
   return {
     version: 1,
     spirits,
     history,
     streaks,
     leadershipCycleCounter: isFiniteNumber(r.leadershipCycleCounter) ? r.leadershipCycleCounter : 0,
+    load,
     lastUpdatedAt:          isFiniteNumber(r.lastUpdatedAt)          ? r.lastUpdatedAt          : 0,
   };
 }
@@ -274,6 +287,7 @@ export type SpiritDeltaInput = {
   events: SpiritEvent[];          // events to append (already enriched)
   newSpiritValue: number;          // post-clamp value
   newStreaks: PlayerStreaks;       // updated streak state
+  newLoad?: number;                // SPIRIT_VOLATILITY §4 — oboseala după serie (lipsă = neschimbată)
 };
 
 /**
@@ -294,6 +308,7 @@ export function applySpiritDeltas(
   for (const input of inputs) {
     store.spirits[input.playerId] = clamp(input.newSpiritValue, SPIRIT_MIN, SPIRIT_MAX);
     store.streaks[input.playerId] = input.newStreaks;
+    if (input.newLoad !== undefined) store.load[input.playerId] = input.newLoad;
     for (const event of input.events) {
       store.history.push(event);
     }
@@ -308,6 +323,33 @@ export function applySpiritDeltas(
     store.history.splice(0, store.history.length - SPIRIT_HISTORY_CAP);
   }
 
+  writeSpiritStore(store);
+}
+
+// ─── SPIRIT_VOLATILITY §4: oboseala ─────────────────────────────────────────
+
+export function getFatigueLevel(load: number): FatigueLevel {
+  const { medium, high } = DRAFT_THINKING_CONFIG.spirit.fatigue;
+  if (load >= high) return "High";
+  if (load >= medium) return "Medium";
+  return "Low";
+}
+
+export function readSpiritLoad(playerId: string): number {
+  return readSpiritStore().load[playerId] ?? 0;
+}
+
+/**
+ * La trecerea în split-ul următor: oboseala scade la jumătate; în anul nou (primul split, după Worlds) ajunge la 0.
+ * Se apelează după incrementSplit (dashboard-ul, scripts/spirit-calibration.ts).
+ */
+export function onSpiritSplitTransition(next: CurrentSplit): void {
+  const store = readSpiritStore();
+  if (Object.keys(store.load).length === 0) return;
+  const newYear = next.split === SPLIT_ORDER[0];
+  for (const playerId of Object.keys(store.load)) {
+    store.load[playerId] = newYear ? 0 : store.load[playerId] / 2;
+  }
   writeSpiritStore(store);
 }
 

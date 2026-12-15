@@ -21,7 +21,9 @@ import {
   SPIRIT_INITIAL_VALUE,
   SPIRIT_MIN,
   SPIRIT_MAX,
+  getFatigueLevel,
 } from "./playerSpiritStorage";
+import { getInternationalIdFromSeriesId } from "./seriesMeta";
 import type {
   SpiritEvent,
   SpiritReason,
@@ -86,6 +88,14 @@ const DELTA_SHOTCALL_IGNORED   = -3;      // shotcaller, serie pierdută, comuni
 const SHOTCALL_IGNORED_COMM    = 45;
 const DELTA_WELL_SUPPORTED     = +2;      // resource_hog de pe partea junglerului, serie câștigată
 const DELTA_NEGLECTED          = -2;      // resource_hog de pe partea opusă junglerului, serie pierdută
+// SPIRIT_VOLATILITY §2–§4
+const DELTA_COMFORT_ZONE       = -2;      // Spirit 80–89 la începutul seriei, nimic personal pozitiv
+const DELTA_COMFORT_ZONE_HIGH  = -3;      // Spirit 90+
+const COMFORT_ZONE_SPIRIT      = 80;
+const COMFORT_ZONE_SPIRIT_HIGH = 90;
+const DELTA_WON_TITLE          = +6;      // finală câștigată, toată echipa
+const DELTA_LOST_FINAL         = -4;      // finală pierdută, toată echipa
+const DELTA_TIRED              = -1;      // oboseala High la începutul seriei
 
 // SPIRIT_VOLATILITY §1: pragurile sunt relative la nota așteptată a fiecărui jucător (rol + OVR, config
 // spirit.expectedScore): „sus” = expected + marjă, „jos” = expected − marjă (înainte: 7,7 / 5,3 absolut, PLAYTEST_1 §2.5).
@@ -194,6 +204,8 @@ export type SpiritSeriesContext = {
   currentStreaks: Record<string, PlayerStreaks>;
   /** From storage — increments by 1 each time controlled team plays a series. */
   leadershipCycleCounter: number;
+  /** SPIRIT_VOLATILITY §4 — oboseala fiecărui jucător la începutul seriei (lipsă = 0). */
+  currentLoad?: Record<string, number>;
 };
 
 export type SpiritDeltaResult = {
@@ -202,6 +214,8 @@ export type SpiritDeltaResult = {
   totalDelta: number;
   newValue: number;
   newStreaks: PlayerStreaks;
+  /** Oboseala după serie; lipsește dacă jucătorul n-a jucat seria. */
+  newLoad?: number;
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -862,6 +876,69 @@ function applyTraitMultiplier(events: SpiritEvent[], player: Player): SpiritEven
   }));
 }
 
+// ─── SPIRIT_VOLATILITY §3: miza seriei ──────────────────────────────────────
+
+export type SeriesStake = "regular" | "playoff" | "international" | "final";
+
+/**
+ * Etapa din id-ul seriei: finala unui playoff de ligă (`lck-playoff-gf-…` / `-final-`) sau a unei internaționale
+ * (bracket / knockout, `final` / `gf`); decider-ul GSL nu e o finală.
+ */
+export function seriesStakeOf(seriesId: string): SeriesStake {
+  const id = seriesId.toLowerCase();
+  if (getInternationalIdFromSeriesId(id)) {
+    return /^[a-z-]+-\d{4}-(bracket|knockout)-(final|gf)-/.test(id) ? "final" : "international";
+  }
+  if (/-playoff-(gf|final)-/.test(id)) return "final";
+  return id.includes("-playoff-") ? "playoff" : "regular";
+}
+
+function applyStake(events: SpiritEvent[], stake: SeriesStake): SpiritEvent[] {
+  const factor = DRAFT_THINKING_CONFIG.spirit.stake[stake];
+  if (factor === 1) return events;
+  return events.map((event) => ({ ...event, delta: Math.round(event.delta * factor) }));
+}
+
+/** Titlul (finală câștigată) sau finala pierdută, pentru fiecare jucător care a jucat-o. */
+function applyFinalTriggers(
+  events: SpiritEvent[],
+  playerId: string,
+  seriesId: string,
+  isWin: boolean,
+  isLoss: boolean,
+): void {
+  if (seriesStakeOf(seriesId) !== "final") return;
+  const international = getInternationalIdFromSeriesId(seriesId);
+  if (isWin) {
+    events.push(buildEvent(playerId, DELTA_WON_TITLE, "won_title", international ? "Won the tournament" : "Won the league title", seriesId));
+  } else if (isLoss) {
+    events.push(buildEvent(playerId, DELTA_LOST_FINAL, "lost_final", "Lost the final", seriesId));
+  }
+}
+
+// ─── SPIRIT_VOLATILITY §2: mulțumirea se tocește ────────────────────────────
+
+const PERSONAL_POSITIVE: SpiritReason[] = ["game_mvp", "series_mvp", "above_expectations", "playstyle_fulfilled"];
+
+function applyComfortZone(events: SpiritEvent[], playerId: string, startSpirit: number, seriesId: string): void {
+  if (startSpirit < COMFORT_ZONE_SPIRIT) return;
+  if (events.some((event) => PERSONAL_POSITIVE.includes(event.reason))) return;
+  events.push(buildEvent(
+    playerId, startSpirit >= COMFORT_ZONE_SPIRIT_HIGH ? DELTA_COMFORT_ZONE_HIGH : DELTA_COMFORT_ZONE, "comfort_zone",
+    "Comfortable: needs a new challenge",
+    seriesId,
+  ));
+}
+
+// ─── SPIRIT_VOLATILITY §4: oboseala ─────────────────────────────────────────
+
+/** Cât adaugă seria la oboseala fiecărui jucător care a jucat-o. */
+export function seriesLoad(bo: SeriesBestOf, seriesId: string): number {
+  const fatigue = DRAFT_THINKING_CONFIG.spirit.fatigue;
+  const base = fatigue.perSeries[bo] ?? 1;
+  return getInternationalIdFromSeriesId(seriesId) ? base * fatigue.internationalFactor : base;
+}
+
 // ─── Asymmetric cap & event reconciliation ──────────────────────────────────
 
 function getEffectiveCaps(currentSpirit: number): { positive: number; negative: number } {
@@ -882,11 +959,15 @@ function getEffectiveCaps(currentSpirit: number): { positive: number; negative: 
 function applyCapToEvents(
   events: SpiritEvent[],
   currentSpirit: number,
+  stake: SeriesStake,
 ): { totalDelta: number; events: SpiritEvent[] } {
   if (events.length === 0) return { totalDelta: 0, events: [] };
 
   const sumRaw = events.reduce((s, e) => s + e.delta, 0);
-  const { positive, negative } = getEffectiveCaps(currentSpirit);
+  const caps = getEffectiveCaps(currentSpirit);
+  const positive = caps.positive;
+  // SPIRIT_VOLATILITY §3: la finale, plafonul negativ crește (o finală pierdută poate durea mai mult).
+  const negative = stake === "final" ? Math.min(caps.negative, DRAFT_THINKING_CONFIG.spirit.stake.finalNegativeCap) : caps.negative;
   const cappedTotal = clamp(sumRaw, negative, positive);
 
   if (cappedTotal === sumRaw) {
@@ -932,6 +1013,9 @@ export function computeSeriesSpiritDeltas(
 ): SpiritDeltaResult[] {
   const perPlayerEvents = new Map<string, SpiritEvent[]>();
   const perPlayerStreakUpdate = new Map<string, PlayerStreaks>();
+  const perPlayerLoad = new Map<string, number>();
+  const stake = seriesStakeOf(ctx.seriesId);
+  const addedLoad = seriesLoad(ctx.bo, ctx.seriesId);
 
   // ── Per-player triggers (everything except leadership) ───────────────────
   for (const role of ["top", "jungle", "mid", "adc", "support"] as Role[]) {
@@ -959,6 +1043,14 @@ export function computeSeriesSpiritDeltas(
     applyDraftTraitTriggers(events, playerId, player, rows, ctx, isWin, isLoss);
     applyMacroTraitTriggers(events, playerId, player, ctx, isWin, isLoss);
     applyCarriedAloneTrigger(events, playerId, rows, isLoss, ctx);
+    applyFinalTriggers(events, playerId, ctx.seriesId, isWin, isLoss);
+
+    // SPIRIT_VOLATILITY §4: obosit la începutul seriei (High) → −1; seria se adaugă la oboseală.
+    const startLoad = ctx.currentLoad?.[playerId] ?? 0;
+    if (getFatigueLevel(startLoad) === "High") {
+      events.push(buildEvent(playerId, DELTA_TIRED, "tired", "Tired", ctx.seriesId));
+    }
+    perPlayerLoad.set(playerId, startLoad + addedLoad);
 
     const prevStreaks = ctx.currentStreaks[playerId] ?? emptyStreaks();
     const newOffComfort = updateOffComfortStreakAndApply(
@@ -975,6 +1067,9 @@ export function computeSeriesSpiritDeltas(
 
     // PLAYER_TRAITS §7.4: un signature_player resimte mai tare presiunea pe pool și campionii off-comfort.
     applySignatureScaling(events, player);
+
+    // SPIRIT_VOLATILITY §2: după toate trigger-ele (știm dacă a avut ceva personal pozitiv).
+    applyComfortZone(events, playerId, ctx.currentSpirits[playerId] ?? SPIRIT_INITIAL_VALUE, ctx.seriesId);
 
     // Apply hidden-trait multiplier AFTER all triggers have produced raw
     // events but BEFORE the cap (so the cap evaluates personality-adjusted
@@ -993,7 +1088,8 @@ export function computeSeriesSpiritDeltas(
 
   for (const [playerId, events] of perPlayerEvents.entries()) {
     const currentSpirit = ctx.currentSpirits[playerId] ?? SPIRIT_INITIAL_VALUE;
-    const { totalDelta, events: cappedEvents } = applyCapToEvents(events, currentSpirit);
+    // SPIRIT_VOLATILITY §3: miza (pe toate efectele seriei, și leadership-ul), apoi plafonul.
+    const { totalDelta, events: cappedEvents } = applyCapToEvents(applyStake(events, stake), currentSpirit, stake);
 
     const newValue = clamp(currentSpirit + totalDelta, SPIRIT_MIN, SPIRIT_MAX);
 
@@ -1011,6 +1107,7 @@ export function computeSeriesSpiritDeltas(
       totalDelta,
       newValue,
       newStreaks: perPlayerStreakUpdate.get(playerId) ?? emptyStreaks(),
+      newLoad: perPlayerLoad.get(playerId),
     });
   }
 
