@@ -112,7 +112,17 @@ let yearMotivated: Record<string, boolean> = {};
 let yearSampled: Record<string, boolean> = {};
 const fatigueBySplit: number[] = [];
 
-function sampleAfterSeries(seriesId: string) {
+// Evenimentele noi = cele de după ultimul eveniment văzut (istoricul e plafonat și id-urile seriilor se repetă între
+// split-uri, deci un filtru pe seriesId ar număra și evenimente vechi).
+let lastSeen: string | null = null;
+function newEvents(history: ReturnType<typeof readSpiritStore>["history"]) {
+  const keys = history.map((event) => JSON.stringify(event));
+  const index = lastSeen === null ? -1 : keys.lastIndexOf(lastSeen);
+  lastSeen = keys.length ? keys[keys.length - 1] : lastSeen;
+  return history.slice(index + 1);
+}
+
+function sampleAfterSeries() {
   const spirit = readSpiritStore();
   for (const id of rosterIds) {
     const value = spirit.spirits[id] ?? 65;
@@ -122,7 +132,7 @@ function sampleAfterSeries(seriesId: string) {
     yearSampled[id] = true;
   }
   samples += rosterIds.length;
-  for (const event of spirit.history.filter((entry) => entry.seriesId === seriesId)) {
+  for (const event of newEvents(spirit.history)) {
     reasons[event.reason] = (reasons[event.reason] ?? 0) + 1;
     if (event.reason === ("mental_slump" as string)) slumps += 1;
   }
@@ -139,7 +149,7 @@ function playControlled(definition: SeriesDefinition, state: SeriesState) {
   gamesPlayed += own + other;
   gamesWon += own;
   if (result.winnerTeamSlug === teamSlug) seriesWins += 1;
-  sampleAfterSeries(definition.id);
+  sampleAfterSeries();
 }
 
 function play(definition: SeriesDefinition, state: SeriesState) {

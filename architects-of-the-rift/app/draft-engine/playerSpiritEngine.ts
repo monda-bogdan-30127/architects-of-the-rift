@@ -21,6 +21,7 @@ import {
   SPIRIT_INITIAL_VALUE,
   SPIRIT_MIN,
   SPIRIT_MAX,
+  emptySpiritStatus,
   getFatigueLevel,
 } from "./playerSpiritStorage";
 import { getInternationalIdFromSeriesId } from "./seriesMeta";
@@ -28,7 +29,10 @@ import type {
   SpiritEvent,
   SpiritReason,
   PlayerStreaks,
+  PlayerSpiritStatus,
 } from "@/app/types/spirit";
+import { teams } from "@/app/data/teams";
+import { isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import type { SeriesBestOf } from "./draftTypes";
 
@@ -96,6 +100,21 @@ const COMFORT_ZONE_SPIRIT_HIGH = 90;
 const DELTA_WON_TITLE          = +6;      // finală câștigată, toată echipa
 const DELTA_LOST_FINAL         = -4;      // finală pierdută, toată echipa
 const DELTA_TIRED              = -1;      // oboseala High la începutul seriei
+// SPIRIT_VOLATILITY §5
+const DELTA_SLUMP              = -15;     // × multiplicatorul de personalitate, între SLUMP_MIN și SLUMP_MAX; fără plafon
+const SLUMP_DELTA_MIN          = -20;
+const SLUMP_DELTA_MAX          = -12;
+const DELTA_STILL_STRUGGLING   = -2;      // fiecare serie din slump
+const DELTA_BACK_ON_TRACK      = +3;      // la sfârșitul slump-ului
+const SLUMP_SERIES_MIN         = 3;
+const SLUMP_SERIES_MAX         = 5;
+const DELTA_HOMESICK           = -4;
+const DELTA_CRITICIZED         = -3;
+const DELTA_TEAM_TENSION       = -3;
+const DELTA_FAN_SUPPORT        = +3;
+const DELTA_MILESTONE          = +3;
+const HOMESICK_SERIES_IN_ROW   = 6;
+const MILESTONE_GAMES          = 100;
 
 // SPIRIT_VOLATILITY §1: pragurile sunt relative la nota așteptată a fiecărui jucător (rol + OVR, config
 // spirit.expectedScore): „sus” = expected + marjă, „jos” = expected − marjă (înainte: 7,7 / 5,3 absolut, PLAYTEST_1 §2.5).
@@ -206,6 +225,10 @@ export type SpiritSeriesContext = {
   leadershipCycleCounter: number;
   /** SPIRIT_VOLATILITY §4 — oboseala fiecărui jucător la începutul seriei (lipsă = 0). */
   currentLoad?: Record<string, number>;
+  /** SPIRIT_VOLATILITY §5 — starea personală (slump, contoare) la începutul seriei. */
+  currentStatus?: Record<string, PlayerSpiritStatus>;
+  /** Numărul absolut al split-ului (cooldown-ul slump-ului). */
+  splitNumber?: number;
 };
 
 export type SpiritDeltaResult = {
@@ -216,6 +239,10 @@ export type SpiritDeltaResult = {
   newStreaks: PlayerStreaks;
   /** Oboseala după serie; lipsește dacă jucătorul n-a jucat seria. */
   newLoad?: number;
+  /** SPIRIT_VOLATILITY §5 — starea personală după serie. */
+  newStatus: PlayerSpiritStatus;
+  /** A început un slump în seria asta (dialogul de după serie). */
+  slumpStarted: boolean;
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -939,6 +966,134 @@ export function seriesLoad(bo: SeriesBestOf, seriesId: string): number {
   return getInternationalIdFromSeriesId(seriesId) ? base * fatigue.internationalFactor : base;
 }
 
+// ─── SPIRIT_VOLATILITY §5: evenimentele personale ───────────────────────────
+
+/** Zarul determinist al unui eveniment: aceeași serie și același jucător dau mereu același rezultat (FNV-1a). */
+function roll(...parts: string[]): number {
+  let hash = 2166136261;
+  for (const char of parts.join(":")) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 2 ** 32;
+}
+
+function isStar(player: Player): boolean {
+  return calculateOverall(player.stats) >= STAR_OVR;
+}
+
+function isImportOnTeam(player: Player, teamSlug: string): boolean {
+  const region = teams.find((team) => team.slug === teamSlug)?.region.toLowerCase() ?? "";
+  return isLeagueRegion(region) && isImportForRegion(player, region);
+}
+
+/** Contoarele seriei și evenimentele mici ale unui jucător (§5.2), plus seriile din slump (§5.1). */
+function applyPersonalEvents(
+  events: SpiritEvent[],
+  playerId: string,
+  player: Player,
+  rows: PlayerGameRow[],
+  ctx: SpiritSeriesContext,
+  status: PlayerSpiritStatus,
+  result: { isWin: boolean; isCloseLoss: boolean; above: boolean; below: boolean },
+): PlayerSpiritStatus {
+  const chances = DRAFT_THINKING_CONFIG.spirit.smallEvents;
+  const gameMvps = rows.filter((row) => row.isGameMvp).length;
+  const wonTitle = result.isWin && seriesStakeOf(ctx.seriesId) === "final";
+  const next: PlayerSpiritStatus = {
+    ...status,
+    gamesPlayed: status.gamesPlayed + rows.length,
+    seriesInRow: status.seriesInRow + 1,
+    titles: status.titles + (wonTitle ? 1 : 0),
+    gameMvps: status.gameMvps + gameMvps,
+    recentBelow: [result.below, ...status.recentBelow].slice(0, 2),
+  };
+
+  // §5.1: o serie din slump. Un Game MVP sau o serie peste așteptări scurtează slump-ul cu încă o serie.
+  let slumpEnded = false;
+  if (status.slumpRemaining > 0) {
+    events.push(buildEvent(playerId, DELTA_STILL_STRUGGLING, "still_struggling", "Still struggling", ctx.seriesId));
+    const step = 1 + (gameMvps > 0 || result.above ? 1 : 0);
+    next.slumpRemaining = Math.max(0, status.slumpRemaining - step);
+    if (next.slumpRemaining === 0) {
+      slumpEnded = true;
+      events.push(buildEvent(playerId, DELTA_BACK_ON_TRACK, "back_on_track", "Back on track", ctx.seriesId));
+    }
+  }
+
+  // §5.2: importurile, la o internațională (departe de casă) sau după ≥ 6 serii la rând.
+  const abroad = getInternationalIdFromSeriesId(ctx.seriesId) !== null;
+  if (
+    (abroad || next.seriesInRow >= HOMESICK_SERIES_IN_ROW) &&
+    isImportOnTeam(player, ctx.controlledTeamSlug) &&
+    roll(ctx.seriesId, playerId, "homesick") < chances.homesick
+  ) {
+    events.push(buildEvent(playerId, DELTA_HOMESICK, "homesick", "Misses home", ctx.seriesId));
+  }
+  if (isStar(player) && result.below && roll(ctx.seriesId, playerId, "criticized") < chances.criticized) {
+    events.push(buildEvent(playerId, DELTA_CRITICIZED, "criticized", "Criticized in the media", ctx.seriesId));
+  }
+  if ((result.isCloseLoss || slumpEnded) && roll(ctx.seriesId, playerId, "fans") < chances.fanSupport) {
+    events.push(buildEvent(playerId, DELTA_FAN_SUPPORT, "fan_support", "Big support from the fans", ctx.seriesId));
+  }
+
+  // Milestone-ul nu e aleator: al 100-lea joc, primul titlu, primul Game MVP (cel mult unul pe serie).
+  const milestone =
+    status.gamesPlayed < MILESTONE_GAMES && next.gamesPlayed >= MILESTONE_GAMES ? "100th game"
+    : status.titles === 0 && next.titles > 0 ? "First title"
+    : status.gameMvps === 0 && next.gameMvps > 0 ? "First Game MVP"
+    : null;
+  if (milestone) {
+    events.push(buildEvent(playerId, DELTA_MILESTONE, "milestone", `Personal milestone: ${milestone}`, ctx.seriesId));
+  }
+  return next;
+}
+
+/** §5.2: doi shotcalleri sau ≥ 2 resource_hog printre cei care au jucat seria → tensiune, −3 la amândoi. */
+function applyTeamTension(perPlayerEvents: Map<string, SpiritEvent[]>, ctx: SpiritSeriesContext, played: string[]): void {
+  const withTrait = (trait: "shotcaller" | "resource_hog") =>
+    played.filter((id) => {
+      const player = ctx.playersById.get(id);
+      return player ? hasTrait(player, trait) : false;
+    });
+  const shotcallers = withTrait("shotcaller");
+  const pair = shotcallers.length >= 2 ? shotcallers.slice(0, 2) : withTrait("resource_hog").slice(0, 2);
+  if (pair.length < 2) return;
+  if (roll(ctx.seriesId, "team-tension") >= DRAFT_THINKING_CONFIG.spirit.smallEvents.teamTension) return;
+  const [first, second] = pair.map((id) => ctx.playersById.get(id)?.name ?? "a teammate");
+  for (const [index, playerId] of pair.entries()) {
+    perPlayerEvents.get(playerId)?.push(buildEvent(
+      playerId, DELTA_TEAM_TENSION, "team_tension",
+      `Tension in the team (with ${index === 0 ? second : first})`,
+      ctx.seriesId,
+    ));
+  }
+}
+
+/** §5.1: șansa de slump a unui jucător după seria asta (× factorii din spec). */
+function slumpChance(player: Player, status: PlayerSpiritStatus, load: number, stake: SeriesStake): number {
+  const composure = player.advancedProfile?.hiddenTraits?.composure ?? 50;
+  const volatility = player.advancedProfile?.hiddenTraits?.volatility ?? 50;
+  const fatigue = getFatigueLevel(load);
+  let chance = DRAFT_THINKING_CONFIG.spirit.slump.baseChance;
+  if (isStar(player)) chance *= 1.5;
+  if (fatigue === "Medium") chance *= 1.5;
+  if (fatigue === "High") chance *= 2.5;
+  if (status.recentBelow.some(Boolean)) chance *= 1.5;
+  if (composure < 40) chance *= 1.5;
+  if (composure > 75) chance *= 0.5;
+  if (volatility > 70) chance *= 1.3;
+  if (stake !== "regular") chance *= 1.3;
+  return chance;
+}
+
+/** Cât durează slump-ul: 3–5 serii, mai scurt cu composure mare (cu seed). */
+function slumpDuration(player: Player, seriesId: string): number {
+  const composure = player.advancedProfile?.hiddenTraits?.composure ?? 50;
+  const raw = SLUMP_SERIES_MAX - (2 * composure) / 100 + (roll(seriesId, player.id, "slump-length") - 0.5);
+  return clamp(Math.round(raw), SLUMP_SERIES_MIN, SLUMP_SERIES_MAX);
+}
+
 // ─── Asymmetric cap & event reconciliation ──────────────────────────────────
 
 function getEffectiveCaps(currentSpirit: number): { positive: number; negative: number } {
@@ -1014,6 +1169,8 @@ export function computeSeriesSpiritDeltas(
   const perPlayerEvents = new Map<string, SpiritEvent[]>();
   const perPlayerStreakUpdate = new Map<string, PlayerStreaks>();
   const perPlayerLoad = new Map<string, number>();
+  const perPlayerStatus = new Map<string, PlayerSpiritStatus>();
+  const played: string[] = [];
   const stake = seriesStakeOf(ctx.seriesId);
   const addedLoad = seriesLoad(ctx.bo, ctx.seriesId);
 
@@ -1027,16 +1184,19 @@ export function computeSeriesSpiritDeltas(
     const events: SpiritEvent[] = [];
     const rows = buildPlayerGameRows(ctx, playerId, player);
 
+    const status = ctx.currentStatus?.[playerId] ?? emptySpiritStatus();
     if (rows.length === 0) {
       // Player didn't appear in this series — skip (substitution / role-swap).
       perPlayerEvents.set(playerId, events);
       perPlayerStreakUpdate.set(playerId, ctx.currentStreaks[playerId] ?? emptyStreaks());
+      perPlayerStatus.set(playerId, { ...status, seriesInRow: 0 });
       continue;
     }
+    played.push(playerId);
 
-    const { isWin, isLoss } = applySeriesResult(events, playerId, rows, ctx.seriesId, ctx.bo);
+    const { isWin, isLoss, isCloseLoss } = applySeriesResult(events, playerId, rows, ctx.seriesId, ctx.bo);
 
-    applyExpectationTriggers(events, playerId, player, rows, ctx.seriesId);
+    const { above, below } = applyExpectationTriggers(events, playerId, player, rows, ctx.seriesId);
     applyMvpTriggers(events, playerId, rows, ctx.seriesMvpPlayerId, ctx.seriesId, isLoss);
     applyComfortTriggers(events, playerId, rows, ctx.seriesId);
     applyTraitTriggers(events, playerId, player, rows, ctx, isWin, isLoss);
@@ -1068,6 +1228,9 @@ export function computeSeriesSpiritDeltas(
     // PLAYER_TRAITS §7.4: un signature_player resimte mai tare presiunea pe pool și campionii off-comfort.
     applySignatureScaling(events, player);
 
+    // SPIRIT_VOLATILITY §5: seriile din slump, evenimentele mici, milestone-urile.
+    perPlayerStatus.set(playerId, applyPersonalEvents(events, playerId, player, rows, ctx, status, { isWin, isCloseLoss, above, below }));
+
     // SPIRIT_VOLATILITY §2: după toate trigger-ele (știm dacă a avut ceva personal pozitiv).
     applyComfortZone(events, playerId, ctx.currentSpirits[playerId] ?? SPIRIT_INITIAL_VALUE, ctx.seriesId);
 
@@ -1082,6 +1245,11 @@ export function computeSeriesSpiritDeltas(
 
   // ── Leadership influence (post player triggers, every 2 cycles) ──────────
   applyLeadershipTriggers(perPlayerEvents, ctx);
+  // SPIRIT_VOLATILITY §5.2: tensiunea din echipă (ca leadership-ul, fără multiplicatorul de personalitate).
+  applyTeamTension(perPlayerEvents, ctx, played);
+
+  // §5.1: cel mult un slump activ în roster (inclusiv unul care continuă după seria asta).
+  let rosterInSlump = [...perPlayerStatus.values()].some((status) => status.slumpRemaining > 0);
 
   // ── Apply asymmetric caps & build result ─────────────────────────────────
   const results: SpiritDeltaResult[] = [];
@@ -1091,7 +1259,26 @@ export function computeSeriesSpiritDeltas(
     // SPIRIT_VOLATILITY §3: miza (pe toate efectele seriei, și leadership-ul), apoi plafonul.
     const { totalDelta, events: cappedEvents } = applyCapToEvents(applyStake(events, stake), currentSpirit, stake);
 
-    const newValue = clamp(currentSpirit + totalDelta, SPIRIT_MIN, SPIRIT_MAX);
+    // §5.1: slump-ul vine după plafon (nu intră în el), doar la cei care au jucat, cu cooldown de un an.
+    const player = ctx.playersById.get(playerId);
+    let status = perPlayerStatus.get(playerId) ?? emptySpiritStatus();
+    const load = perPlayerLoad.get(playerId);
+    let slumpStarted = false;
+    const cooldown = DRAFT_THINKING_CONFIG.spirit.slump.cooldownSplits;
+    const cooledDown =
+      status.lastSlumpSplit === null || ctx.splitNumber === undefined || ctx.splitNumber - status.lastSlumpSplit >= cooldown;
+    if (
+      player && load !== undefined && !rosterInSlump && cooledDown &&
+      roll(ctx.seriesId, playerId, "slump") < slumpChance(player, status, load, stake)
+    ) {
+      slumpStarted = true;
+      rosterInSlump = true;
+      const delta = clamp(Math.round(DELTA_SLUMP * personalityMultiplier(player)), SLUMP_DELTA_MIN, SLUMP_DELTA_MAX);
+      cappedEvents.push(buildEvent(playerId, delta, "mental_slump", "Going through a rough patch mentally", ctx.seriesId));
+      status = { ...status, slumpRemaining: slumpDuration(player, ctx.seriesId), lastSlumpSplit: ctx.splitNumber ?? null };
+    }
+    const finalDelta = cappedEvents.reduce((sum, event) => sum + event.delta, 0);
+    const newValue = clamp(currentSpirit + (slumpStarted ? finalDelta : totalDelta), SPIRIT_MIN, SPIRIT_MAX);
 
     // Stamp newValue progressively across events so the UI can show the
     // running total if desired.
@@ -1104,10 +1291,12 @@ export function computeSeriesSpiritDeltas(
     results.push({
       playerId,
       events: stampedEvents,
-      totalDelta,
+      totalDelta: slumpStarted ? finalDelta : totalDelta,
       newValue,
       newStreaks: perPlayerStreakUpdate.get(playerId) ?? emptyStreaks(),
-      newLoad: perPlayerLoad.get(playerId),
+      newLoad: load,
+      newStatus: status,
+      slumpStarted,
     });
   }
 

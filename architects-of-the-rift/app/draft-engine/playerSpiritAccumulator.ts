@@ -27,6 +27,7 @@ import {
 } from "./playerSpiritStorage";
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import type { SeriesBestOf } from "./draftTypes";
+import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
 
 const SPIRIT_ACCUMULATOR_KEY = "rift-spirit-accumulator";
 
@@ -158,6 +159,8 @@ export function flushSeriesToSpiritEngine(args: {
     currentStreaks:         spiritStore.streaks,
     leadershipCycleCounter: spiritStore.leadershipCycleCounter,
     currentLoad:            spiritStore.load,
+    currentStatus:          spiritStore.status,
+    splitNumber:            getCurrentSplit(),
   };
 
   const deltaResults = computeSeriesSpiritDeltas(ctx);
@@ -171,11 +174,13 @@ export function flushSeriesToSpiritEngine(args: {
       newSpiritValue:  r.newValue,
       newStreaks:      r.newStreaks,
       newLoad:         r.newLoad,
+      newStatus:       r.newStatus,
     }));
 
   // Even if no events fired, the controlled team played a series so the
   // leadership cycle counter advances.
-  applySpiritDeltas(inputs, true);
+  const slump = deltaResults.find((r) => r.slumpStarted);
+  applySpiritDeltas(inputs, true, slump ? { playerId: slump.playerId, seriesId: args.seriesId } : null);
 
   clearSeriesEntry(args.seriesId);
 }

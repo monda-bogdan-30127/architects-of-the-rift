@@ -15,6 +15,7 @@ import {
   type SpiritEvent,
   type PlayerStreaks,
   type FatigueLevel,
+  type PlayerSpiritStatus,
   type SpiritLabel,
   type SpiritLabelConfig,
 } from "@/app/types/spirit";
@@ -40,6 +41,10 @@ function emptyStreaks(): PlayerStreaks {
   };
 }
 
+export function emptySpiritStatus(): PlayerSpiritStatus {
+  return { gamesPlayed: 0, seriesInRow: 0, titles: 0, gameMvps: 0, recentBelow: [], slumpRemaining: 0, lastSlumpSplit: null };
+}
+
 function emptyStore(): PlayerSpiritStore {
   return {
     version: 1,
@@ -48,6 +53,8 @@ function emptyStore(): PlayerSpiritStore {
     streaks: {},
     leadershipCycleCounter: 0,
     load: {},
+    status: {},
+    pendingSlump: null,
     lastUpdatedAt: 0,
   };
 }
@@ -69,6 +76,22 @@ function normalizeStreaks(raw: unknown): PlayerStreaks {
     offComfortGames: isFiniteNumber(r.offComfortGames) ? r.offComfortGames : 0,
     seriesWins:      isFiniteNumber(r.seriesWins)      ? r.seriesWins      : 0,
     seriesLosses:    isFiniteNumber(r.seriesLosses)    ? r.seriesLosses    : 0,
+  };
+}
+
+function normalizeStatus(raw: unknown): PlayerSpiritStatus {
+  const empty = emptySpiritStatus();
+  if (!raw || typeof raw !== "object") return empty;
+  const r = raw as Partial<PlayerSpiritStatus>;
+  const count = (value: unknown) => (isFiniteNumber(value) && value > 0 ? Math.floor(value) : 0);
+  return {
+    gamesPlayed: count(r.gamesPlayed),
+    seriesInRow: count(r.seriesInRow),
+    titles: count(r.titles),
+    gameMvps: count(r.gameMvps),
+    recentBelow: Array.isArray(r.recentBelow) ? r.recentBelow.slice(0, 2).map(Boolean) : [],
+    slumpRemaining: count(r.slumpRemaining),
+    lastSlumpSplit: isFiniteNumber(r.lastSlumpSplit) ? r.lastSlumpSplit : null,
   };
 }
 
@@ -137,6 +160,17 @@ function normalizeSpiritStore(raw: unknown): PlayerSpiritStore {
     }
   }
 
+  // SPIRIT_VOLATILITY §5: starea personală și slump-ul neanunțat
+  const status: Record<string, PlayerSpiritStatus> = {};
+  if (r.status && typeof r.status === "object") {
+    for (const [playerId, value] of Object.entries(r.status)) status[playerId] = normalizeStatus(value);
+  }
+  const pending = r.pendingSlump;
+  const pendingSlump =
+    pending && typeof pending === "object" && typeof pending.playerId === "string" && typeof pending.seriesId === "string"
+      ? { playerId: pending.playerId, seriesId: pending.seriesId }
+      : null;
+
   return {
     version: 1,
     spirits,
@@ -144,6 +178,8 @@ function normalizeSpiritStore(raw: unknown): PlayerSpiritStore {
     streaks,
     leadershipCycleCounter: isFiniteNumber(r.leadershipCycleCounter) ? r.leadershipCycleCounter : 0,
     load,
+    status,
+    pendingSlump,
     lastUpdatedAt:          isFiniteNumber(r.lastUpdatedAt)          ? r.lastUpdatedAt          : 0,
   };
 }
@@ -288,6 +324,7 @@ export type SpiritDeltaInput = {
   newSpiritValue: number;          // post-clamp value
   newStreaks: PlayerStreaks;       // updated streak state
   newLoad?: number;                // SPIRIT_VOLATILITY §4 — oboseala după serie (lipsă = neschimbată)
+  newStatus?: PlayerSpiritStatus;  // §5 — starea personală după serie
 };
 
 /**
@@ -300,6 +337,7 @@ export type SpiritDeltaInput = {
 export function applySpiritDeltas(
   inputs: SpiritDeltaInput[],
   leadershipCycleIncrement: boolean,
+  pendingSlump: PlayerSpiritStore["pendingSlump"] = null,
 ): void {
   if (inputs.length === 0 && !leadershipCycleIncrement) return;
 
@@ -309,6 +347,7 @@ export function applySpiritDeltas(
     store.spirits[input.playerId] = clamp(input.newSpiritValue, SPIRIT_MIN, SPIRIT_MAX);
     store.streaks[input.playerId] = input.newStreaks;
     if (input.newLoad !== undefined) store.load[input.playerId] = input.newLoad;
+    if (input.newStatus) store.status[input.playerId] = input.newStatus;
     for (const event of input.events) {
       store.history.push(event);
     }
@@ -317,6 +356,8 @@ export function applySpiritDeltas(
   if (leadershipCycleIncrement) {
     store.leadershipCycleCounter += 1;
   }
+  // §5.1: dialogul apare o singură dată, pentru ultimul slump început.
+  if (pendingSlump) store.pendingSlump = pendingSlump;
 
   // Cap history at SPIRIT_HISTORY_CAP — drop oldest first.
   if (store.history.length > SPIRIT_HISTORY_CAP) {
@@ -345,11 +386,26 @@ export function readSpiritLoad(playerId: string): number {
  */
 export function onSpiritSplitTransition(next: CurrentSplit): void {
   const store = readSpiritStore();
-  if (Object.keys(store.load).length === 0) return;
+  if (Object.keys(store.load).length === 0 && Object.keys(store.status).length === 0) return;
   const newYear = next.split === SPLIT_ORDER[0];
   for (const playerId of Object.keys(store.load)) {
     store.load[playerId] = newYear ? 0 : store.load[playerId] / 2;
   }
+  // §5.2: „serii la rând” se numără în split.
+  for (const status of Object.values(store.status)) status.seriesInRow = 0;
+  writeSpiritStore(store);
+}
+
+// ─── SPIRIT_VOLATILITY §5: starea personală ─────────────────────────────────
+
+export function readPendingSlump(): PlayerSpiritStore["pendingSlump"] {
+  return readSpiritStore().pendingSlump;
+}
+
+export function clearPendingSlump(): void {
+  const store = readSpiritStore();
+  if (!store.pendingSlump) return;
+  store.pendingSlump = null;
   writeSpiritStore(store);
 }
 

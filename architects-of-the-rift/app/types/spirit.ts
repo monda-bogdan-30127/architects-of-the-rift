@@ -53,7 +53,16 @@ export type SpiritReason =
   | "comfort_zone"         // Spirit ≥ 80 la începutul seriei, nimic personal pozitiv în serie
   | "won_title"            // finală câștigată (titlul ligii sau al unei internaționale), toată echipa
   | "lost_final"           // finală pierdută, toată echipa
-  | "tired";               // oboseala High la începutul seriei
+  | "tired"                // oboseala High la începutul seriei
+  // SPIRIT_VOLATILITY §5 — evenimentele personale
+  | "mental_slump"         // slump-ul mental (rar, mare; în afara plafonului)
+  | "still_struggling"     // fiecare serie din slump
+  | "back_on_track"        // sfârșitul slump-ului
+  | "homesick"             // import, la o internațională sau după ≥ 6 serii la rând
+  | "criticized"           // star sub așteptări, și în victorii
+  | "team_tension"         // doi shotcalleri sau ≥ 2 resource_hog în roster
+  | "fan_support"          // după o serie pierdută strâns sau după un slump
+  | "milestone";           // al 100-lea joc, primul titlu, primul Game MVP
 
 // ─── Spirit label ───────────────────────────────────────────────────────────
 
@@ -94,7 +103,26 @@ export type PlayerSpiritStore = {
   leadershipCycleCounter: number;         // incremented per controlled-team series
   /** SPIRIT_VOLATILITY §4: oboseala pe jucător (crește pe serie, la jumătate între split-uri, 0 în anul nou). */
   load: Record<string, number>;
+  /** SPIRIT_VOLATILITY §5: starea personală (slump, contoarele pentru evenimente). */
+  status: Record<string, PlayerSpiritStatus>;
+  /** §5.1: slump-ul început după ultima serie, încă neanunțat userului (dialogul de după serie). */
+  pendingSlump: { playerId: string; seriesId: string } | null;
   lastUpdatedAt: number;
+};
+
+export type PlayerSpiritStatus = {
+  /** Jocurile jucate cu echipa userului (pentru milestone-ul de 100). */
+  gamesPlayed: number;
+  /** Serii jucate la rând în split (homesick după ≥ 6); 0 la trecerea între split-uri. */
+  seriesInRow: number;
+  titles: number;
+  gameMvps: number;
+  /** below_expectations în ultimele serii jucate, cea mai recentă prima (cel mult 2). */
+  recentBelow: boolean[];
+  /** Seriile rămase din slump; 0 = fără slump. */
+  slumpRemaining: number;
+  /** Numărul absolut al split-ului în care a început ultimul slump (cooldown 1 an). */
+  lastSlumpSplit: number | null;
 };
 
 export type FatigueLevel = "Low" | "Medium" | "High";

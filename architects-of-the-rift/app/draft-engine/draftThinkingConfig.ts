@@ -922,5 +922,20 @@ export const DRAFT_THINKING_CONFIG = {
       medium: 10, // tunable: SPIRIT_VOLATILITY §8
       high: 18, // tunable: SPIRIT_VOLATILITY §8
     },
+    /**
+     * SPIRIT_VOLATILITY §5.1: șansa de slump pe jucător și serie (× factorii din §5.1), aleasă pentru ~1 slump pe an
+     * în roster. Durata: 3–5 serii, mai scurtă cu composure mare.
+     */
+    slump: {
+      baseChance: 0.004, // tunable: SPIRIT_VOLATILITY §8
+      cooldownSplits: 3, // tunable: SPIRIT_VOLATILITY §5.1 (1 an)
+    },
+    /** §5.2: șansa fiecărui eveniment mic, când condiția lui e îndeplinită (milestone-ul nu e aleator). */
+    smallEvents: {
+      homesick: 0.04, // tunable: SPIRIT_VOLATILITY §8
+      criticized: 0.3, // tunable: SPIRIT_VOLATILITY §8
+      teamTension: 0.03, // tunable: SPIRIT_VOLATILITY §8
+      fanSupport: 0.3, // tunable: SPIRIT_VOLATILITY §8
+    },
   },
 } as const;

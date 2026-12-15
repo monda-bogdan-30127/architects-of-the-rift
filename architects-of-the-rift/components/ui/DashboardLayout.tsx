@@ -3,6 +3,7 @@
 import DashboardSidebar from "@/components/ui/DashboardSidebar";
 import RegionalStandings from "@/components/ui/RegionalStandings";
 import InternationalStandings from "@/components/ui/InternationalStandings";
+import SlumpDialog from "@/components/ui/SlumpDialog";
 import { useActiveInternational } from "@/app/hooks/useActiveInternational";
 
 // UI_FIXES_2 A1: același cadru pe Games Schedule, Rosters și Award Race. Coloanele laterale au exact lățimea
@@ -59,6 +60,8 @@ export default function DashboardLayout({ header, region, children }: DashboardL
           )}
         </div>
       </div>
+      {/* SPIRIT_VOLATILITY §5.1: slump-ul început în ultima serie, înaintea oricărui alt dialog. */}
+      <SlumpDialog />
     </main>
   );
 }
