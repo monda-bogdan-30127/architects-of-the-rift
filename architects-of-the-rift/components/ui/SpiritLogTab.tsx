@@ -19,17 +19,22 @@
 "use client";
 
 import InfoTip from "@/components/ui/InfoTip";
+import Button from "@/components/ui/Button";
 import { readStorageItem } from "@/app/utils/safeStorage";
+import { canTalk, talkToPlayer } from "@/app/draft-engine/playerSpiritTalk";
 
 import { useEffect, useMemo, useState } from "react";
 import { teams } from "@/app/data/teams";
 import {
+  getFatigueLevel,
   getSpirit,
   getSpiritHistoryForPlayer,
+  getSpiritStatus,
+  readSpiritLoad,
   SPIRIT_MIN,
   SPIRIT_MAX,
 } from "@/app/draft-engine/playerSpiritStorage";
-import type { SpiritEvent, SpiritReason } from "@/app/types/spirit";
+import type { FatigueLevel, SpiritEvent, SpiritReason } from "@/app/types/spirit";
 
 type Props = {
   playerId: string;
@@ -59,6 +64,8 @@ const REASON_LABEL: Record<SpiritReason, string> = {
   team_tension:            "Tension in the team",
   fan_support:             "Fan support",
   milestone:               "Personal milestone",
+  talk_good:               "Had a good talk",
+  talk_bad:                "The talk didn't go well",
   game_mvp:                "Game MVP",
   series_mvp:              "Series MVP",
   mvp_loss_cushion:        "Carried in a loss",
@@ -93,6 +100,8 @@ const LEADERSHIP_REASONS = new Set<SpiritReason>(["leadership_boost", "leadershi
 
 type FeedRow =
   | { kind: "leadership"; event: SpiritEvent }
+  /** SPIRIT_VOLATILITY §7: evenimentele fără serie (discuția). */
+  | { kind: "talk"; event: SpiritEvent }
   | { kind: "series"; seriesId: string; opponentSlug: string | null; totalDelta: number; events: SpiritEvent[] };
 
 function teamSlugFromSeriesId(seriesId: string, controlledTeamSlug: string): string | null {
@@ -114,37 +123,41 @@ function buildFeedRows(events: SpiritEvent[], controlledTeamSlug: string): FeedR
   // (1. EVENT, 2. EVENT…) because that reads more naturally.
   const reversed = [...events].reverse();
   const rows: FeedRow[] = [];
-  let currentSeriesGroup: { seriesId: string; events: SpiritEvent[] } | null = null;
+  // Grupul seriei în curs. Leadership-ul unei serii stă deasupra ei, dar nu o rupe în două (SPIRIT_VOLATILITY §5:
+  // tensiunea din echipă și slump-ul vin după leadership în istoric).
+  const group: { seriesId: string | null; events: SpiritEvent[]; leadership: SpiritEvent[] } = {
+    seriesId: null,
+    events: [],
+    leadership: [],
+  };
 
   function flushSeriesGroup() {
-    if (!currentSeriesGroup) return;
-    const ordered = [...currentSeriesGroup.events].reverse();   // chronological inside group
-    const totalDelta = ordered.reduce((s, e) => s + e.delta, 0);
-    rows.push({
-      kind: "series",
-      seriesId: currentSeriesGroup.seriesId,
-      opponentSlug: teamSlugFromSeriesId(currentSeriesGroup.seriesId, controlledTeamSlug),
-      totalDelta,
-      events: ordered,
-    });
-    currentSeriesGroup = null;
+    for (const event of group.leadership) rows.push({ kind: "leadership", event });
+    if (group.seriesId !== null && group.events.length > 0) {
+      const ordered = [...group.events].reverse();   // chronological inside group
+      rows.push({
+        kind: "series",
+        seriesId: group.seriesId,
+        opponentSlug: teamSlugFromSeriesId(group.seriesId, controlledTeamSlug),
+        totalDelta: ordered.reduce((s, e) => s + e.delta, 0),
+        events: ordered,
+      });
+    }
+    group.seriesId = null;
+    group.events = [];
+    group.leadership = [];
   }
 
   for (const event of reversed) {
-    if (LEADERSHIP_REASONS.has(event.reason)) {
+    if (!event.seriesId) {
       flushSeriesGroup();
-      rows.push({ kind: "leadership", event });
+      rows.push({ kind: "talk", event });
       continue;
     }
-
-    const seriesId = event.seriesId ?? "unknown";
-
-    if (currentSeriesGroup && currentSeriesGroup.seriesId === seriesId) {
-      currentSeriesGroup.events.push(event);
-    } else {
-      flushSeriesGroup();
-      currentSeriesGroup = { seriesId, events: [event] };
-    }
+    if (group.seriesId !== event.seriesId) flushSeriesGroup();
+    group.seriesId = event.seriesId;
+    if (LEADERSHIP_REASONS.has(event.reason)) group.leadership.push(event);
+    else group.events.push(event);
   }
   flushSeriesGroup();
 
@@ -258,11 +271,18 @@ function deltaColor(value: number): string {
 export default function SpiritLogTab({ playerId }: Props) {
   const [spirit, setSpirit] = useState<number>(() => getSpirit(playerId));
   const [events, setEvents] = useState<SpiritEvent[]>(() => getSpiritHistoryForPlayer(playerId));
+  // SPIRIT_VOLATILITY §9: oboseala, slump-ul și discuția din split.
+  const [fatigue, setFatigue] = useState<FatigueLevel>("Low");
+  const [slumpRemaining, setSlumpRemaining] = useState(0);
+  const [talkAvailable, setTalkAvailable] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
       setSpirit(getSpirit(playerId));
       setEvents(getSpiritHistoryForPlayer(playerId));
+      setFatigue(getFatigueLevel(readSpiritLoad(playerId)));
+      setSlumpRemaining(getSpiritStatus(playerId).slumpRemaining);
+      setTalkAvailable(canTalk(playerId));
     };
     refresh();
 
@@ -303,6 +323,24 @@ export default function SpiritLogTab({ playerId }: Props) {
         What raises and lowers Spirit <InfoTip term="spirit" size={12} />
       </p>
 
+      <div data-spirit-state style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, fontFamily: '"Spiegel", sans-serif', fontSize: 13 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 6, color: fatigue === "High" ? "var(--warning)" : "var(--text-primary)" }}>
+            Fatigue: {fatigue} <InfoTip term="fatigue" size={12} />
+          </span>
+          {slumpRemaining > 0 && (
+            <span style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--danger)" }}>
+              Slump: {slumpRemaining} series left <InfoTip term="slump" size={12} />
+            </span>
+          )}
+        </div>
+        <span title={talkAvailable ? "Once per split for each player" : "Talked this split"}>
+          <Button variant="secondary" disabled={!talkAvailable} onClick={() => talkToPlayer(playerId)}>
+            {talkAvailable ? "Talk" : "Talked this split"}
+          </Button>
+        </span>
+      </div>
+
       {feedRows.length === 0 && (
         <p
           style={{
@@ -317,6 +355,30 @@ export default function SpiritLogTab({ playerId }: Props) {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         {feedRows.map((row, i) => {
+          if (row.kind === "talk") {
+            return (
+              <div
+                key={`talk-${row.event.timestamp}-${i}`}
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingTop: 8, paddingBottom: 8 }}
+              >
+                <span
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    letterSpacing: "0.08em",
+                    color: "var(--text-secondary)",
+                    textTransform: "uppercase",
+                    fontFamily: '"Spiegel", sans-serif',
+                  }}
+                >
+                  {row.event.details ?? REASON_LABEL[row.event.reason]}
+                </span>
+                <span style={{ fontSize: 14, fontWeight: 700, color: deltaColor(row.event.delta), fontFamily: '"Spiegel", sans-serif' }}>
+                  {formatDelta(row.event.delta)}
+                </span>
+              </div>
+            );
+          }
           if (row.kind === "leadership") {
             return (
               <div

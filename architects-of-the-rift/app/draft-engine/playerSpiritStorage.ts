@@ -42,7 +42,7 @@ function emptyStreaks(): PlayerStreaks {
 }
 
 export function emptySpiritStatus(): PlayerSpiritStatus {
-  return { gamesPlayed: 0, seriesInRow: 0, titles: 0, gameMvps: 0, recentBelow: [], slumpRemaining: 0, lastSlumpSplit: null };
+  return { gamesPlayed: 0, seriesInRow: 0, titles: 0, gameMvps: 0, recentBelow: [], slumpRemaining: 0, lastSlumpSplit: null, talkedSplit: null };
 }
 
 function emptyStore(): PlayerSpiritStore {
@@ -92,6 +92,7 @@ function normalizeStatus(raw: unknown): PlayerSpiritStatus {
     recentBelow: Array.isArray(r.recentBelow) ? r.recentBelow.slice(0, 2).map(Boolean) : [],
     slumpRemaining: count(r.slumpRemaining),
     lastSlumpSplit: isFiniteNumber(r.lastSlumpSplit) ? r.lastSlumpSplit : null,
+    talkedSplit: isFiniteNumber(r.talkedSplit) ? r.talkedSplit : null,
   };
 }
 
@@ -397,6 +398,10 @@ export function onSpiritSplitTransition(next: CurrentSplit): void {
 }
 
 // ─── SPIRIT_VOLATILITY §5: starea personală ─────────────────────────────────
+
+export function getSpiritStatus(playerId: string): PlayerSpiritStatus {
+  return readSpiritStore().status[playerId] ?? emptySpiritStatus();
+}
 
 export function readPendingSlump(): PlayerSpiritStore["pendingSlump"] {
   return readSpiritStore().pendingSlump;

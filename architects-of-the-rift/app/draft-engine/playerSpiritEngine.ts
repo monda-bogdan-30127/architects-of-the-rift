@@ -115,6 +115,15 @@ const DELTA_FAN_SUPPORT        = +3;
 const DELTA_MILESTONE          = +3;
 const HOMESICK_SERIES_IN_ROW   = 6;
 const MILESTONE_GAMES          = 100;
+// SPIRIT_VOLATILITY §7 — discuția
+const DELTA_TALK_SLUMP         = +4;      // în slump, plus seriile rămase − TALK_SLUMP_SERIES
+const TALK_SLUMP_SERIES        = 2;
+const DELTA_TALK_LOW           = +5;      // Spirit < TALK_LOW_SPIRIT
+const DELTA_TALK               = +2;
+const TALK_LOW_SPIRIT          = 60;
+const DELTA_TALK_BAD           = -2;      // volatility ≥ TALK_RISK_VOLATILITY, cu șansa TALK_RISK_CHANCE
+const TALK_RISK_VOLATILITY     = 70;
+const TALK_RISK_CHANCE         = 0.15;
 
 // SPIRIT_VOLATILITY §1: pragurile sunt relative la nota așteptată a fiecărui jucător (rol + OVR, config
 // spirit.expectedScore): „sus” = expected + marjă, „jos” = expected − marjă (înainte: 7,7 / 5,3 absolut, PLAYTEST_1 §2.5).
@@ -1085,6 +1094,40 @@ function slumpChance(player: Player, status: PlayerSpiritStatus, load: number, s
   if (volatility > 70) chance *= 1.3;
   if (stake !== "regular") chance *= 1.3;
   return chance;
+}
+
+/**
+ * §7: discuția managerului cu un jucător (o dată pe split). Seed din playerId + split, deci o reîncărcare nu schimbă
+ * rezultatul. Un jucător volatil poate reacționa prost; discuția se consumă oricum.
+ */
+export function computeTalk(
+  player: Player,
+  spirit: number,
+  status: PlayerSpiritStatus,
+  splitNumber: number,
+): { events: SpiritEvent[]; newValue: number; newStatus: PlayerSpiritStatus } {
+  const volatility = player.advancedProfile?.hiddenTraits?.volatility ?? 50;
+  const events: SpiritEvent[] = [];
+  const newStatus: PlayerSpiritStatus = { ...status, talkedSplit: splitNumber };
+  const talk = (delta: number, reason: SpiritReason, details: string) =>
+    events.push({ ...buildEvent(player.id, delta, reason, details, ""), seriesId: undefined });
+
+  if (volatility >= TALK_RISK_VOLATILITY && roll(player.id, String(splitNumber), "talk") < TALK_RISK_CHANCE) {
+    talk(DELTA_TALK_BAD, "talk_bad", "The talk didn't go well");
+  } else if (status.slumpRemaining > 0) {
+    newStatus.slumpRemaining = Math.max(0, status.slumpRemaining - TALK_SLUMP_SERIES);
+    talk(DELTA_TALK_SLUMP, "talk_good", "Had a good talk");
+    if (newStatus.slumpRemaining === 0) talk(DELTA_BACK_ON_TRACK, "back_on_track", "Back on track");
+  } else {
+    talk(spirit < TALK_LOW_SPIRIT ? DELTA_TALK_LOW : DELTA_TALK, "talk_good", "Had a good talk");
+  }
+
+  let running = spirit;
+  const stamped = events.map((event) => {
+    running = clamp(running + event.delta, SPIRIT_MIN, SPIRIT_MAX);
+    return { ...event, newValue: running };
+  });
+  return { events: stamped, newValue: running, newStatus };
 }
 
 /** Cât durează slump-ul: 3–5 serii, mai scurt cu composure mare (cu seed). */

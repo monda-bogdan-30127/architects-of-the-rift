@@ -13,6 +13,7 @@ import { teamSetupFor } from "@/app/draft-engine/traitEffects";
 import type { Side } from "@/app/draft-engine/draftTypes";
 import type { Champion, Role } from "@/app/types/champion";
 import { getRoleLabel } from "./draftPageUtils";
+import SpiritStatusBadges from "@/components/ui/SpiritStatusBadges";
 
 const ROLE_ICONS: Record<Role, string> = {
   top: "/pictures/filter-tag.png",
@@ -25,7 +26,7 @@ const ROLE_ICONS: Record<Role, string> = {
 export default function PickRow({
   side, role, championId, champion, isSwapOpen, alignRight, showSwap, swapMenuContainerRef, swapButtonRef,
   onSwapToggle, onChampionHover, onChampionHoverEnd, roster, traitPreview, laneOrder, enemyAssignments, assignments,
-  showMasteryWarnings,
+  showMasteryWarnings, showSpiritStatus = false,
 }: {
   side: Side;
   role: Role;
@@ -45,6 +46,8 @@ export default function PickRow({
   enemyAssignments?: Partial<Record<Role, string>>;
   assignments: Partial<Record<Role, string>>;
   showMasteryWarnings: boolean;
+  /** SPIRIT_VOLATILITY §9: Slump / oboseala High lângă numele jucătorilor userului. */
+  showSpiritStatus?: boolean;
 }) {
   return (
     <div
@@ -231,6 +234,7 @@ export default function PickRow({
           }}>
             {roster?.[role] ? roster[role] : "—"}
           </span>
+          {showSpiritStatus && roster?.[role] ? <SpiritStatusBadges playerId={roster[role]!} compact /> : null}
 
           {/* Champion name — shown only after pick */}
           {champion && (

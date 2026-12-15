@@ -62,7 +62,10 @@ export type SpiritReason =
   | "criticized"           // star sub așteptări, și în victorii
   | "team_tension"         // doi shotcalleri sau ≥ 2 resource_hog în roster
   | "fan_support"          // după o serie pierdută strâns sau după un slump
-  | "milestone";           // al 100-lea joc, primul titlu, primul Game MVP
+  | "milestone"            // al 100-lea joc, primul titlu, primul Game MVP
+  // SPIRIT_VOLATILITY §7 — discuția managerului (o dată pe split, fără serie)
+  | "talk_good"            // „Had a good talk”
+  | "talk_bad";            // „The talk didn't go well”
 
 // ─── Spirit label ───────────────────────────────────────────────────────────
 
@@ -123,6 +126,8 @@ export type PlayerSpiritStatus = {
   slumpRemaining: number;
   /** Numărul absolut al split-ului în care a început ultimul slump (cooldown 1 an). */
   lastSlumpSplit: number | null;
+  /** §7: split-ul (numărul absolut) în care managerul a vorbit cu jucătorul. */
+  talkedSplit: number | null;
 };
 
 export type FatigueLevel = "Low" | "Medium" | "High";

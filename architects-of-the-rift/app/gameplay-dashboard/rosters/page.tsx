@@ -42,6 +42,7 @@ import { champions } from "@/app/data/champions";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import SpiritIndicator from "@/components/ui/SpiritIndicator";
+import SpiritStatusBadges from "@/components/ui/SpiritStatusBadges";
 import { ChampionInfoPopover } from "@/components/ui/DraftInsights";
 import SpiritLogTab from "@/components/ui/SpiritLogTab";
 import TeamLogo from "@/components/ui/TeamLogo";
@@ -516,6 +517,8 @@ function PlayerCard({
               size="medium"
             />
           )}
+          {/* SPIRIT_VOLATILITY §9: Slump / oboseala High */}
+          {isControlledTeam && player && <SpiritStatusBadges playerId={player.id} />}
 
           {/* PLAYTEST_1_FIXES §8: trait-urile care definesc jucătorul (în locul stilului vechi). */}
           {player ? <PlayerTraitList player={player} align="center" /> : null}

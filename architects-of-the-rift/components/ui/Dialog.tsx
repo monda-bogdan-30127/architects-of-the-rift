@@ -15,6 +15,8 @@ type DialogProps = {
   onSecondaryAction?: () => void;
   primaryDisabled?: boolean;
   secondaryDisabled?: boolean;
+  /** ONBOARDING §3: ancora unui sfat pe butonul principal (`data-coach`). */
+  coach?: string;
 };
 
 export default function Dialog({
@@ -28,6 +30,7 @@ export default function Dialog({
   onSecondaryAction,
   primaryDisabled = false,
   secondaryDisabled = false,
+  coach,
 }: DialogProps) {
   useEffect(() => {
     if (!open) return;
@@ -126,6 +129,7 @@ export default function Dialog({
             variant="main"
             onClick={onPrimaryAction}
             disabled={primaryDisabled}
+            data-coach={coach}
           >
             {primaryLabel}
           </Button>

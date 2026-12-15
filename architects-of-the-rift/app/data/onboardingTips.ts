@@ -139,6 +139,15 @@ export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
       terms: ["internationals", "first-stand", "msi", "worlds"],
     },
   ]),
+  // SPIRIT_VOLATILITY §9: la primul slump, lângă TALK din dialogul de slump.
+  tip("first-slump", [
+    {
+      anchor: "slump-talk",
+      title: "A player in a slump",
+      text: "A slump passes on its own after a few series. A talk shortens it: you get one per split with each player, here or in Rosters → Spirit Log.",
+      terms: ["slump", "talk"],
+    },
+  ]),
 ];
 
 export const getOnboardingTip = (id: string) => ONBOARDING_TIPS.find((entry) => entry.id === id);
