@@ -40,6 +40,7 @@ import { traitShort } from "@/app/data/glossary";
 import InfoTip from "@/components/ui/InfoTip";
 import CoachMarks from "@/components/ui/CoachMarks";
 import LeaveSeriesDialog from "@/components/ui/LeaveSeriesDialog";
+import { InSeriesContext } from "@/components/ui/inSeriesContext";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
 import { getTraitTone } from "@/app/utils/playerTraitUtils";
@@ -583,6 +584,8 @@ export default function DraftPage() {
     : "Draft Complete";
 
   return (
+    // DRAFT_LOCK §3: nimic din pagina seriei nu duce în altă pagină (tooltip-urile arată textul lung, fără link).
+    <InSeriesContext value={true}>
     <main style={{ minHeight: "100dvh", height: "100dvh", background: "var(--bg-main)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <style>{DRAFT_STYLES}</style>
 
@@ -897,6 +900,7 @@ export default function DraftPage() {
       <CoachMarks tip="first-result" active={Boolean(resultsSimulation)} />
       <LeaveSeriesDialog active={!resultsSeriesFinished} open={leaveOpen} onOpen={openLeave} onClose={closeLeave} />
     </main>
+    </InSeriesContext>
   );
 }
 

@@ -5,13 +5,17 @@
 // Escape îl închide. Popover-ul stă într-un portal, deci nu e tăiat de containerele cu overflow. Stilul e cel al
 // tooltip-urilor din draft (ChampionHoverCard): fundal elevated, bordură, umbră.
 // Nu se pune în interiorul unui <a> (are el însuși un link).
+// DRAFT_LOCK §3: în pagina seriei (InSeriesContext) nu are link; arată și textul lung, sub cel scurt.
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getGlossaryEntry, helpHref } from "@/app/data/glossary";
+import { useInSeries } from "@/components/ui/inSeriesContext";
 
 const WIDTH = 260;
+/** În pagina seriei, cu textul lung: mai lat, ca să nu iasă prea înalt. */
+const WIDTH_IN_SERIES = 320;
 const CLOSE_DELAY_MS = 150;
 
 type Props = {
@@ -29,6 +33,8 @@ type Props = {
 
 export default function InfoTip({ term, children, size = 13, className, style, stopClick = false }: Props) {
   const entry = getGlossaryEntry(term);
+  const inSeries = useInSeries();
+  const width = inSeries ? WIDTH_IN_SERIES : WIDTH;
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const triggerRef = useRef<HTMLSpanElement | null>(null);
@@ -57,9 +63,9 @@ export default function InfoTip({ term, children, size = 13, className, style, s
     const height = popoverRef.current?.offsetHeight ?? 90;
     const below = anchor.bottom + 6;
     const top = below + height > window.innerHeight - 8 ? Math.max(8, anchor.top - 6 - height) : below;
-    const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - WIDTH / 2), window.innerWidth - WIDTH - 8);
+    const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - width / 2), window.innerWidth - width - 8);
     setPosition((current) => (current && current.top === top && current.left === left ? current : { top, left }));
-  }, [open]);
+  }, [open, width]);
 
   const onKeyDown = useCallback((event: React.KeyboardEvent) => {
     if (event.key === "Escape") {
@@ -134,7 +140,7 @@ export default function InfoTip({ term, children, size = 13, className, style, s
               zIndex: 200,
               top: position?.top ?? -9999,
               left: position?.left ?? -9999,
-              width: WIDTH,
+              width,
               background: "var(--bg-elevated)",
               border: "1px solid var(--border-default)",
               borderRadius: 8,
@@ -153,13 +159,19 @@ export default function InfoTip({ term, children, size = 13, className, style, s
             <span style={{ fontSize: 12, lineHeight: "17px", color: "var(--text-secondary)", fontFamily: '"Spiegel", sans-serif', fontWeight: 500 }}>
               {entry.short}
             </span>
-            <Link
-              href={helpHref(term)}
-              onClick={() => setOpen(false)}
-              style={{ fontSize: 11, fontWeight: 700, color: "var(--primary)", fontFamily: '"Spiegel", sans-serif', alignSelf: "flex-start" }}
-            >
-              More in Help →
-            </Link>
+            {inSeries ? (
+              <span style={{ fontSize: 12, lineHeight: "17px", color: "var(--text-primary)", fontFamily: '"Spiegel", sans-serif', fontWeight: 500 }} data-info-tip-long>
+                {entry.long}
+              </span>
+            ) : (
+              <Link
+                href={helpHref(term)}
+                onClick={() => setOpen(false)}
+                style={{ fontSize: 11, fontWeight: 700, color: "var(--primary)", fontFamily: '"Spiegel", sans-serif', alignSelf: "flex-start" }}
+              >
+                More in Help →
+              </Link>
+            )}
           </div>,
           document.body,
         )}

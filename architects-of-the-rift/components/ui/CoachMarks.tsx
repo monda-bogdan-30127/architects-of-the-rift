@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { ONBOARDING_TIPS, getOnboardingTip } from "@/app/data/onboardingTips";
 import { getGlossaryEntry, helpHref } from "@/app/data/glossary";
 import { ONBOARDING_EVENT, markTipSeen, shouldShowTip, skipAllTips } from "@/app/utils/onboardingStorage";
+import { useInSeries } from "@/components/ui/inSeriesContext";
 
 const WIDTH = 320;
 const GAP = 12;
@@ -48,6 +49,8 @@ const shownTip = () => [...requested].sort((a, b) => tipOrder(b) - tipOrder(a))[
 /** `active` = momentul sfatului a venit (de exemplu dialogul e deschis). */
 export default function CoachMarks({ tip: tipId, active = true }: { tip: string; active?: boolean }) {
   const tip = getOnboardingTip(tipId);
+  // DRAFT_LOCK §3: în pagina seriei, termenii fără link (Help s-ar deschide abia după serie).
+  const inSeries = useInSeries();
   const pending = useSyncExternalStore(subscribe, () => shouldShowTip(tipId), () => false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -167,13 +170,17 @@ export default function CoachMarks({ tip: tipId, active = true }: { tip: string;
         <p style={{ margin: 0, fontSize: 13, lineHeight: "19px", color: "var(--text-primary)" }}>{step.text}</p>
         {step.terms && step.terms.length > 0 && (
           <p style={{ margin: 0, fontSize: 11, color: "var(--text-secondary)" }}>
-            More in Help:{" "}
+            {inSeries ? "In Help after the series: " : "More in Help: "}
             {step.terms.map((term, index) => (
               <span key={term}>
                 {index > 0 && ", "}
-                <Link href={helpHref(term)} target="_blank" style={{ color: "var(--primary)" }}>
-                  {getGlossaryEntry(term)?.term ?? term}
-                </Link>
+                {inSeries ? (
+                  <span style={{ color: "var(--text-primary)" }}>{getGlossaryEntry(term)?.term ?? term}</span>
+                ) : (
+                  <Link href={helpHref(term)} target="_blank" style={{ color: "var(--primary)" }}>
+                    {getGlossaryEntry(term)?.term ?? term}
+                  </Link>
+                )}
               </span>
             ))}
           </p>
