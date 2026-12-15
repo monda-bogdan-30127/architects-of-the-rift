@@ -50,6 +50,7 @@ import { onSpiritSplitTransition, readSpiritLoad, readSpiritStore } from "@/app/
 import { SPIRIT_LABELS, type SpiritLabel } from "@/app/types/spirit";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import type { Role } from "@/app/types/champion";
+import { DRAFT_THINKING_CONFIG } from "@/app/draft-engine/draftThinkingConfig";
 import { makeSave, parseArgs } from "./draftHarness";
 
 const { named } = parseArgs(process.argv.slice(2));
@@ -58,6 +59,16 @@ const years = Number(named.years ?? 20);
 const tag = named.tag ?? "";
 const team = teams.find((entry) => entry.slug === teamSlug);
 if (!team) throw new Error(`unknown team ${teamSlug}`);
+
+// --set "slump.baseChance=0.006,fatigue.high=24": valori de încercat în DRAFT_THINKING_CONFIG.spirit (doar în rularea asta).
+for (const assignment of (named.set ?? "").split(",").filter(Boolean)) {
+  const [path, raw] = assignment.split("=");
+  const keys = path.split(".");
+  let target = DRAFT_THINKING_CONFIG.spirit as unknown as Record<string, unknown>;
+  for (const key of keys.slice(0, -1)) target = target[key] as Record<string, unknown>;
+  if (typeof target?.[keys[keys.length - 1]] !== "number") throw new Error(`--set: spirit.${path} is not a number`);
+  target[keys[keys.length - 1]] = Number(raw);
+}
 const region = team.region.toLowerCase();
 
 const base = makeSave();
@@ -236,7 +247,7 @@ const report = {
   fatigueBySplit: fatigueBySplit.length ? fatigueBySplit.map((value) => Math.round(value * 10) / 10) : null,
 };
 
-console.log(`# Spirit calibration: ${team.name} (${teamSlug}), ${years} years${tag ? `, tag ${tag}` : ""}\n`);
+console.log(`# Spirit calibration: ${team.name} (${teamSlug}), ${years} years${tag ? `, tag ${tag}` : ""}${named.set ? `, set ${named.set}` : ""}\n`);
 console.log(`Controlled series: ${controlledSeries} (internationals played: ${internationalsPlayed}/${years * 3})`);
 console.log(`Win rate: series ${report.seriesWinRate.toFixed(1)}%, games ${report.gameWinRate.toFixed(1)}%\n`);
 console.log("| State | Time |\n|---|---|");

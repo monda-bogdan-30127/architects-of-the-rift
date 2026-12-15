@@ -1,5 +1,6 @@
 // `npm test` (CLEANUP §1): draft-scenarios, amprenta simulării și hash-ul pe mai multe split-uri, ultimele două comparate
-// cu referințele versionate din scripts/baselines/. Cele trei rulează în paralel, fiecare în procesul lui.
+// cu referințele versionate din scripts/baselines/, plus determinismul Spirit-ului (SPIRIT_VOLATILITY §10.3). Rulează în
+// paralel, fiecare în procesul lui.
 //
 //   npm test                    → pică la orice diferență și arată primele linii diferite
 //   npm run baselines:update    → rescrie referințele (doar la o schimbare INTENȚIONATĂ de simulare, în același commit,
@@ -57,10 +58,11 @@ function readBaseline(file: string): string | null {
 
 async function main() {
   const fingerprintOut = join(workDir, "sim-fingerprint.txt");
-  const [scenarios, fingerprint, multiSplit] = await Promise.all([
+  const [scenarios, fingerprint, multiSplit, spiritDeterminism] = await Promise.all([
     update ? Promise.resolve<Run | null>(null) : runScript("scripts/draft-scenarios.ts"),
     runScript("scripts/sim-fingerprint.ts", ["--out", fingerprintOut]),
     runScript("scripts/multi-split-hash.ts"),
+    update ? Promise.resolve<Run | null>(null) : runScript("scripts/spirit-determinism.ts"),
   ]);
 
   const failures: string[] = [];
@@ -104,6 +106,12 @@ async function main() {
       const diff = base === null ? [`  missing ${multiSplitBaseline}: run npm run baselines:update`] : firstDifferences(base, now);
       if (diff.length) failures.push(`multi-split-hash differs from ${multiSplitBaseline}:\n${diff.join("\n")}`);
     }
+  }
+
+  // 4. SPIRIT_VOLATILITY §10.3: aceeași serie, reluată din aceeași stare, dă aceleași evenimente de Spirit.
+  if (spiritDeterminism) {
+    console.log(`${spiritDeterminism.output.trim().split("\n").pop()} · ${spiritDeterminism.seconds.toFixed(0)}s`);
+    if (spiritDeterminism.code !== 0) failures.push(`spirit-determinism failed:\n${tail(spiritDeterminism.output, 20)}`);
   }
 
   rmSync(workDir, { recursive: true, force: true });

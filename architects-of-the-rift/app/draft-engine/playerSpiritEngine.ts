@@ -984,8 +984,20 @@ function roll(...parts: string[]): number {
     hash ^= char.charCodeAt(0);
     hash = Math.imul(hash, 16777619);
   }
+  // Amestecul final (murmur3 fmix32): șiruri aproape identice dau zaruri independente.
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
   return (hash >>> 0) / 2 ** 32;
 }
+
+/**
+ * Seed-ul seriei: id-ul seriei + split-ul. Id-urile sezonului regulat se repetă în fiecare split, deci fără split
+ * aceleași serii ar da aceleași zaruri în fiecare an; o reîncărcare (același split) dă în continuare același rezultat.
+ */
+const seriesSeed = (ctx: SpiritSeriesContext) => `${ctx.seriesId}@${ctx.splitNumber ?? 0}`;
 
 function isStar(player: Player): boolean {
   return calculateOverall(player.stats) >= STAR_OVR;
@@ -1035,14 +1047,14 @@ function applyPersonalEvents(
   if (
     (abroad || next.seriesInRow >= HOMESICK_SERIES_IN_ROW) &&
     isImportOnTeam(player, ctx.controlledTeamSlug) &&
-    roll(ctx.seriesId, playerId, "homesick") < chances.homesick
+    roll(seriesSeed(ctx), playerId, "homesick") < chances.homesick
   ) {
     events.push(buildEvent(playerId, DELTA_HOMESICK, "homesick", "Misses home", ctx.seriesId));
   }
-  if (isStar(player) && result.below && roll(ctx.seriesId, playerId, "criticized") < chances.criticized) {
+  if (isStar(player) && result.below && roll(seriesSeed(ctx), playerId, "criticized") < chances.criticized) {
     events.push(buildEvent(playerId, DELTA_CRITICIZED, "criticized", "Criticized in the media", ctx.seriesId));
   }
-  if ((result.isCloseLoss || slumpEnded) && roll(ctx.seriesId, playerId, "fans") < chances.fanSupport) {
+  if ((result.isCloseLoss || slumpEnded) && roll(seriesSeed(ctx), playerId, "fans") < chances.fanSupport) {
     events.push(buildEvent(playerId, DELTA_FAN_SUPPORT, "fan_support", "Big support from the fans", ctx.seriesId));
   }
 
@@ -1068,7 +1080,7 @@ function applyTeamTension(perPlayerEvents: Map<string, SpiritEvent[]>, ctx: Spir
   const shotcallers = withTrait("shotcaller");
   const pair = shotcallers.length >= 2 ? shotcallers.slice(0, 2) : withTrait("resource_hog").slice(0, 2);
   if (pair.length < 2) return;
-  if (roll(ctx.seriesId, "team-tension") >= DRAFT_THINKING_CONFIG.spirit.smallEvents.teamTension) return;
+  if (roll(seriesSeed(ctx), "team-tension") >= DRAFT_THINKING_CONFIG.spirit.smallEvents.teamTension) return;
   const [first, second] = pair.map((id) => ctx.playersById.get(id)?.name ?? "a teammate");
   for (const [index, playerId] of pair.entries()) {
     perPlayerEvents.get(playerId)?.push(buildEvent(
@@ -1131,9 +1143,9 @@ export function computeTalk(
 }
 
 /** Cât durează slump-ul: 3–5 serii, mai scurt cu composure mare (cu seed). */
-function slumpDuration(player: Player, seriesId: string): number {
+function slumpDuration(player: Player, seed: string): number {
   const composure = player.advancedProfile?.hiddenTraits?.composure ?? 50;
-  const raw = SLUMP_SERIES_MAX - (2 * composure) / 100 + (roll(seriesId, player.id, "slump-length") - 0.5);
+  const raw = SLUMP_SERIES_MAX - (2 * composure) / 100 + (roll(seed, player.id, "slump-length") - 0.5);
   return clamp(Math.round(raw), SLUMP_SERIES_MIN, SLUMP_SERIES_MAX);
 }
 
@@ -1312,13 +1324,13 @@ export function computeSeriesSpiritDeltas(
       status.lastSlumpSplit === null || ctx.splitNumber === undefined || ctx.splitNumber - status.lastSlumpSplit >= cooldown;
     if (
       player && load !== undefined && !rosterInSlump && cooledDown &&
-      roll(ctx.seriesId, playerId, "slump") < slumpChance(player, status, load, stake)
+      roll(seriesSeed(ctx), playerId, "slump") < slumpChance(player, status, load, stake)
     ) {
       slumpStarted = true;
       rosterInSlump = true;
       const delta = clamp(Math.round(DELTA_SLUMP * personalityMultiplier(player)), SLUMP_DELTA_MIN, SLUMP_DELTA_MAX);
       cappedEvents.push(buildEvent(playerId, delta, "mental_slump", "Going through a rough patch mentally", ctx.seriesId));
-      status = { ...status, slumpRemaining: slumpDuration(player, ctx.seriesId), lastSlumpSplit: ctx.splitNumber ?? null };
+      status = { ...status, slumpRemaining: slumpDuration(player, seriesSeed(ctx)), lastSlumpSplit: ctx.splitNumber ?? null };
     }
     const finalDelta = cappedEvents.reduce((sum, event) => sum + event.delta, 0);
     const newValue = clamp(currentSpirit + (slumpStarted ? finalDelta : totalDelta), SPIRIT_MIN, SPIRIT_MAX);
