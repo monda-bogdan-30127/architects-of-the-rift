@@ -97,6 +97,11 @@ export type ActiveDraftSeries = {
   /** Side-ul userului în jocul curent; `null` = serie fără user (AI vs AI, ex. seriile simulate). */
   userSide: Side | null;
   games: DraftGameState[];
+  /**
+   * DRAFT_LOCK §2.4: jocul terminat al cărui ecran de rezultate e încă deschis (până la GO NEXT GAME), ca reîncărcarea
+   * să ducă tot acolo. Nu intră în simulare.
+   */
+  pendingResultsGame?: number | null;
 };
 
 export type DraftSave = {

@@ -3,7 +3,7 @@
 import { afterCommit, runAtomically, safeRemoveItem } from "@/app/utils/safeStorage";
 
 import { findSeriesMeta } from "@/app/utils/seriesLookup";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { teams } from "@/app/data/teams";
 import type { Role } from "@/app/types/champion";
 import type { ActiveDraftSeries, DraftSave, Side } from "@/app/draft-engine/draftTypes";
@@ -38,6 +38,10 @@ export function useDraftEngine(seriesId: string) {
   const [series, setSeries] = useState<ActiveDraftSeries | null>(null);
   const [draftSave, setDraftSave] = useState<DraftSave | null>(null);
   const [loadedSeriesId, setLoadedSeriesId] = useState<string | null>(null);
+  /** DRAFT_LOCK §2: seria are deja rezultat (link vechi, reîncărcare după final): nu se joacă din nou. */
+  const [alreadyPlayed, setAlreadyPlayed] = useState(false);
+  /** Seria s-a terminat în pagina asta: nu se mai scrie înapoi ca serie activă (ar bloca din nou jocul). */
+  const finishedRef = useRef(false);
   const isClient = useIsClient();
 
   // Încărcarea din localStorage: o singură dată pe seriesId, după hidratare
@@ -51,17 +55,22 @@ export function useDraftEngine(seriesId: string) {
     setDraftSave(save);
 
     const savedActiveSeries = readJson<ActiveDraftSeries>(ACTIVE_DRAFT_SERIES_KEY);
+    const played = Boolean(readJson<Record<string, unknown>>(SERIES_STATE_KEY)?.[seriesId]);
+    setAlreadyPlayed(played);
     setSeries(
-      savedActiveSeries && savedActiveSeries.seriesId === seriesId
-        ? normalizeActiveDraftSeries(savedActiveSeries, save?.controlledTeamSlug ?? null)
-        : // INTERNATIONALS §2: fără seria activă salvată, formatul vine din definiția seriei (programul ligii sau
-          // starea turneului), nu din id (un Swiss Bo1 ar deveni Bo3).
-          createInitialSeries(seriesId, save?.controlledTeamSlug ?? "", findSeriesMeta(seriesId))
+      played
+        ? null
+        : savedActiveSeries && savedActiveSeries.seriesId === seriesId
+          ? normalizeActiveDraftSeries(savedActiveSeries, save?.controlledTeamSlug ?? null)
+          : // INTERNATIONALS §2: fără seria activă salvată, formatul vine din definiția seriei (programul ligii sau
+            // starea turneului), nu din id (un Swiss Bo1 ar deveni Bo3).
+            createInitialSeries(seriesId, save?.controlledTeamSlug ?? "", findSeriesMeta(seriesId))
     );
   }
 
+  // DRAFT_LOCK §2.4: fiecare schimbare (ban, pick, SWAP, rezultatele deschise) se salvează imediat.
   useEffect(() => {
-    if (!series) return;
+    if (!series || finishedRef.current) return;
     writeJson(ACTIVE_DRAFT_SERIES_KEY, series);
   }, [series]);
 
@@ -167,15 +176,22 @@ export function useDraftEngine(seriesId: string) {
         return;
       }
 
-      const nextSeries = advanceSeries(completedSeries);
+      // DRAFT_LOCK §2.4: ecranul de rezultate al jocului terminat rămâne deschis și după reîncărcare.
+      const nextSeries = { ...advanceSeries(completedSeries), pendingResultsGame: currentGame.number };
       // Seria activă cu jocul nou, în același commit (altfel, după reload jocul s-ar juca din nou).
       writeJson(ACTIVE_DRAFT_SERIES_KEY, nextSeries);
       outcome = { series: nextSeries, finished: false };
     });
     const result = outcome as { series: ActiveDraftSeries; finished: boolean } | null;
     if (!saved || !result) return "unsaved";
+    if (result.finished) finishedRef.current = true;
     setSeries(result.series);
     return result.finished ? "series-finished" : "next-game";
+  }
+
+  /** GO NEXT GAME: ecranul de rezultate se închide (salvat, ca reîncărcarea să ducă în draftul jocului următor). */
+  function dismissResults() {
+    setSeries((prev) => (prev && prev.pendingResultsGame != null ? { ...prev, pendingResultsGame: null } : prev));
   }
 
   useEffect(() => {
@@ -236,5 +252,7 @@ export function useDraftEngine(seriesId: string) {
     commitAction,
     swapRoles,
     finishCurrentGame,
+    dismissResults,
+    alreadyPlayed,
   };
 }

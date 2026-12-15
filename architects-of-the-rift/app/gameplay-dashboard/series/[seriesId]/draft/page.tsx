@@ -1,6 +1,5 @@
 "use client";
 
-import { safeRemoveItem } from "@/app/utils/safeStorage";
 
 import TeamLogo from "@/components/ui/TeamLogo";
 import Image from "next/image";
@@ -40,6 +39,7 @@ import DraftScoutingPanel from "@/components/ui/DraftScoutingPanel";
 import { traitShort } from "@/app/data/glossary";
 import InfoTip from "@/components/ui/InfoTip";
 import CoachMarks from "@/components/ui/CoachMarks";
+import LeaveSeriesDialog from "@/components/ui/LeaveSeriesDialog";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
 import { getTraitTone } from "@/app/utils/playerTraitUtils";
@@ -295,7 +295,7 @@ export default function DraftPage() {
     userSide, blueTeam, redTeam, unavailableChampionIds,
     blueLockedChampionIds, redLockedChampionIds,
     blueWins, redWins, isUserTurn, allPicksCompleted,
-    canSwapRoles, readyDisabled, commitAction, swapRoles, finishCurrentGame,
+    canSwapRoles, readyDisabled, commitAction, swapRoles, finishCurrentGame, dismissResults, alreadyPlayed,
   } = useDraftEngine(seriesId);
 
   const [search, setSearch] = useState("");
@@ -305,6 +305,14 @@ export default function DraftPage() {
   const swapMenuContainerRef = useRef<HTMLDivElement | null>(null);
   const [resultsGameNumber, setResultsGameNumber] = useState<number | null>(null);
   const [resultsSeriesFinished, setResultsSeriesFinished] = useState(false);
+  // DRAFT_LOCK §2: „Leave the series?” (back-ul browserului și butonul EXIT DRAFT).
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const openLeave = useCallback(() => setLeaveOpen(true), []);
+  const closeLeave = useCallback(() => setLeaveOpen(false), []);
+  // Seria are deja rezultat (link vechi, reîncărcare după final): înapoi la dashboard, nu un draft nou.
+  useEffect(() => {
+    if (alreadyPlayed) router.replace("/gameplay-dashboard");
+  }, [alreadyPlayed, router]);
   // DRAFT_PICK_ORDER_SLOTS §3.3: confirmarea pentru campioni pe roluri greșite, lângă DRAFT READY.
   const [confirmOffRole, setConfirmOffRole] = useState(false);
   const [readyLoading, setReadyLoading] = useState(false);
@@ -342,8 +350,10 @@ export default function DraftPage() {
   }, [series, currentGame, currentStep, allPicksCompleted, setSeries, draftSave]);
 
   // Dialogul de rezultate apare când jocul terminat are simularea în serie.
+  // DRAFT_LOCK §2.4: între jocuri, jocul cu rezultatele deschise e salvat în serie (rămâne deschis la reîncărcare).
+  const shownResultsGame = resultsGameNumber ?? series?.pendingResultsGame ?? null;
   const resultsGame =
-    series && resultsGameNumber !== null ? series.games.find((g) => g.number === resultsGameNumber) ?? null : null;
+    series && shownResultsGame !== null ? series.games.find((g) => g.number === shownResultsGame) ?? null : null;
   const resultsSimulation: DraftSimulationResult | null =
     resultsGame?.completed && resultsGame.simulation ? resultsGame.simulation : null;
   // DRAFT_THINKING §8: raportul pe piloni al echipei userului din jocul afișat (side-urile se schimbă între jocuri).
@@ -417,11 +427,6 @@ export default function DraftPage() {
     setOpenSwapRole(null);
     setResultsSeriesFinished(result === "series-finished");
     setResultsGameNumber(completedGameNumber);
-  }
-
-  function handleExitDraft() {
-    if (typeof window !== "undefined") safeRemoveItem("rift-active-series-draft");
-    router.push("/gameplay-dashboard");
   }
 
   function handleFilterToggle(nextFilter: Role | "all") {
@@ -609,10 +614,10 @@ export default function DraftPage() {
             <span className="body-small" style={{ color: "var(--text-muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>
               Bo{series.bo} · Fearless <InfoTip term="fearless" size={11} />
             </span>
-            {/*
+            {/* DRAFT_LOCK §2.2: ieșirea trece prin „Leave the series?” (seria rămâne salvată). */}
             <button
               type="button"
-              onClick={handleExitDraft}
+              onClick={openLeave}
               className="button"
               style={{
                 background: "none",
@@ -627,7 +632,7 @@ export default function DraftPage() {
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
             >
               EXIT DRAFT
-            </button>*/}
+            </button>
           </div>
         </div>
 
@@ -871,7 +876,11 @@ export default function DraftPage() {
       <MatchResultsDialog
         open={Boolean(resultsSimulation)}
         simulation={resultsSimulation}
-        onPrimaryAction={() => { setResultsGameNumber(null); if (resultsSeriesFinished) router.push("/gameplay-dashboard"); }}
+        onPrimaryAction={() => {
+          setResultsGameNumber(null);
+          dismissResults();
+          if (resultsSeriesFinished) router.push("/gameplay-dashboard");
+        }}
         primaryLabel={resultsSeriesFinished ? "BACK TO DASHBOARD" : "GO NEXT GAME"}
         pillarReport={resultsPillarReport}
         userSide={resultsUserSide}
@@ -886,6 +895,7 @@ export default function DraftPage() {
         }
       />
       <CoachMarks tip="first-result" active={Boolean(resultsSimulation)} />
+      <LeaveSeriesDialog active={!resultsSeriesFinished} open={leaveOpen} onOpen={openLeave} onClose={closeLeave} />
     </main>
   );
 }

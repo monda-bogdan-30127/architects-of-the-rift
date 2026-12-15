@@ -89,6 +89,12 @@ export default function EnterSeriesDialog({ open, leftTeam, rightTeam, bestOf, p
           </div>
         )}
 
+        {/* DRAFT_LOCK §2.3: din seria începută nu se mai iese până la final (doar spre pagina de start). */}
+        <p className="body-small text-[var(--text-primary)]" data-series-lock-note>
+          Once you enter, you&apos;ll stay in this series until it ends. You can leave to the start page and continue later
+          from the same point.
+        </p>
+
         <div className="flex items-center justify-center gap-[24px]">
           <Button variant="secondary" onClick={onCancel}>
             CANCEL

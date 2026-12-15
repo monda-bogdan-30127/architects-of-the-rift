@@ -5,7 +5,9 @@ import { safeRemoveItem, listStorageKeys } from "@/app/utils/safeStorage";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useStoredString } from "@/app/hooks/useClientStorage";
+import { useStoredJson, useStoredString } from "@/app/hooks/useClientStorage";
+import { useLockedSeries } from "@/app/utils/seriesLock";
+import { teams } from "@/app/data/teams";
 import PageContainer from "@/components/ui/PageContainer";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -23,6 +25,18 @@ export default function HomePage() {
   const router = useRouter();
 
   const hasSaveFile = Boolean(useStoredString(SAVE_KEY));
+  // DRAFT_LOCK §2.2: o serie în curs — CONTINUE duce direct în ea; NEW GAME o șterge (seria activă).
+  const lockedSeries = useLockedSeries();
+  const controlledSlug = useStoredJson<{ controlledTeamSlug?: string }>(SAVE_KEY)?.controlledTeamSlug ?? null;
+  const seriesLine = (() => {
+    if (!lockedSeries) return null;
+    const abbreviation = (slug: string) => teams.find((team) => team.slug === slug)?.abbreviation ?? slug.toUpperCase();
+    const [first, second] =
+      lockedSeries.redTeamSlug === controlledSlug
+        ? [lockedSeries.redTeamSlug, lockedSeries.blueTeamSlug]
+        : [lockedSeries.blueTeamSlug, lockedSeries.redTeamSlug];
+    return `Series in progress: ${abbreviation(first)} vs ${abbreviation(second)} · Game ${lockedSeries.gameNumber}`;
+  })();
   const [isNewGameDialogOpen, setIsNewGameDialogOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -77,7 +91,7 @@ export default function HomePage() {
 
   const handleContinue = () => {
     if (!hasSaveFile) return;
-    router.push("/gameplay-dashboard");
+    router.push(lockedSeries ? lockedSeries.href : "/gameplay-dashboard");
   };
 
   const handleCloseNewGameDialog = () => setIsNewGameDialogOpen(false);
@@ -323,6 +337,11 @@ export default function HomePage() {
                       CONTINUE
                     </Button>
                   </div>
+                  {seriesLine && (
+                    <p className="body-small mt-[8px] text-[var(--text-secondary)]" data-series-in-progress>
+                      {seriesLine}
+                    </p>
+                  )}
                 </div>
 
                 <div className={mounted ? "home-anim-4" : ""}>
