@@ -91,9 +91,9 @@ export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
       terms: ["traits", "champion-mastery"],
     },
     {
-      anchor: "draft-attributes",
-      title: "Composition and warnings",
-      text: "Team Attributes add up what your champions offer, and warnings show what the composition still needs, such as frontline or damage in a phase.",
+      anchor: "draft-details",
+      title: "Warnings and details",
+      text: "Warnings under your players show what the composition still needs, such as frontline or damage in a phase. DETAILS adds Team Attributes, how clear your identity is, and more on each champion.",
       terms: ["team-attributes", "needs", "damage-phases", "comp-identity"],
     },
     {

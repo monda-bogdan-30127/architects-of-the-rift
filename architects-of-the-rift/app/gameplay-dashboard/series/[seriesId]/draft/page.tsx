@@ -24,9 +24,11 @@ import {
   ChampionContextMenu,
   ChampionHoverCard,
   CompIdentityIndicator,
+  CompositionWarnings,
   GRADE_COLORS,
   TeamAttributesPanel,
 } from "@/components/ui/DraftInsights";
+import { readStorageItem, safeSetItem } from "@/app/utils/safeStorage";
 import MatchResultsDialog from "@/components/ui/MatchResultsDialog";
 import { ButtonLabel, ButtonSpinner } from "@/components/ui/Button";
 import { waitForPaint } from "@/app/utils/waitForPaint";
@@ -285,6 +287,9 @@ const DRAFT_STYLES = `
   [data-tip-align="right"]::after  { right: 0; }
 `;
 
+/** ONBOARDING §4: modul DETAILS al draftului (ținut minte). */
+const DRAFT_DETAILS_KEY = "rift-ui-draft-details";
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function DraftPage() {
   const params = useParams<{ seriesId: string }>();
@@ -301,6 +306,15 @@ export default function DraftPage() {
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<Role | "all">("all");
+  // ONBOARDING §4: draftul pe două niveluri — implicit esențialul; DETAILS adaugă atributele echipei, bara de claritate
+  // a identității și NEEDS / WEAK INTO în hover. Ținut minte între sesiuni; închis implicit.
+  const [details, setDetails] = useState(() => readStorageItem(DRAFT_DETAILS_KEY) === "true");
+  const toggleDetails = () => {
+    setDetails((value) => {
+      safeSetItem(DRAFT_DETAILS_KEY, value ? "false" : "true");
+      return !value;
+    });
+  };
   const [selectedChampionId, setSelectedChampionId] = useState<string | null>(null);
   const [openSwapRole, setOpenSwapRole] = useState<Role | null>(null);
   const swapMenuContainerRef = useRef<HTMLDivElement | null>(null);
@@ -657,6 +671,7 @@ export default function DraftPage() {
         <SidebarPanel
           side="blue"
           isUser={userSide === "blue"}
+          details={details}
           team={blueTeam}
           score={blueWins}
           assignments={previewAssignmentsBlue}
@@ -724,6 +739,26 @@ export default function DraftPage() {
               })}
             </div>
 
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {/* ONBOARDING §4: comutatorul DETAILS */}
+            <button
+              type="button"
+              onClick={toggleDetails}
+              aria-pressed={details}
+              data-coach="draft-details"
+              data-draft-details={details ? "on" : "off"}
+              className="label"
+              style={{
+                background: details ? "color-mix(in srgb, var(--primary) 14%, transparent)" : "none",
+                border: `1px solid ${details ? "var(--primary)" : "var(--border-default)"}`,
+                color: details ? "var(--primary)" : "var(--text-secondary)",
+                cursor: "pointer",
+                padding: "5px 10px",
+                fontSize: 11,
+              }}
+            >
+              DETAILS {details ? "▾" : "▸"}
+            </button>
             {/* Search */}
             <div style={{
               display: "flex",
@@ -749,6 +784,7 @@ export default function DraftPage() {
                   fontFamily: '"Spiegel", sans-serif',
                 }}
               />
+            </div>
             </div>
           </div>
 
@@ -833,6 +869,7 @@ export default function DraftPage() {
         <SidebarPanel
           side="red"
           isUser={userSide === "red"}
+          details={details}
           team={redTeam}
           score={redWins}
           assignments={previewAssignmentsRed}
@@ -870,7 +907,7 @@ export default function DraftPage() {
       )}
 
       {hovered && hoveredChampion && !contextMenu && (
-        <ChampionHoverCard champion={hoveredChampion} anchor={hovered.rect} preview={hoverPreview} matchups={hoverMatchups} />
+        <ChampionHoverCard champion={hoveredChampion} anchor={hovered.rect} preview={hoverPreview} matchups={hoverMatchups} details={details} />
       )}
 
       {/* ONBOARDING §3: primul draft (sub dialogul de rezultate, care are tipul lui). */}
@@ -946,8 +983,10 @@ function SidebarPanel({
   side, team, score, assignments, showSwap, openSwapRole,
   onSwapToggle, onSwapSelect, swapMenuContainerRef,
   lockedChampionIds, roster, currentStep, isUserTurn, alignRight = false, showMasteryWarnings = false,
-  identity, attributes, onChampionHover, onChampionHoverEnd, traitPreview = null, enemyAssignments, laneOrder, isUser = false,
+  identity, attributes, onChampionHover, onChampionHoverEnd, traitPreview = null, enemyAssignments, laneOrder, isUser = false, details = false,
 }: {
+  /** ONBOARDING §4: modul DETAILS. */
+  details?: boolean;
   /** ONBOARDING §3: coloana userului poartă ancorele tipului „first-draft”. */
   isUser?: boolean;
   side: Side;
@@ -1059,7 +1098,7 @@ function SidebarPanel({
       </div>
 
       {/* §7.1: tipul de comp, sub header */}
-      <CompIdentityIndicator summary={identity} alignRight={alignRight} />
+      <CompIdentityIndicator summary={identity} alignRight={alignRight} showStrength={details} />
 
       {/* Thin accent line */}
       <div style={{
@@ -1340,8 +1379,9 @@ function SidebarPanel({
         })}
       </div>
 
-      {/* §7.2: atributele echipei (live, pliabil), deasupra campionilor blocați */}
-      <TeamAttributesPanel attributes={attributes} alignRight={alignRight} coach={isUser ? "draft-attributes" : undefined} />
+      {/* ONBOARDING §4: avertismentele de needs mereu; atributele echipei (live, pliabil) doar în DETAILS. */}
+      <CompositionWarnings attributes={attributes} alignRight={alignRight} />
+      {details && <TeamAttributesPanel attributes={attributes} alignRight={alignRight} />}
 
       {/* Locked champions */}
       {lockedChampionIds.length > 0 && (

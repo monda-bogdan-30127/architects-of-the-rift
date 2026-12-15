@@ -32,7 +32,8 @@ function Bar({ value, max = 10, color = "var(--primary)", alignRight = false }: 
 }
 
 // ─── 7.1 Indicatorul de comp type ────────────────────────────────────────────
-export function CompIdentityIndicator({ summary, alignRight = false }: { summary: IdentitySummary; alignRight?: boolean }) {
+/** ONBOARDING §4: bara de claritate doar în modul DETAILS (`showStrength`); eticheta rămâne mereu. */
+export function CompIdentityIndicator({ summary, alignRight = false, showStrength = true }: { summary: IdentitySummary; alignRight?: boolean; showStrength?: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 3, marginBottom: 8, padding: "0 2px", alignItems: alignRight ? "flex-end" : "flex-start" }}>
       <div style={{ display: "flex", gap: 6, alignItems: "baseline", flexDirection: alignRight ? "row-reverse" : "row" }}>
@@ -45,9 +46,11 @@ export function CompIdentityIndicator({ summary, alignRight = false }: { summary
           <span style={{ fontSize: 10, fontFamily: FONT, color: "var(--text-secondary)" }}>{summary.companion}</span>
         )}
       </div>
-      <div style={{ width: "100%", display: "flex" }}>
-        <Bar value={summary.strength} max={1} color={summary.split ? "var(--warning)" : "var(--primary)"} alignRight={alignRight} />
-      </div>
+      {showStrength && (
+        <div style={{ width: "100%", display: "flex" }}>
+          <Bar value={summary.strength} max={1} color={summary.split ? "var(--warning)" : "var(--primary)"} alignRight={alignRight} />
+        </div>
+      )}
     </div>
   );
 }
@@ -86,10 +89,32 @@ function DamageSplit({ ad, ap, alignRight = false }: { ad: number; ap: number; a
   );
 }
 
-export function TeamAttributesPanel({ attributes, alignRight = false, coach }: { attributes: TeamAttributes; alignRight?: boolean; coach?: string }) {
+/**
+ * ONBOARDING §4: avertismentele de needs (No frontline, Low damage…), mereu vizibile, în afara panoului de atribute
+ * (care apare doar în modul DETAILS).
+ */
+export function CompositionWarnings({ attributes, alignRight = false }: { attributes: TeamAttributes; alignRight?: boolean }) {
+  if (attributes.warnings.length === 0) return null;
+  return (
+    <div data-composition-warnings style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 8, justifyContent: alignRight ? "flex-end" : "flex-start" }}>
+      <InfoTip term="needs" size={10} />
+      {attributes.warnings.map((warning) => (
+        <span
+          key={warning.id}
+          title={warning.reason}
+          style={{ fontSize: 9, fontFamily: FONT, color: "var(--warning)", border: "1px solid var(--warning)", borderRadius: 4, padding: "1px 5px", cursor: "help" }}
+        >
+          {warning.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function TeamAttributesPanel({ attributes, alignRight = false }: { attributes: TeamAttributes; alignRight?: boolean }) {
   const [open, setOpen] = useState(true);
   return (
-    <div data-coach={coach} style={{ marginTop: 10, borderTop: "1px solid var(--divider)", paddingTop: 6 }}>
+    <div style={{ marginTop: 10, borderTop: "1px solid var(--divider)", paddingTop: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4, flexDirection: alignRight ? "row-reverse" : "row", marginBottom: open ? 5 : 0 }}>
         <button
           type="button"
@@ -108,20 +133,6 @@ export function TeamAttributesPanel({ attributes, alignRight = false, coach }: {
             <AttributeRow key={attribute.key} attribute={attribute} alignRight={alignRight} />
           ))}
           <DamageSplit ad={attributes.ad} ap={attributes.ap} alignRight={alignRight} />
-          {attributes.warnings.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, marginTop: 3, justifyContent: alignRight ? "flex-end" : "flex-start" }}>
-              <InfoTip term="needs" size={10} />
-              {attributes.warnings.map((warning) => (
-                <span
-                  key={warning.id}
-                  title={warning.reason}
-                  style={{ fontSize: 9, fontFamily: FONT, color: "var(--warning)", border: "1px solid var(--warning)", borderRadius: 4, padding: "1px 5px", cursor: "help" }}
-                >
-                  {warning.label}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       )}
     </div>
@@ -180,8 +191,10 @@ function NeedList({ needs }: { needs: ChampionNeed[] }) {
 const ACTION_BAR_SPACE = 76;
 
 export function ChampionHoverCard({
-  champion, anchor, preview, matchups,
+  champion, anchor, preview, matchups, details = true,
 }: {
+  /** ONBOARDING §4: NEEDS și WEAK INTO doar în modul DETAILS. */
+  details?: boolean;
   champion: Champion;
   anchor: DOMRect;
   preview: HoverPreview | null;
@@ -197,7 +210,7 @@ export function ChampionHoverCard({
     if (!node) return;
     const maxTop = window.innerHeight - ACTION_BAR_SPACE - node.offsetHeight;
     node.style.top = `${Math.max(8, Math.min(anchor.top, maxTop))}px`;
-  }, [anchor, preview, matchups]);
+  }, [anchor, preview, matchups, details]);
 
   const offers = [...(champion.offers ?? [])].sort((a, b) => b.strength - a.strength).slice(0, 4);
   // ROSTER_IMPORTS_AND_INFO §3.3: toate needs-urile (71 de campioni au doar prioritate 1), cu prioritatea marcată.
@@ -228,12 +241,12 @@ export function ChampionHoverCard({
           ))}
         </Section>
       )}
-      {needs.length > 0 && (
+      {details && needs.length > 0 && (
         <Section title="NEEDS">
           <NeedList needs={needs} />
         </Section>
       )}
-      {weaknesses.length > 0 && (
+      {details && weaknesses.length > 0 && (
         <Section title="WEAK INTO">
           <span style={textStyle}>{weaknesses.map((weakness) => COMP_ATTRIBUTE_INFO[weakness.exposedTo]?.label ?? weakness.exposedTo).join(", ")}</span>
         </Section>
