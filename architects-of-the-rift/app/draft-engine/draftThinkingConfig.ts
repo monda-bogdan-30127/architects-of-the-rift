@@ -904,6 +904,29 @@ export const DRAFT_THINKING_CONFIG = {
       },
     },
     expectationMargin: 1.0, // tunable: SPIRIT_VOLATILITY §1
+    /**
+     * SPIRIT_VOLATILITY §6 (decizia după prima calibrare): multiplicatorul de personalitate e centrat pe mediana
+     * jucătorilor din echipe (210 jucători; scripts/out/personality-median.ts), nu pe 50, deci mediana lui e ~1,0.
+     */
+    personalityCenter: {
+      volatility: 41.5, // tunable: mediana jucătorilor din echipe
+      composure: 73, // tunable: mediana jucătorilor din echipe
+    },
+    /**
+     * Revenirea spre mijloc: după plafon, Spirit-ul se mișcă spre `target` cu round((target − spirit) × k); în log
+     * doar de la 1 în sus.
+     */
+    reversion: {
+      target: 65, // tunable: SPIRIT_VOLATILITY, decizia după prima calibrare
+      k: 0.25, // tunable: SPIRIT_VOLATILITY §8 (decizia a doua, varianta j)
+    },
+    /** Înfrângerea și sweep-ul pierdut: −6 / −10 coborâte la −5 / −8 (echipa medie nu ajungea la țintă doar cu 1–3). */
+    loss: {
+      series: -5, // tunable: SPIRIT_VOLATILITY §8
+      sweep: -8, // tunable: SPIRIT_VOLATILITY §8
+    },
+    /** pool_pressure: campion C/D jucat cu cel mult atâția campioni A+ disponibili în jocul acela. */
+    poolPressureMaxAPlus: 1, // tunable: SPIRIT_VOLATILITY §8 (ținta: sub ~15% din seriile jucătorilor)
     /** SPIRIT_VOLATILITY §3: toate efectele seriei × factorul etapei, înainte de plafon (finala: plafonul negativ −20). */
     stake: {
       regular: 1.0, // tunable: SPIRIT_VOLATILITY §3
@@ -919,8 +942,8 @@ export const DRAFT_THINKING_CONFIG = {
     fatigue: {
       perSeries: { 1: 0.5, 3: 1, 5: 1.5 }, // tunable: SPIRIT_VOLATILITY §4
       internationalFactor: 1.2, // tunable: SPIRIT_VOLATILITY §4
-      medium: 10, // tunable: SPIRIT_VOLATILITY §8
-      high: 18, // tunable: SPIRIT_VOLATILITY §8
+      medium: 18, // tunable: SPIRIT_VOLATILITY §8 (≈ mediana load la sfârșit de split, 15,75)
+      high: 33, // tunable: SPIRIT_VOLATILITY §8 (≈ p85 load la sfârșit de split, 33,3)
     },
     /**
      * SPIRIT_VOLATILITY §5.1: șansa de slump pe jucător și serie (× factorii din §5.1), aleasă pentru ~1 slump pe an

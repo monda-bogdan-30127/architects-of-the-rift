@@ -66,6 +66,8 @@ const REASON_LABEL: Record<SpiritReason, string> = {
   milestone:               "Personal milestone",
   talk_good:               "Had a good talk",
   talk_bad:                "The talk didn't go well",
+  series_limit:            "Series limit",
+  balance:                 "Finding balance",
   game_mvp:                "Game MVP",
   series_mvp:              "Series MVP",
   mvp_loss_cushion:        "Carried in a loss",

@@ -46,9 +46,7 @@ import type { SeriesBestOf } from "./draftTypes";
 // ────────────────────────────────────────────────────────────────────────────
 
 const DELTA_SERIES_WIN          = +3;
-const DELTA_SERIES_LOSS         = -6;
 const DELTA_SWEEP_WIN           = +5;   // replaces series_win, not additive
-const DELTA_SWEEP_LOSS          = -10;  // replaces series_loss, not additive
 // SPIRIT_VOLATILITY §1: în locul notelor absolute (high_score +3 / low_score −5), nota față de așteptarea jucătorului.
 const DELTA_ABOVE_EXPECTATIONS        = +2;
 const DELTA_ABOVE_EXPECTATIONS_ROLE   = +3;   // jucătorii cu OVR < ROLE_PLAYER_OVR
@@ -134,7 +132,6 @@ const CARRIED_ALONE_PERSONAL_GAP = 0;
 
 const COMFORT_GAMES_NEEDED = 2;       // games on SS/S/A or C/D within a series
 const OFF_COMFORT_STREAK_LIMIT = 3;   // consecutive C/D games (cross-series)
-const POOL_PRESSURE_A_PLUS_SOFT_THRESHOLD = 2;   // ≤2 A+ → soft penalty
 const POOL_PRESSURE_A_PLUS_HARD_THRESHOLD = 0;   // 0 A+ → hard penalty
 
 const LEADERSHIP_BOOST_SPIRIT_FLOOR  = 65;
@@ -362,9 +359,9 @@ function applySeriesResult(
   } else if (isWin) {
     events.push(buildEvent(playerId, DELTA_SERIES_WIN, "series_win", `Won series ${wins}-${losses}`, seriesId));
   } else if (isLoss && isSweep) {
-    events.push(buildEvent(playerId, DELTA_SWEEP_LOSS, "sweep_loss", `Series sweep loss 0-${losses}`, seriesId));
+    events.push(buildEvent(playerId, DRAFT_THINKING_CONFIG.spirit.loss.sweep, "sweep_loss", `Series sweep loss 0-${losses}`, seriesId));
   } else if (isLoss) {
-    events.push(buildEvent(playerId, DELTA_SERIES_LOSS, "series_loss", `Lost series ${wins}-${losses}`, seriesId));
+    events.push(buildEvent(playerId, DRAFT_THINKING_CONFIG.spirit.loss.series, "series_loss", `Lost series ${wins}-${losses}`, seriesId));
   }
 
   // Close-loss cushion — softens the sting of fighting through to the final game.
@@ -712,48 +709,54 @@ function applyPoolPressureTrigger(
   events: SpiritEvent[],
   playerId: string,
   player: Player,
+  rows: PlayerGameRow[],
   ctx: SpiritSeriesContext,
 ): void {
-  // Aggregate bans across all games of the series.
-  const allBans = new Set<string>();
-  for (const game of ctx.games) {
-    for (const championId of game.bans) allBans.add(championId);
-  }
-
-  // Count remaining A+ champions for the player after bans.
-  let aPlusRemaining = 0;
-  // We iterate the player's resolved pool: any champion they have an explicit
-  // grade for, including A+ tiers.  Since we don't have a pool list here,
-  // we rely on the override map via getChampionGrade against the bestChampions
-  // and championPool union.
+  // SPIRIT_VOLATILITY (decizia după prima calibrare): presiunea contează doar dacă s-a simțit. Jucătorul a jucat un
+  // campion C/D într-un joc în care avea ≤ 2 campioni A+ disponibili (nebanați în jocul acela și neconsumați de
+  // fearless în jocurile de dinainte). Înainte: A+ rămași după TOATE ban-urile seriei, la ~73% dintre jucători.
   const pool = new Set<string>([
     ...player.bestChampions,
     ...(player.comfortChampions ?? []),
     ...(player.championPool ?? []),
   ]);
+  const aPlusPool = [...pool].filter((championId) => isAPlus(getChampionGrade(player, championId)));
+  const consumed = new Set<string>();
+  let fewest: number | null = null;
 
-  for (const championId of pool) {
-    if (allBans.has(championId)) continue;
-    const grade = getChampionGrade(player, championId);
-    if (isAPlus(grade)) aPlusRemaining += 1;
+  for (const game of [...ctx.games].sort((a, b) => a.gameNumber - b.gameNumber)) {
+    const row = rows.find((entry) => entry.gameNumber === game.gameNumber);
+    if (row && isOffComfortGrade(row.grade)) {
+      const banned = new Set(game.bans);
+      const available = aPlusPool.filter((championId) => !banned.has(championId) && !consumed.has(championId)).length;
+      if (available <= DRAFT_THINKING_CONFIG.spirit.poolPressureMaxAPlus) fewest = Math.min(fewest ?? available, available);
+    }
+    for (const entry of game.playerEntries) if (entry.championId) consumed.add(entry.championId);
   }
 
-  if (aPlusRemaining <= POOL_PRESSURE_A_PLUS_HARD_THRESHOLD) {
+  if (fewest === null) return;
+  if (fewest <= POOL_PRESSURE_A_PLUS_HARD_THRESHOLD) {
     events.push(buildEvent(
       playerId, DELTA_POOL_PRESSURE_HARD, "pool_pressure",
-      "No signature champions available",
+      "Forced off comfort: no signature champions available",
       ctx.seriesId,
     ));
-  } else if (aPlusRemaining <= POOL_PRESSURE_A_PLUS_SOFT_THRESHOLD) {
+  } else {
     events.push(buildEvent(
       playerId, DELTA_POOL_PRESSURE_SOFT, "pool_pressure",
-      `Only ${aPlusRemaining} signature champion${aPlusRemaining === 1 ? "" : "s"} available`,
+      `Forced off comfort: only ${fewest} signature champion${fewest === 1 ? "" : "s"} available`,
       ctx.seriesId,
     ));
   }
 }
 
 // ─── Trigger: leadership influence (every 2 series) ─────────────────────────
+
+/** Echipa userului a pierdut seria (mai multe jocuri pierdute decât câștigate). */
+function controlledSeriesLost(ctx: SpiritSeriesContext): boolean {
+  const won = ctx.games.filter((game) => game.winnerSide === game.controlledSide).length;
+  return ctx.games.length - won > won;
+}
 
 function applyLeadershipTriggers(
   perPlayerEvents: Map<string, SpiritEvent[]>,
@@ -792,7 +795,8 @@ function applyLeadershipTriggers(
     delta = DELTA_LEADERSHIP_BOOST;
     reason = "leadership_boost";
     details = "Team leader is motivated";
-  } else if (leaderSpirit < LEADERSHIP_DRAIN_SPIRIT_CEIL) {
+  } else if (leaderSpirit < LEADERSHIP_DRAIN_SPIRIT_CEIL && controlledSeriesLost(ctx)) {
+    // SPIRIT_VOLATILITY (decizia după prima calibrare): un lider nemulțumit trage echipa în jos doar după o înfrângere.
     delta = DELTA_LEADERSHIP_DRAIN;
     reason = "leadership_drain";
     details = "Team leader is struggling";
@@ -800,10 +804,10 @@ function applyLeadershipTriggers(
     return; // neutral leader spirit → no influence
   }
 
-  // Apply to every controlled-team player (including the leader themselves).
+  // Se aplică celorlalți jucători, nu liderului însuși (altfel spirala se întreține singură).
   for (const role of ["top", "jungle", "mid", "adc", "support"] as Role[]) {
     const playerId = ctx.controlledRoster[role];
-    if (!playerId) continue;
+    if (!playerId || playerId === bestLeaderId) continue;
     const events = perPlayerEvents.get(playerId) ?? [];
     // PLAYER_TRAITS §8.3: un follower simte mai tare un lider motivat.
     const follower = delta > 0 && getActiveTrait(ctx.playersById.get(playerId), "follower");
@@ -892,10 +896,12 @@ function applyCarriedAloneTrigger(
 // SPIRIT_VOLATILITY §6: continuu, pentru toți jucătorii.
 
 export function personalityMultiplier(player: Player | undefined): number {
-  const composure  = player?.advancedProfile?.hiddenTraits?.composure  ?? 50;
-  const volatility = player?.advancedProfile?.hiddenTraits?.volatility ?? 50;
+  // Centrat pe mediana jucătorilor din echipe (un jucător „obișnuit” are ×1,0).
+  const center = DRAFT_THINKING_CONFIG.spirit.personalityCenter;
+  const composure  = player?.advancedProfile?.hiddenTraits?.composure  ?? center.composure;
+  const volatility = player?.advancedProfile?.hiddenTraits?.volatility ?? center.volatility;
   return clamp(
-    1 + (VOLATILITY_WEIGHT * (volatility - 50)) / 100 - (COMPOSURE_WEIGHT * (composure - 50)) / 100,
+    1 + (VOLATILITY_WEIGHT * (volatility - center.volatility)) / 100 - (COMPOSURE_WEIGHT * (composure - center.composure)) / 100,
     PERSONALITY_MULTIPLIER_MIN,
     PERSONALITY_MULTIPLIER_MAX,
   );
@@ -1162,9 +1168,8 @@ function getEffectiveCaps(currentSpirit: number): { positive: number; negative: 
 }
 
 /**
- * Caps the cumulative delta and adjusts the last event accordingly.
- * Event order is preserved.  If the cap clips, the last event's delta is
- * reduced and its details get a "(capped)" suffix; events are NOT removed.
+ * Caps the cumulative delta. Event order is preserved; if the cap clips, a separate "Series limit" event takes back the
+ * overflow (SPIRIT_VOLATILITY: înainte se modifica ultimul eveniment, de ex. „Team leader is motivated −4 (capped)”).
  */
 function applyCapToEvents(
   events: SpiritEvent[],
@@ -1184,21 +1189,10 @@ function applyCapToEvents(
     return { totalDelta: cappedTotal, events };
   }
 
-  // Distribute the cap by proportionally clipping the last event.
   const overflow = sumRaw - cappedTotal;
-  const lastIndex = events.length - 1;
-  const lastEvent = events[lastIndex];
-
-  const adjustedLast: SpiritEvent = {
-    ...lastEvent,
-    delta: lastEvent.delta - overflow,
-    details: lastEvent.details
-      ? `${lastEvent.details} (capped)`
-      : "(capped)",
-  };
-
-  const adjustedEvents = events.map((e, i) => (i === lastIndex ? adjustedLast : e));
-  return { totalDelta: cappedTotal, events: adjustedEvents };
+  const last = events[events.length - 1];
+  const limit = buildEvent(last.playerId, -overflow, "series_limit", "Series limit", last.seriesId ?? "");
+  return { totalDelta: cappedTotal, events: [...events, limit] };
 }
 
 // ─── Streak update helper ───────────────────────────────────────────────────
@@ -1272,7 +1266,7 @@ export function computeSeriesSpiritDeltas(
       events, playerId, rows, prevStreaks.offComfortGames, ctx.seriesId,
     );
 
-    applyPoolPressureTrigger(events, playerId, player, ctx);
+    applyPoolPressureTrigger(events, playerId, player, rows, ctx);
 
     // Update streaks (apply BEFORE streak bonuses so we know post-update values).
     const newStreaks = updateSeriesStreaks(
@@ -1313,11 +1307,21 @@ export function computeSeriesSpiritDeltas(
     const currentSpirit = ctx.currentSpirits[playerId] ?? SPIRIT_INITIAL_VALUE;
     // SPIRIT_VOLATILITY §3: miza (pe toate efectele seriei, și leadership-ul), apoi plafonul.
     const { totalDelta, events: cappedEvents } = applyCapToEvents(applyStake(events, stake), currentSpirit, stake);
-
-    // §5.1: slump-ul vine după plafon (nu intră în el), doar la cei care au jucat, cu cooldown de un an.
     const player = ctx.playersById.get(playerId);
     let status = perPlayerStatus.get(playerId) ?? emptySpiritStatus();
     const load = perPlayerLoad.get(playerId);
+
+    // Revenirea spre mijloc, după plafon, la cei care au jucat seria: nu rămâne nimeni blocat sus sau jos.
+    if (load !== undefined) {
+      const { target, k } = DRAFT_THINKING_CONFIG.spirit.reversion;
+      const afterCap = clamp(currentSpirit + totalDelta, SPIRIT_MIN, SPIRIT_MAX);
+      const move = Math.round((target - afterCap) * k);
+      if (move !== 0) {
+        cappedEvents.push(buildEvent(playerId, move, "balance", move > 0 ? "Finding balance" : "Settling down", ctx.seriesId));
+      }
+    }
+
+    // §5.1: slump-ul vine după plafon (nu intră în el), doar la cei care au jucat, cu cooldown de un an.
     let slumpStarted = false;
     const cooldown = DRAFT_THINKING_CONFIG.spirit.slump.cooldownSplits;
     const cooledDown =
@@ -1333,7 +1337,7 @@ export function computeSeriesSpiritDeltas(
       status = { ...status, slumpRemaining: slumpDuration(player, seriesSeed(ctx)), lastSlumpSplit: ctx.splitNumber ?? null };
     }
     const finalDelta = cappedEvents.reduce((sum, event) => sum + event.delta, 0);
-    const newValue = clamp(currentSpirit + (slumpStarted ? finalDelta : totalDelta), SPIRIT_MIN, SPIRIT_MAX);
+    const newValue = clamp(currentSpirit + finalDelta, SPIRIT_MIN, SPIRIT_MAX);
 
     // Stamp newValue progressively across events so the UI can show the
     // running total if desired.
@@ -1346,7 +1350,7 @@ export function computeSeriesSpiritDeltas(
     results.push({
       playerId,
       events: stampedEvents,
-      totalDelta: slumpStarted ? finalDelta : totalDelta,
+      totalDelta: finalDelta,
       newValue,
       newStreaks: perPlayerStreakUpdate.get(playerId) ?? emptyStreaks(),
       newLoad: load,

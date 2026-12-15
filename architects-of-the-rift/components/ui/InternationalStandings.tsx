@@ -40,7 +40,11 @@ export default function InternationalStandings({ title, ...props }: Props & {
     >
       <div className="flex flex-col gap-[16px]">
         <div className="flex flex-col gap-[12px]">
-          <h2 className="h2 text-[var(--text-primary)]" data-international-standings-title>{title}</h2>
+          {/* Pe un rând: „Standings” ca etichetă mică deasupra, numele turneului ca titlu (ca la antetul paginilor). */}
+          <div className="flex flex-col gap-[4px]">
+            <p className="body-small text-[var(--text-secondary)]">Standings</p>
+            <h2 className="h2 whitespace-nowrap text-[var(--text-primary)]" data-international-standings-title>{title}</h2>
+          </div>
           <div className="h-px self-stretch" style={{ backgroundColor: "var(--border-default)" }} />
         </div>
         {shown.map((phase, index) => (

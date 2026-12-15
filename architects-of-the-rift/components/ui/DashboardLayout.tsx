@@ -49,7 +49,7 @@ export default function DashboardLayout({ header, region, children }: DashboardL
         <div style={{ position: "sticky", top: 16, alignSelf: "start" }}>
           {international === undefined ? null : international ? (
             <InternationalStandings
-              title={`${international.label} Standings`}
+              title={international.label}
               state={international.state}
               view={international.view}
               seriesState={international.seriesState}

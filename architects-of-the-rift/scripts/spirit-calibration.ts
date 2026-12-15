@@ -46,7 +46,7 @@ import {
 import { getCurrentSplitInfo, incrementSplit } from "@/app/utils/splitHistoryStorage";
 import { createInitialSeries } from "@/app/draft-engine/draftEngine";
 import { simulateAiVsAiSeries } from "@/app/draft-engine/aiSeriesSimulator";
-import { onSpiritSplitTransition, readSpiritLoad, readSpiritStore } from "@/app/draft-engine/playerSpiritStorage";
+import { onSpiritSplitTransition, readSpiritLoad, readSpiritStore, setSpiritStoreOverride } from "@/app/draft-engine/playerSpiritStorage";
 import { SPIRIT_LABELS, type SpiritLabel } from "@/app/types/spirit";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import type { Role } from "@/app/types/champion";
@@ -74,6 +74,12 @@ const region = team.region.toLowerCase();
 const base = makeSave();
 const roster = base.updatedTeamRosters[team.id] as Record<Role, string>;
 const save = { ...base, region, controlledTeamSlug: teamSlug, roster };
+// --neutral: Spirit-ul tuturor stă la 65 (fără efect pe notă, ca la echipele AI): win rate-ul de referință al echipei.
+const neutral = named.neutral === "true";
+// Store nou înainte de fiecare serie: applySpiritDeltas modifică obiectul citit, deci un override fix nu ar rămâne neutru.
+const resetNeutral = () =>
+  setSpiritStoreOverride({ version: 1, spirits: {}, history: [], streaks: {}, leadershipCycleCounter: 0, load: {}, status: {}, pendingSlump: null, lastUpdatedAt: 0 });
+if (neutral) resetNeutral();
 store.set("rift-draft-save", JSON.stringify(save));
 const rosterIds = Object.values(roster);
 
@@ -122,6 +128,7 @@ const yearlyMotivatedAll: number[] = [];
 let yearMotivated: Record<string, boolean> = {};
 let yearSampled: Record<string, boolean> = {};
 const fatigueBySplit: number[] = [];
+const loadSamples: number[] = [];
 
 // Evenimentele noi = cele de după ultimul eveniment văzut (istoricul e plafonat și id-urile seriilor se repetă între
 // split-uri, deci un filtru pe seriesId ar număra și evenimente vechi).
@@ -150,6 +157,7 @@ function sampleAfterSeries() {
 }
 
 function playControlled(definition: SeriesDefinition, state: SeriesState) {
+  if (neutral) resetNeutral();
   const { result } = simulateAiVsAiSeries(createInitialSeries(definition.id, "__none__", getSeriesMeta(definition)), save);
   if (!result) throw new Error(`series ${definition.id} has no result`);
   state[definition.id] = { ...result, completedAt: 0, resolution: "simulated" };
@@ -218,6 +226,7 @@ for (let yearIndex = 0; yearIndex < years; yearIndex += 1) {
     for (const leagueRegion of INTERNATIONAL_REGIONS) playLeague(leagueRegion, state);
     if (playInternational(state)) internationalsPlayed += 1;
     fatigueBySplit.push(rosterIds.reduce((sum, id) => sum + readSpiritLoad(id), 0) / rosterIds.length);
+    for (const id of rosterIds) loadSamples.push(readSpiritLoad(id));
     incrementSplit();
     onSpiritSplitTransition(getCurrentSplitInfo());
   }
@@ -245,9 +254,19 @@ const report = {
       .map(([reason, count]) => [reason, Math.round((1000 * count) / Math.max(1, controlledSeries)) / 10]),
   ),
   fatigueBySplit: fatigueBySplit.length ? fatigueBySplit.map((value) => Math.round(value * 10) / 10) : null,
+  // Oboseala fiecărui jucător la sfârșit de split (înainte de înjumătățire): pragurile Medium / High (p50 / p85).
+  loadAtSplitEnd: (() => {
+    const sorted = [...loadSamples].sort((a, b) => a - b);
+    const at = (f: number) => sorted[Math.floor(f * (sorted.length - 1))] ?? 0;
+    return { p50: at(0.5), p85: at(0.85), max: at(1) };
+  })(),
+  // Ținta din decizie: pool_pressure sub ~15% din seriile jucătorilor.
+  poolPressurePct: pct(reasons.pool_pressure ?? 0, controlledSeries * rosterIds.length),
+  neutral,
+  loadSamples: loadSamples.map((value) => Math.round(value * 100) / 100),
 };
 
-console.log(`# Spirit calibration: ${team.name} (${teamSlug}), ${years} years${tag ? `, tag ${tag}` : ""}${named.set ? `, set ${named.set}` : ""}\n`);
+console.log(`# Spirit calibration: ${team.name} (${teamSlug}), ${years} years${tag ? `, tag ${tag}` : ""}${named.set ? `, set ${named.set}` : ""}${neutral ? ", neutral Spirit (reference)" : ""}\n`);
 console.log(`Controlled series: ${controlledSeries} (internationals played: ${internationalsPlayed}/${years * 3})`);
 console.log(`Win rate: series ${report.seriesWinRate.toFixed(1)}%, games ${report.gameWinRate.toFixed(1)}%\n`);
 console.log("| State | Time |\n|---|---|");
@@ -256,6 +275,8 @@ console.log(`\nSlumps per year (roster): ${report.slumpsPerYear.toFixed(2)}`);
 console.log(`Players Motivated all year: ${report.motivatedAllYearPerYear.toFixed(2)} of 5 per year (max ${report.motivatedAllYearMax})`);
 console.log("\n| Reason | Per 100 series |\n|---|---|");
 for (const [reason, value] of Object.entries(report.reasonsPer100Series)) console.log(`| ${reason} | ${value} |`);
+console.log(`\npool_pressure: ${report.poolPressurePct.toFixed(1)}% of player-series`);
+console.log(`Load at the end of each split (per player): p50 ${report.loadAtSplitEnd.p50.toFixed(1)}, p85 ${report.loadAtSplitEnd.p85.toFixed(1)}, max ${report.loadAtSplitEnd.max.toFixed(1)}`);
 if (report.fatigueBySplit) {
   const average = report.fatigueBySplit.reduce((sum, value) => sum + value, 0) / report.fatigueBySplit.length;
   console.log(`\nFatigue at the end of each split: average ${average.toFixed(1)}, max ${Math.max(...report.fatigueBySplit)}`);

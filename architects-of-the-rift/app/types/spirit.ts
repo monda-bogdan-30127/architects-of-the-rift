@@ -65,7 +65,10 @@ export type SpiritReason =
   | "milestone"            // al 100-lea joc, primul titlu, primul Game MVP
   // SPIRIT_VOLATILITY §7 — discuția managerului (o dată pe split, fără serie)
   | "talk_good"            // „Had a good talk”
-  | "talk_bad";            // „The talk didn't go well”
+  | "talk_bad"             // „The talk didn't go well”
+  // SPIRIT_VOLATILITY, decizia după prima calibrare
+  | "series_limit"         // plafonul pe serie, ca rând separat (înainte modifica ultimul eveniment)
+  | "balance";             // revenirea spre mijloc: „Finding balance” / „Settling down”
 
 // ─── Spirit label ───────────────────────────────────────────────────────────
 
