@@ -65,8 +65,9 @@ export function getIdentitySummary(picks: string[], assignments: Assignments): I
 export const TEAM_ATTRIBUTE_GROUPS = [
   { key: "fight", label: "Fight", attributes: ["engage", "followUp", "reliableCC", "zoneControl"] },
   { key: "protect", label: "Protect", attributes: ["peel", "disengage", "antiDive", "frontline", "sustain", "antiCC"] },
-  { key: "threat", label: "Threat", attributes: ["dive", "backlineAccess", "pick", "burstDamage"] },
-  { key: "damage", label: "Damage", attributes: ["sustainedDamage", "antiTank", "scaling"] },
+  // PLAYTEST_2 C7, după capturi: burstDamage în Damage (Jhin, Lucian, Zed ridicau doar Threat).
+  { key: "threat", label: "Threat", attributes: ["dive", "backlineAccess", "pick"] },
+  { key: "damage", label: "Damage", attributes: ["sustainedDamage", "burstDamage", "antiTank", "scaling"] },
   { key: "map", label: "Map", attributes: ["poke", "siege", "waveclear", "sideLanePressure", "roamPressure", "objectiveControl", "earlyPrio", "globalPressure"] },
 ] as const satisfies readonly { key: string; label: string; attributes: readonly CompAttribute[] }[];
 

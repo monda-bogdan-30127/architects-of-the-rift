@@ -380,7 +380,7 @@ const ENTRIES: GlossaryEntry[] = [
     term: "Team attributes",
     section: "draft",
     short: "Five bars that add up what your champions bring: Fight, Protect, Threat, Damage and Map, plus the damage type.",
-    long: "Team Attributes sum what the picked champions offer the team, in five groups. Fight is starting and following up teamfights: engage, crowd control, zone control. Protect is keeping your carries alive: frontline, peel, disengage, sustain. Threat is reaching and killing key targets: dive, picks, burst. Damage is damage over a fight, against tanks and into the late game, with the physical / magic split. Map is pressure away from fights: poke, siege, waveclear, side lanes, roams, objectives and early priority. Hover a bar to see what fills it and which champions bring it; in Details, each pick shows its two main strengths. A composition is usually strong in a few groups, not all of them.",
+    long: "Team Attributes sum what the picked champions offer the team, in five groups. Fight is starting and following up teamfights: engage, crowd control, zone control. Protect is keeping your carries alive: frontline, peel, disengage, sustain. Threat is reaching and catching key targets: dive, backline access, picks. Damage is how hard the team hits: burst, damage over a fight, against tanks and into the late game, with the physical / magic split. Map is pressure away from fights: poke, siege, waveclear, side lanes, roams, objectives and early priority. Hover a bar to see what fills it and which champions bring it; in Details, each pick shows its two main strengths. A composition is usually strong in a few groups, not all of them.",
     seeAlso: ["needs", "comp-identity"],
     where: "Draft (bottom of each team)",
   },

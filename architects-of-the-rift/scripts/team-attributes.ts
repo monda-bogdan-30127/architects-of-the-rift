@@ -72,6 +72,15 @@ if (args.includes("--calibrate")) {
   console.log(`strongest bar per comp: mean ${mean(top.map((row) => row[0])).toFixed(1)} · second: mean ${mean(top.map((row) => row[1])).toFixed(1)} · weakest: mean ${mean(top.map((row) => row[4])).toFixed(1)}`);
 }
 
+const offersText = (id: string) =>
+  (champions.find((champion) => champion.id === id)?.offers ?? []).map((offer) => `${offer.type} ${offer.strength}`).join(", ") || "—";
+/** Golurile semnalate de user din capturi (pentru chatul de date). */
+const OBVIOUS_GAPS = [
+  { id: "vi", missing: "`dive` (Vi e un diver clasic: Q + R pe carry)" },
+  { id: "kennen", missing: "`engage` / teamfight (ultimate-ul e un engage de teamfight)" },
+  { id: "jhin", missing: "`sustainedDamage`, de verificat (acum are doar burst ca damage)" },
+];
+
 // --thin-offers: campionii cu ≤ 3 offers, pentru chatul de date (o schimbare de date intră doar cu calibrare).
 if (args.includes("--thin-offers")) {
   const thin = champions
@@ -86,7 +95,15 @@ if (args.includes("--thin-offers")) {
     "",
     "| Campion | Roluri | Offers |",
     "|---|---|---|",
-    ...thin.map((champion) => `| ${champion.name} | ${champion.roles.join(" / ")} | ${(champion.offers ?? []).map((offer) => `${offer.type} ${offer.strength}`).join(", ") || "—"} |`),
+    ...thin.map((champion) => `| ${champion.name} | ${champion.roles.join(" / ")} | ${offersText(champion.id)} |`),
+    "",
+    "## Goluri evidente",
+    "",
+    "Văzute în capturile de draft (PLAYTEST_2 C7, după capturi), indiferent de numărul de offers:",
+    "",
+    "| Campion | Offers acum | Ce pare să lipsească |",
+    "|---|---|---|",
+    ...OBVIOUS_GAPS.map((gap) => `| ${champions.find((champion) => champion.id === gap.id)?.name ?? gap.id} | ${offersText(gap.id)} | ${gap.missing} |`),
     "",
   ];
   writeFileSync("THIN_OFFERS.md", lines.join("\n"));
