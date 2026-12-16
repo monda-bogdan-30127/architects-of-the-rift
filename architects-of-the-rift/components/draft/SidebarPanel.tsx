@@ -178,6 +178,7 @@ export default function SidebarPanel({
               assignments={assignments}
               showMasteryWarnings={showMasteryWarnings}
               showSpiritStatus={isUser}
+              showOffers={details}
             />
           );
         })}

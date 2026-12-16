@@ -13,6 +13,7 @@ import { teamSetupFor } from "@/app/draft-engine/traitEffects";
 import type { Side } from "@/app/draft-engine/draftTypes";
 import type { Champion, Role } from "@/app/types/champion";
 import { getRoleLabel } from "./draftPageUtils";
+import { getTopOffers } from "@/app/draft-engine/draftInsights";
 import SpiritStatusBadges from "@/components/ui/SpiritStatusBadges";
 
 const ROLE_ICONS: Record<Role, string> = {
@@ -26,7 +27,7 @@ const ROLE_ICONS: Record<Role, string> = {
 export default function PickRow({
   side, role, championId, champion, isSwapOpen, alignRight, showSwap, swapMenuContainerRef, swapButtonRef,
   onSwapToggle, onChampionHover, onChampionHoverEnd, roster, traitPreview, laneOrder, enemyAssignments, assignments,
-  showMasteryWarnings, showSpiritStatus = false,
+  showMasteryWarnings, showSpiritStatus = false, showOffers = false,
 }: {
   side: Side;
   role: Role;
@@ -48,6 +49,8 @@ export default function PickRow({
   showMasteryWarnings: boolean;
   /** SPIRIT_VOLATILITY §9: Slump / oboseala High lângă numele jucătorilor userului. */
   showSpiritStatus?: boolean;
+  /** PLAYTEST_2 C7.2: în modul DETAILS, două chip-uri cu cele mai mari `offers` ale campionului. */
+  showOffers?: boolean;
 }) {
   return (
     <div
@@ -251,6 +254,34 @@ export default function PickRow({
             }}>
               {champion.name}
             </span>
+          )}
+
+          {/* PLAYTEST_2 C7.2: ce aduce campionul echipei („Pick · Burst”), cu bara în care intră ca tooltip. */}
+          {showOffers && champion && (
+            <div data-offer-chips style={{ display: "flex", gap: "3px", flexWrap: "wrap", flexDirection: alignRight ? "row-reverse" : "row" }}>
+              {getTopOffers(champion.id, role).map((offer) => (
+                <span
+                  key={offer.key}
+                  title={offer.group ? `${offer.label}: counts toward ${offer.group}` : offer.label}
+                  style={{
+                    fontSize: "8px",
+                    fontFamily: '"Spiegel", sans-serif',
+                    fontWeight: 700,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    whiteSpace: "nowrap",
+                    color: "var(--text-secondary)",
+                    border: "1px solid var(--border-default)",
+                    borderRadius: "3px",
+                    padding: "0 4px",
+                    lineHeight: "13px",
+                    cursor: "help",
+                  }}
+                >
+                  {offer.label}
+                </span>
+              ))}
+            </div>
           )}
 
           {/* DRAFT_PICK_ORDER_SLOTS §3.3: campionul nu joacă rolul slotului — doar avertisment */}

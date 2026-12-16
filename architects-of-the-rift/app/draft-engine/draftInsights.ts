@@ -7,7 +7,7 @@ import { COMP_ATTRIBUTE_INFO, type CompAttribute } from "@/app/types/compAttribu
 import { getCrossRoleRelations, getMatchupRelations } from "./championMatchups";
 import { isCompatible, readCompIdentity, type CompIdentity } from "./compIdentity";
 import { getDirectOpponents } from "./compCounter";
-import { buildCompVector } from "./draftEvaluator";
+import { getOffers } from "./championRoleAttributes";
 import { contextualNeedLabel, evaluateContextualNeedStatuses } from "./contextualNeeds";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { resolveRoleAssignments } from "./draftRoleResolver";
@@ -58,22 +58,71 @@ export function getIdentitySummary(picks: string[], assignments: Assignments): I
   };
 }
 
-/** Cele 6 atribute din panoul live (§7.2). */
-const TEAM_ATTRIBUTE_KEYS: CompAttribute[] = ["engage", "peel", "frontline", "dive", "poke", "waveclear"];
-/** Un atribut e „plin” (bara întreagă) de la această sumă de `offers` pe compoziție. */
+/**
+ * PLAYTEST_2 C7 — cele 5 bare din panoul live, pe grupe care acoperă toate atributele din `offers` (depush și splitpush
+ * nu apar la niciun campion). Ponderile sunt în `DRAFT_THINKING_CONFIG.teamAttributeBars`.
+ */
+export const TEAM_ATTRIBUTE_GROUPS = [
+  { key: "fight", label: "Fight", attributes: ["engage", "followUp", "reliableCC", "zoneControl"] },
+  { key: "protect", label: "Protect", attributes: ["peel", "disengage", "antiDive", "frontline", "sustain", "antiCC"] },
+  { key: "threat", label: "Threat", attributes: ["dive", "backlineAccess", "pick", "burstDamage"] },
+  { key: "damage", label: "Damage", attributes: ["sustainedDamage", "antiTank", "scaling"] },
+  { key: "map", label: "Map", attributes: ["poke", "siege", "waveclear", "sideLanePressure", "roamPressure", "objectiveControl", "earlyPrio", "globalPressure"] },
+] as const satisfies readonly { key: string; label: string; attributes: readonly CompAttribute[] }[];
+
+export type TeamAttributeGroup = (typeof TEAM_ATTRIBUTE_GROUPS)[number]["key"];
+/** Bara e plină de la această valoare (după pondere). */
 const ATTRIBUTE_FULL = 10;
 
-export type TeamAttribute = { key: CompAttribute; label: string; value: number };
+/** Un atribut din grup, cu suma lui pe compoziție și campionii care îl aduc. */
+type TeamAttributePart = { key: CompAttribute; label: string; value: number; champions: { id: string; name: string; strength: number }[] };
+export type TeamAttribute = { key: TeamAttributeGroup; label: string; value: number; parts: TeamAttributePart[] };
+
+/** Grupa unui atribut (pentru eticheta din hover-ul pe campion). */
+export function getAttributeGroupLabel(attribute: CompAttribute): string | null {
+  return TEAM_ATTRIBUTE_GROUPS.find((group) => (group.attributes as readonly CompAttribute[]).includes(attribute))?.label ?? null;
+}
+
+/** C7.2 — cele mai mari `offers` ale campionului (pe rolul lui), pentru chip-urile de sub slot. */
+export function getTopOffers(championId: string, role?: Role, count = 2): { key: CompAttribute; label: string; group: string | null }[] {
+  const champion = championsById[championId];
+  if (!champion) return [];
+  return [...getOffers(champion, role)]
+    .sort((a, b) => b.strength - a.strength)
+    .slice(0, count)
+    .map((offer) => ({ key: offer.type, label: COMP_ATTRIBUTE_INFO[offer.type]?.shortLabel ?? offer.type, group: getAttributeGroupLabel(offer.type) }));
+}
+
+function buildGroupBars(picks: string[]): TeamAttribute[] {
+  const weights = DRAFT_THINKING_CONFIG.teamAttributeBars.weights;
+  const contributions = new Map<CompAttribute, TeamAttributePart["champions"]>();
+  for (const id of picks) {
+    const champion = championsById[id];
+    if (!champion) continue;
+    for (const offer of getOffers(champion)) {
+      const list = contributions.get(offer.type) ?? [];
+      list.push({ id, name: champion.name, strength: offer.strength });
+      contributions.set(offer.type, list);
+    }
+  }
+  return TEAM_ATTRIBUTE_GROUPS.map((group) => {
+    const parts = group.attributes.map((key) => {
+      const champions = [...(contributions.get(key) ?? [])].sort((a, b) => b.strength - a.strength);
+      return { key, label: COMP_ATTRIBUTE_INFO[key].label, value: champions.reduce((sum, entry) => sum + entry.strength, 0), champions };
+    });
+    const raw = parts.reduce((sum, part) => sum + part.value, 0);
+    return { key: group.key, label: group.label, value: Math.max(0, Math.min(ATTRIBUTE_FULL, raw * weights[group.key])), parts };
+  });
+}
 /** COMP_ATTRIBUTES_EXPANSION §3.3 — nevoie contextuală nesatisfăcută: chip „Needs anti-tank” (+ motivul ca tooltip). */
 type TeamAttributeWarning = { id: string; label: string; reason: string };
 export type TeamAttributes = { attributes: TeamAttribute[]; ad: number; ap: number; warnings: TeamAttributeWarning[] };
 
 /**
- * Atributele echipei (0..10): suma `offers` pe compoziție (vectorul din evaluator), plafonată la 10,
- * plus împărțirea AD / AP din `damageProfile` (mixt = jumătate-jumătate).
+ * Atributele echipei: cele 5 bare pe grupe (0..10, C7), plus împărțirea AD / AP din `damageProfile`
+ * (mixt = jumătate-jumătate). Avertismentele de needs rămân pe atributele individuale.
  */
 export function getTeamAttributes(picks: string[], enemyPicks: string[] = []): TeamAttributes {
-  const vector = buildCompVector(picks) as unknown as Record<string, number>;
   let ad = 0;
   let ap = 0;
   for (const id of picks) {
@@ -87,11 +136,7 @@ export function getTeamAttributes(picks: string[], enemyPicks: string[] = []): T
     else if (hasAp) ap += 1;
   }
   return {
-    attributes: TEAM_ATTRIBUTE_KEYS.map((key) => ({
-      key,
-      label: COMP_ATTRIBUTE_INFO[key].shortLabel,
-      value: Math.max(0, Math.min(ATTRIBUTE_FULL, vector[key] ?? 0)),
-    })),
+    attributes: buildGroupBars(picks),
     ad,
     ap,
     warnings: [

@@ -14,6 +14,7 @@
     "test:synced-view": "npx tsx scripts/synced-view.ts",
     "test:team-scouting": "npx tsx scripts/team-scouting.ts",
     "test:glossary-links": "npx tsx scripts/glossary-links.ts",
+    "test:team-attributes": "npx tsx scripts/team-attributes.ts",
     "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players && npm run test:international-formats && npm run test:qualification-race && npm run test:synced-view && npm run test:team-scouting && npm run test:glossary-links && npm run test:commit-journal && npm run test:archive-compaction",
     "test": "tsx scripts/test.ts",
     "baselines:update": "tsx scripts/test.ts --update",

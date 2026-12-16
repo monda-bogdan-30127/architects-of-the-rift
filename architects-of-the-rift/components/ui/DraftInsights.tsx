@@ -16,8 +16,8 @@ import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { getPlayerChampionHistoryLine, readPlayerHistoryStore } from "@/app/draft-engine/playerHistoryStorage";
 import type { PlayerHistoryStore } from "@/app/draft-engine/playerHistoryTypes";
 import { readTeamSeasonStore } from "@/app/draft-engine/teamSeasonStorage";
-import { COMP_ATTRIBUTE_INFO } from "@/app/types/compAttributes";
-import type { ChampionMatchupLine, IdentitySummary, TeamAttributes, TeamAttribute } from "@/app/draft-engine/draftInsights";
+import { COMP_ATTRIBUTE_INFO, type CompAttribute } from "@/app/types/compAttributes";
+import { getAttributeGroupLabel, type ChampionMatchupLine, type IdentitySummary, type TeamAttributes, type TeamAttribute } from "@/app/draft-engine/draftInsights";
 import { getNeeds, getOffers, getWeaknesses } from "@/app/draft-engine/championRoleAttributes";
 
 const FONT = '"Spiegel", sans-serif';
@@ -56,14 +56,54 @@ export function CompIdentityIndicator({ summary, alignRight = false, showStrengt
 }
 
 // ─── 7.2 Atributele echipei (live, pliabil) ───────────────────────────────────
+/** PLAYTEST_2 C7: hover pe o bară — atributele grupei, cu suma fiecăruia și campionii care îl aduc. */
+function GroupBreakdown({ attribute, anchor }: { attribute: TeamAttribute; anchor: DOMRect }) {
+  const width = 230;
+  const left = anchor.right + 8 + width <= window.innerWidth - 8 ? anchor.right + 8 : Math.max(8, anchor.left - width - 8);
+  return createPortal(
+    <div
+      role="tooltip"
+      data-attribute-breakdown={attribute.key}
+      style={{
+        position: "fixed", zIndex: 130, top: Math.max(8, Math.min(anchor.top - 8, window.innerHeight - 260)), left, width,
+        background: "var(--bg-elevated)", border: "1px solid var(--border-default)", boxShadow: "0 8px 24px rgba(0,0,0,0.55)",
+        padding: "8px 10px", display: "flex", flexDirection: "column", gap: 4, pointerEvents: "none",
+      }}
+    >
+      <span style={{ fontSize: 8, fontFamily: FONT, fontWeight: 700, letterSpacing: "0.12em", color: "var(--text-muted)" }}>{attribute.label.toUpperCase()}</span>
+      {attribute.parts.map((part) => (
+        <div key={part.key} style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <span style={{ ...textStyle, color: part.value > 0 ? "var(--text-primary)" : "var(--text-muted)" }}>{part.label}</span>
+            <span style={{ ...textStyle, color: part.value > 0 ? "var(--text-primary)" : "var(--text-muted)" }}>{part.value}</span>
+          </div>
+          {part.champions.length > 0 && (
+            <span style={{ fontSize: 9, fontFamily: FONT, color: "var(--text-muted)", lineHeight: 1.3 }}>
+              {part.champions.map((entry) => `${entry.name} ${entry.strength}`).join(" · ")}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>,
+    document.body
+  );
+}
+
 function AttributeRow({ attribute, delta, alignRight }: { attribute: TeamAttribute; delta?: number; alignRight: boolean }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6, flexDirection: alignRight ? "row-reverse" : "row" }} title={COMP_ATTRIBUTE_INFO[attribute.key].label}>
+    <div
+      data-attribute-bar={attribute.key}
+      onMouseEnter={(event) => setAnchor(event.currentTarget.getBoundingClientRect())}
+      onMouseLeave={() => setAnchor(null)}
+      style={{ display: "flex", alignItems: "center", gap: 6, flexDirection: alignRight ? "row-reverse" : "row", cursor: "help" }}
+    >
       <span style={{ width: 62, flexShrink: 0, fontSize: 9, fontFamily: FONT, color: "var(--text-secondary)", textAlign: alignRight ? "right" : "left" }}>{attribute.label}</span>
       <Bar value={attribute.value} alignRight={alignRight} />
       <span style={{ width: 26, flexShrink: 0, fontSize: 9, fontFamily: FONT, textAlign: "right", color: delta ? (delta > 0 ? "var(--success)" : "var(--danger)") : "var(--text-muted)" }}>
         {delta ? `${delta > 0 ? "+" : ""}${delta.toFixed(0)}` : attribute.value.toFixed(0)}
       </span>
+      {anchor && <GroupBreakdown attribute={attribute} anchor={anchor} />}
     </div>
   );
 }
@@ -166,6 +206,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const textStyle = { fontSize: 10, fontFamily: FONT, color: "var(--text-secondary)", lineHeight: 1.3 } as const;
 
+/** PLAYTEST_2 C7.3: OFFERS cu aceleași etichete ca în hover-ul barelor, plus grupa (bara) în care intră. */
+function OfferLabel({ type }: { type: CompAttribute }) {
+  const group = getAttributeGroupLabel(type);
+  return (
+    <span style={textStyle}>
+      {COMP_ATTRIBUTE_INFO[type]?.label ?? type}
+      {group && <span style={{ color: "var(--text-muted)" }}> · {group}</span>}
+    </span>
+  );
+}
+
 const NEED_PRIORITY_LABEL: Record<ChampionNeed["priority"], string> = { 3: "High", 2: "Medium", 1: "Low" };
 const NEED_PRIORITY_COLOR: Record<ChampionNeed["priority"], string> = { 3: "var(--danger)", 2: "var(--warning)", 1: "var(--text-muted)" };
 
@@ -235,7 +286,7 @@ export function ChampionHoverCard({
         <Section title="OFFERS">
           {offers.map((offer) => (
             <div key={offer.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={textStyle}>{COMP_ATTRIBUTE_INFO[offer.type]?.label ?? offer.type}</span>
+              <OfferLabel type={offer.type} />
               <Pips value={offer.strength} />
             </div>
           ))}
@@ -535,7 +586,7 @@ export function ChampionInfoPopover({
         <Section title="GOOD AT">
           {offers.map((offer) => (
             <div key={offer.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={textStyle}>{COMP_ATTRIBUTE_INFO[offer.type]?.label ?? offer.type}</span>
+              <OfferLabel type={offer.type} />
               <Pips value={offer.strength} />
             </div>
           ))}

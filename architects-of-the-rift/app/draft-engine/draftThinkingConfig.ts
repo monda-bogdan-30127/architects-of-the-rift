@@ -699,6 +699,16 @@ export const DRAFT_THINKING_CONFIG = {
     },
   },
 
+  // PLAYTEST_2 C7 — barele din Team Attributes (draftInsights.ts), doar interfață: bara = suma `offers` din grup pe
+  // compoziție × pondere, plafonată la 10. Grupele (atributele lor) sunt în draftInsights.ts.
+  // Calibrare pe 20 de compoziții AI (10 drafturi din draft-importance): sumele brute la p75 sunt
+  // Fight 28 · Protect 21 · Threat 22 · Damage 14 · Map 31; ponderile le aduc la ~7, ca o compoziție să arate
+  // 6–8 la punctele ei forte și 10 doar la extreme. Rezultat (`npx tsx scripts/team-attributes.ts --calibrate`): cea mai
+  // înaltă bară a unei compoziții în medie 8,0, a doua 6,4, cea mai joasă 2,7; 2 bare din 100 la 10.
+  teamAttributeBars: {
+    weights: { fight: 0.25, protect: 0.32, threat: 0.31, damage: 0.46, map: 0.22 }, // tunable (PLAYTEST_2 C7)
+  },
+
 
   // ═══ SIMULAREA MECIULUI ══════════════════════════════════════════════════════════════════════════════════════════════
 
