@@ -105,8 +105,14 @@ export default function PlayerSelectionBar({
                   />
                 </button>
 
-                <span className="h3 truncate text-[var(--text-primary)]">
-                  {player.name} - {player.rosterPoints}
+                {/* PLAYTEST_2 C3: numele întreg pe primul rând, RP sub el. */}
+                <span className="flex min-w-0 flex-col" title={`${player.name} · ${player.rosterPoints} RP`}>
+                  <span className="h3 whitespace-nowrap text-[var(--text-primary)]" style={{ fontSize: 16, lineHeight: "20px" }}>
+                    {player.name}
+                  </span>
+                  <span className="text-[var(--text-secondary)]" style={{ fontSize: 11, lineHeight: "14px", fontWeight: 700 }}>
+                    {player.rosterPoints} RP
+                  </span>
                 </span>
               </div>
             ) : (
@@ -117,7 +123,7 @@ export default function PlayerSelectionBar({
                   px-[8px] py-[4px]
                 "
               >
-                <span className="h3 truncate whitespace-nowrap text-[var(--text-secondary)]">
+                <span className="h3 truncate whitespace-nowrap text-[var(--text-secondary)]" style={{ fontSize: 16, lineHeight: "34px" }}>
                   Player Name
                 </span>
               </div>

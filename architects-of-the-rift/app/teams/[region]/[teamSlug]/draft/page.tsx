@@ -126,6 +126,11 @@ const TABLE_COLUMNS: { key: SortKey; label: string; title: string; tip?: string 
   { key: "iq",           label: "IQ",        title: "Game IQ" },
 ];
 
+// PLAYTEST_2 C3: lățimi pe coloană (54% în total), ca „TEAMFIGHT” și „CLUTCH” să nu se lipească.
+const STAT_COLUMN_WIDTH: Partial<Record<SortKey, number>> = {
+  rosterPoints: 4.5, rating: 6, mec: 5.5, mac: 6, comms: 6, tfg: 8.5, clt: 6.5, con: 7, iq: 4,
+};
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getPlayerRegion(player: Player): string {
@@ -1073,7 +1078,7 @@ export default function DraftPage() {
               <col style={{ width: "4%"  }} />
               <col style={{ width: "7%"  }} />
               {TABLE_COLUMNS.map((c) => (
-                <col key={c.key} style={{ width: `${54 / TABLE_COLUMNS.length}%` }} />
+                <col key={c.key} style={{ width: `${STAT_COLUMN_WIDTH[c.key] ?? 54 / TABLE_COLUMNS.length}%` }} />
               ))}
               <col style={{ width: "16%" }} />
               <col style={{ width: "5%" }} />
@@ -1137,7 +1142,7 @@ export default function DraftPage() {
               <col style={{ width: "4%"  }} />
               <col style={{ width: "7%"  }} />
               {TABLE_COLUMNS.map((c) => (
-                <col key={c.key} style={{ width: `${54 / TABLE_COLUMNS.length}%` }} />
+                <col key={c.key} style={{ width: `${STAT_COLUMN_WIDTH[c.key] ?? 54 / TABLE_COLUMNS.length}%` }} />
               ))}
               <col style={{ width: "16%" }} />
               <col style={{ width: "5%" }} />

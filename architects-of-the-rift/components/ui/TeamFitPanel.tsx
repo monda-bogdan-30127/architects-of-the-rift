@@ -107,7 +107,12 @@ export default function TeamFitPanel({
         <span
           key={advice.id}
           title={advice.text}
-          style={{ fontSize: 10, color: ADVICE_COLOR[advice.level], whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.3, minWidth: 0, flexShrink: 1 }}
+          style={
+            strip
+              ? // PLAYTEST_2 C3: în bandă, avertismentul trece pe două rânduri (textul complet rămâne și la hover).
+                { fontSize: 10, color: ADVICE_COLOR[advice.level], display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.3, minWidth: 0, flexShrink: 1 }
+              : { fontSize: 10, color: ADVICE_COLOR[advice.level], whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.3, minWidth: 0, flexShrink: 1 }
+          }
         >
           {ADVICE_ICON[advice.level]} {advice.text}
         </span>

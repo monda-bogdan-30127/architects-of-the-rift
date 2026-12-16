@@ -89,6 +89,7 @@ export default function RegionalStandings({ region }: Props) {
       abbreviation: row.team.abbreviation,
       logo: row.team.logo,
       logoOnLight: row.team.logoOnLight,
+      logoScale: row.team.logoScale,
       wins: row.wins,
       losses: row.losses,
       gameWins: row.gameWins,

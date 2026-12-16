@@ -57,18 +57,25 @@ function ChampionLine({ entry, compact = false }: { entry: ScoutingChampion; com
   return (
     <div className="flex min-w-0 items-center gap-[6px]" title={champion?.name ?? entry.championId}>
       {champion?.image && (
-        <span className="relative shrink-0 overflow-hidden rounded-[4px]" style={{ width: 20, height: 20 }}>
-          <Image src={champion.image} alt="" fill sizes="20px" style={{ objectFit: "cover" }} />
+        <span className="relative shrink-0 overflow-hidden rounded-[4px]" style={{ width: compact ? 20 : 26, height: compact ? 20 : 26 }}>
+          <Image src={champion.image} alt="" fill sizes="26px" style={{ objectFit: "cover" }} />
         </span>
       )}
-      {!compact && (
-        <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]" style={{ fontSize: 12, fontWeight: 600 }}>
-          {champion?.name ?? entry.championId}
+      {compact ? (
+        <span className="shrink-0 text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
+          {entry.games}G · {winrate(entry.wins, entry.games)}%
+        </span>
+      ) : (
+        // PLAYTEST_2 C3: numele pe un rând întreg, cifrele sub el (numele complet și la hover).
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[var(--text-primary)]" style={{ fontSize: 12, lineHeight: "15px", fontWeight: 600 }}>
+            {champion?.name ?? entry.championId}
+          </span>
+          <span className="text-[var(--text-secondary)]" style={{ fontSize: 11, lineHeight: "14px" }}>
+            {entry.games}G · {winrate(entry.wins, entry.games)}%
+          </span>
         </span>
       )}
-      <span className="shrink-0 text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
-        {entry.games}G · {winrate(entry.wins, entry.games)}%
-      </span>
     </div>
   );
 }

@@ -20,6 +20,8 @@ export type Team = {
   logo: string;
   /** UI_FIXES_1 §7: logo închis la culoare → se afișează într-un cerc alb (TeamLogo). */
   logoOnLight?: true;
+  /** PLAYTEST_2 C5: imaginea are mult spațiu gol în jur → se mărește în cadrul ei (TeamLogo). */
+  logoScale?: number;
   sortOrder: number;
   identity?: TeamIdentity;
   isPlayerControlled?: boolean;

@@ -307,6 +307,15 @@ export default function QualificationPage() {
 }
 
 // ─── Cardul de locuri (§3) ───────────────────────────────────────────────────
+/** PLAYTEST_2 C5: logo-ul ligii; un wordmark lat (LEC) primește lățime dublă, ca să nu se piardă la 24–28 px. */
+function LeagueLogo({ region, size }: { region: string; size: number }) {
+  const entry = regions.find((item) => item.id === region);
+  if (!entry) return null;
+  const width = entry.logoWide ? size * 2 : size;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={entry.logo} alt={region.toUpperCase()} className="shrink-0 object-contain" style={{ width, height: size }} />;
+}
+
 function SlotsCard({ data }: { data: RoadData }) {
   const champion = data.msiChampion ? teamsBySlug.get(data.msiChampion) ?? null : null;
   return (
@@ -316,9 +325,17 @@ function SlotsCard({ data }: { data: RoadData }) {
           <h2 className="text-[var(--text-primary)]" style={{ fontSize: 22, lineHeight: "28px", fontWeight: 600 }}>
             Slots
           </h2>
-          <span className="uppercase text-[var(--text-secondary)]" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em" }}>
-            If the playoffs ended today
-          </span>
+          {/* PLAYTEST_2 C4: nota de proiecție o singură dată, sub titlul coloanei. */}
+          <div className="flex flex-col items-end gap-[2px]">
+            <span className="uppercase text-[var(--text-secondary)]" style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em" }}>
+              If the playoffs ended today
+            </span>
+            {data.leagues.some((league) => league.projected) && (
+              <span className="body-small text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
+                Projected from current standings
+              </span>
+            )}
+          </div>
         </div>
         {champion && (
           <div className="flex items-center gap-[12px] rounded-[10px] border border-[var(--border-default)] px-[12px] py-[8px]">
@@ -333,7 +350,7 @@ function SlotsCard({ data }: { data: RoadData }) {
         )}
         {data.leagues.map((league) => (
           <div key={league.region} className="flex items-center gap-[12px]" style={{ minHeight: 36 }}>
-            <img src={regions.find((region) => region.id === league.region)?.logo} alt={league.region.toUpperCase()} className="h-[28px] w-[28px] shrink-0 object-contain" />
+            <LeagueLogo region={league.region} size={28} />
             <div className="flex w-[96px] shrink-0 flex-col">
               <span className="label text-[var(--text-primary)]">{league.region.toUpperCase()}</span>
               <span className="body-small text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
@@ -358,9 +375,9 @@ function SlotsCard({ data }: { data: RoadData }) {
                 );
               })}
             </div>
-            {league.projected && (
-              <span className="body-small ml-auto text-[var(--text-secondary)]" style={{ fontSize: 11 }}>
-                Projected from current standings
+            {!league.projected && data.leagues.some((entry) => entry.projected) && (
+              <span className="body-small ml-auto" style={{ fontSize: 11, color: "var(--success)" }}>
+                Final
               </span>
             )}
           </div>
@@ -538,7 +555,7 @@ function LiveView({ data, controlledTeamSlug }: { data: LiveData; controlledTeam
       {data.byRegion.map(({ region, teams: regionTeams }) => (
         <section key={region} className="rounded-[16px] bg-[var(--bg-surface)]" style={{ padding: 20 }} data-live-region={region}>
           <div className="mb-[12px] flex items-center gap-[10px]">
-            <img src={regions.find((entry) => entry.id === region)?.logo} alt="" className="h-[24px] w-[24px] object-contain" />
+            <LeagueLogo region={region} size={24} />
             <h2 className="text-[var(--text-primary)]" style={{ fontSize: 18, lineHeight: "24px", fontWeight: 600 }}>
               {region.toUpperCase()}
             </h2>

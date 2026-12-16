@@ -37,8 +37,10 @@ export default function PreparingScreen({ title, status, progress }: Props) {
           to { transform: translateX(300%); }
         }
       `}</style>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/svg/architects-of-the-rift-logo.svg" alt="Architects of the Rift" style={{ width: 160, height: "auto" }} />
+      {/* PLAYTEST_2 C6: logo-ul vechi („RIFT'S ARCHITECTS”) e înlocuit de nume, ca text, până la logo-ul nou (CLEANUP §6). */}
+      <p className="h2 text-[var(--text-highlight)]" style={{ margin: 0, letterSpacing: "0.04em" }}>
+        Architects of the Rift
+      </p>
       <h1 className="h1 text-[var(--text-primary)]">{title}</h1>
       <div className="flex w-[420px] flex-col items-center gap-[12px]">
         <div className="h-[6px] w-full overflow-hidden rounded-full" style={{ background: "var(--bg-surface)" }}>

@@ -15,7 +15,8 @@ export const regions: Region[] = [
     name: "League of Legends EMEA Championship",
     server: "EU Server",
     teams: 10,
-    logo: "/region-logos/lec.png"
+    logo: "/region-logos/lec.png",
+    logoWide: true, // PLAYTEST_2 C5: wordmark lat, deschis: se afișează mai lat, nu pătrat
   },
 
   {

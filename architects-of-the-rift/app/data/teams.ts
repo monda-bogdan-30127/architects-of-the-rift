@@ -237,6 +237,7 @@ export const teams: Team[] = [
     abbreviation: "KC",
     region: "lec",
     logo: "/teams-logo/lec/kc.webp",
+    logoOnLight: true, // PLAYTEST_2 C5
     sortOrder: 12,
     identity: {
       preferredStyles: ["teamfight", "pick", "balanced"],
@@ -279,6 +280,7 @@ export const teams: Team[] = [
     abbreviation: "FNC",
     region: "lec",
     logo: "/teams-logo/lec/fnc.webp",
+    logoOnLight: true, // PLAYTEST_2 C5
     sortOrder: 14,
     identity: {
       preferredStyles: ["dive", "pick", "balanced"],
@@ -406,6 +408,7 @@ export const teams: Team[] = [
     abbreviation: "SK",
     region: "lec",
     logo: "/teams-logo/lec/sk.png",
+    logoScale: 1.9, // PLAYTEST_2 C5: semnul deschis ocupă doar ~40% din imagine
     sortOrder: 20,
     identity: {
       preferredStyles: ["pick", "poke", "balanced"],
