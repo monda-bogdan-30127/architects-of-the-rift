@@ -99,7 +99,7 @@ export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
     {
       anchor: "lock-in",
       title: "Lock in",
-      text: "Select a champion in the grid and press LOCK IN on your turn. Hover a champion to see what it offers, needs and counters.",
+      text: "Select a champion in the grid and press LOCK IN on your turn. Hover a champion to see what it offers, needs and counters. Picks fill your slots in pick order, like in pro play. After the last pick, use SWAP to put each champion in its role.",
       terms: ["counters"],
     },
   ]),
