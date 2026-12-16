@@ -17,7 +17,7 @@ import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { FIRST_SPLIT_YEAR, SPLIT_ORDER, type SplitName } from "@/app/utils/splitHistoryStorage";
 import { awardRecordId } from "@/app/utils/journalOps";
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
-import { getAllProByRole, getMostPlayerOfTheMatch, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
+import { getAllProByRole, getMostPlayerOfTheMatch, getRegularSeasonEntries, getSeasonMvp, rankAwardAggregates, type AwardAggregate } from "./awardsUtils";
 import { getAllPlayerStatSummaries, readGameLog, readStatSources, splitKey, type Competition } from "./gameLogStorage";
 
 const AWARDS_KEY = "rift-awards";
@@ -168,14 +168,57 @@ export function recordRookieOfTheYear(league: Competition, year: number) {
   addAwards([{ playerId: winner.playerId, award: "rookie_of_the_year", league, year, split: null, team: winner.team }]);
 }
 
-/** Premiile de sezon regulat ale unui split (dialogul de la finalul sezonului). */
-export function getRegularSeasonAwards(league: Competition, year: number, split: SplitName) {
+/** Un premiat din dialogul de sezon regulat, cu cifrele lui din sezonul regulat (PLAYTEST_2 C2). */
+export type SeasonAwardee = {
+  playerId: string;
+  name: string;
+  team: string;
+  role: Role;
+  avgScore: number;
+  gameMvps: number;
+  /** Procente (0–100). */
+  winRate: number;
+};
+
+export type RegularSeasonAwards = {
+  mvp: SeasonAwardee | null;
+  /** Pe rol: echipele 1–3 (null dacă nu s-a dat). */
+  allPro: Record<Role, (SeasonAwardee | null)[]>;
+  mostPotm: SeasonAwardee | null;
+};
+
+/**
+ * Premiile de sezon regulat ale unui split (dialogul de la finalul sezonului). Premiile vin din rift-awards; cifrele,
+ * din jurnalul sezonului regulat curent (dialogul apare chiar la finalul lui).
+ */
+export function getRegularSeasonAwards(league: Competition, year: number, split: SplitName): RegularSeasonAwards {
   const inSplit = readAwards().filter((entry) => entry.league.id === league.id && entry.year === year && entry.split === split);
-  const name = (playerId: string | undefined) => (playerId ? players.find((p) => p.id === playerId)?.name ?? playerId : "—");
+  const stats = new Map(getRegularSeasonEntries(league.id).map((entry) => [entry.playerId, entry]));
+  const awardee = (record: AwardRecord | undefined): SeasonAwardee | null => {
+    if (!record) return null;
+    const player = players.find((p) => p.id === record.playerId);
+    const entry = stats.get(record.playerId);
+    return {
+      playerId: record.playerId,
+      name: player?.name ?? record.playerId,
+      team: record.team ?? entry?.team ?? player?.teamId ?? "",
+      role: ((entry?.role ?? player?.role ?? "top") as Role),
+      avgScore: entry?.avgScore ?? 0,
+      gameMvps: entry?.gameMvps ?? 0,
+      winRate: entry?.winRate ?? 0,
+    };
+  };
+  // All-Pro: scrise pe rol, în ordine (ROLES × 1st / 2nd / 3rd); rolul vine din sezonul jucat.
+  const allPro = Object.fromEntries(ROLES.map((role) => [role, [null, null, null]])) as Record<Role, (SeasonAwardee | null)[]>;
+  ALL_PRO.forEach((kind, rank) => {
+    for (const record of inSplit.filter((entry) => entry.award === kind)) {
+      const person = awardee(record);
+      if (person && allPro[person.role] && !allPro[person.role][rank]) allPro[person.role][rank] = person;
+    }
+  });
   return {
-    mvp: name(inSplit.find((entry) => entry.award === "season_mvp")?.playerId),
-    // În ordinea rolurilor (așa se scriu).
-    allProFirst: inSplit.filter((entry) => entry.award === "all_pro_1").map((entry) => name(entry.playerId)),
-    mostPotm: name(inSplit.find((entry) => entry.award === "most_potm")?.playerId),
+    mvp: awardee(inSplit.find((entry) => entry.award === "season_mvp")),
+    allPro,
+    mostPotm: awardee(inSplit.find((entry) => entry.award === "most_potm")),
   };
 }

@@ -43,13 +43,13 @@ import {
   type BeAwareEntry,
 } from "@/components/ui/BeAwareDialog";
 import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
+import RegularSeasonAwardsDialog from "@/components/ui/RegularSeasonAwardsDialog";
 import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import { afterCommit, readStorageItem, runAtomically, safeRemoveItem, safeSetItem } from "@/app/utils/safeStorage";
 import { readGameLog, type GameLogRow } from "@/app/draft-engine/gameLogStorage";
 import { getChampionById } from "@/app/draft-engine/draftEvaluator";
-import CoachMarks from "@/components/ui/CoachMarks";
 
 type SeriesScheduleProps = {
   region: string;
@@ -61,14 +61,6 @@ type SeriesScheduleProps = {
 
 /** Spațiul dintre antetul sticky și primul card vizibil după auto-scroll. */
 const SCROLL_GAP = 16;
-
-type AwardsDialogProps = {
-  open: boolean;
-  mvpName: string;
-  allProFirst: string[];
-  mostPotmName: string;
-  onClose: () => void;
-};
 
 const STORAGE_KEY = "rift-series-state";
 const ACTIVE_DRAFT_SERIES_KEY = "rift-active-series-draft";
@@ -156,87 +148,6 @@ function getDeterministicSeriesResult(
     completedAt: Date.now(),
     resolution,
   };
-}
-
-function AwardsDialog({
-  open,
-  mvpName,
-  allProFirst,
-  mostPotmName,
-  onClose,
-}: AwardsDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleEscape);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(11,11,15,0.56)] backdrop-blur-[4px] px-[16px]"
-      aria-hidden={!open}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="awards-dialog-title"
-        className="relative flex w-full max-w-[860px] flex-col rounded-[16px] border border-[rgba(255,255,255,0.04)] bg-[var(--bg-surface)] px-[40px] py-[40px] shadow-[0_24px_80px_rgba(0,0,0,0.45)]"
-      >
-        <div className="flex flex-col gap-[32px]">
-          <div className="flex flex-col items-center gap-[16px] text-center">
-            <h2
-              id="awards-dialog-title"
-              className="h1 text-[var(--text-primary)]"
-            >
-              Awards
-            </h2>
-
-            <div data-coach="awards" className="flex w-full flex-col items-center rounded-[12px] border border-[var(--border-default)] bg-[rgba(255,255,255,0.01)] px-[24px] py-[24px] text-center">
-              <p className="body-large text-[var(--text-primary)]">
-                The Regular Season is over, and here are the awards:
-              </p>
-
-              <div className="mt-[16px] flex w-full flex-col gap-[16px]">
-                <p className="body-large text-[var(--text-primary)]">
-                  MVP: {mvpName}
-                </p>
-
-                <p className="body-large text-[var(--text-primary)]">
-                  All-Pro 1st Team: {allProFirst.length > 0 ? allProFirst.join(", ") : "—"}
-                </p>
-
-                <p className="body-large text-[var(--text-primary)]">
-                  Most Player of the Match: {mostPotmName}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <Button variant="main" onClick={onClose} data-coach="to-playoffs">
-              MOVE TO PLAYOFFS
-            </Button>
-          </div>
-        </div>
-      </div>
-      {/* ONBOARDING §3: primul sfârșit de sezon regulat. */}
-      <CoachMarks tip="regular-season-end" />
-    </div>
-  );
 }
 
 /** UI_FIXES_2 B3: un joc dintr-o serie terminată, din `rift-game-log` (doar citire). */
@@ -989,11 +900,10 @@ export default function SeriesSchedule({
 
   return (
     <>
-      <AwardsDialog
+      <RegularSeasonAwardsDialog
         open={isAwardsDialogOpen}
-        mvpName={seasonAwards?.mvp ?? "—"}
-        allProFirst={seasonAwards?.allProFirst ?? []}
-        mostPotmName={seasonAwards?.mostPotm ?? "—"}
+        awards={seasonAwards}
+        userTeam={controlledTeamSlug}
         onClose={() => setIsAwardsDialogOpen(false)}
       />
 

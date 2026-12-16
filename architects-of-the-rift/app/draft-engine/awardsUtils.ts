@@ -173,6 +173,8 @@ const SEASON_MVP_MIN_GAMES = 6;
 export const getSeasonMvp = (competitionId: string) => buildEntries(undefined, { minGames: SEASON_MVP_MIN_GAMES, competitionId })[0] ?? null;
 /** §10.1: All-Pro 1st / 2nd / 3rd Team pe rol. */
 export const getAllProByRole = (role: string, competitionId: string) => buildEntries(role, { competitionId }).slice(0, 3);
+/** PLAYTEST_2 C2: cifrele de sezon regulat ale tuturor jucătorilor ligii (dialogul de premii). */
+export const getRegularSeasonEntries = (competitionId: string) => buildEntries(undefined, { minGames: 1, competitionId });
 
 /** §10.1: Most Player of the Match: cele mai multe Game MVP în sezonul regulat (egalitate: scorul de premiu). */
 export function getMostPlayerOfTheMatch(competitionId: string): AwardEntry | null {
