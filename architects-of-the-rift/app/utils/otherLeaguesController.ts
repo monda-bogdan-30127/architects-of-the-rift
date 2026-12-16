@@ -13,6 +13,7 @@ import type { InternationalId } from "@/app/data/internationalFormats";
 import { getInternationalProgress } from "@/app/draft-engine/internationalSim";
 import { planOtherLeagues } from "./otherLeagues";
 import { getCurrentSplit } from "./splitHistoryStorage";
+import { SCHEDULE_SHUFFLE_KEY_PREFIX } from "./scheduleShuffle";
 import { internationalKey } from "./internationalStorage";
 
 export type OtherLeaguesProgress = {
@@ -60,7 +61,10 @@ function userRegionOf(save: DraftSave): string {
 
 function snapshotKeys(extra: string[] = []): Record<string, string> {
   const snapshot: Record<string, string> = {};
-  for (const key of [...WORKER_SNAPSHOT_KEYS, ...extra]) {
+  // PLAYTEST_2 A5: marcajele split-ului curent, ca worker-ul să construiască același program (amestecat sau nu).
+  const split = getCurrentSplit();
+  const splitMarkers = [`${SCHEDULE_SHUFFLE_KEY_PREFIX}${split}`, `rift-split-format-${split}`];
+  for (const key of [...WORKER_SNAPSHOT_KEYS, ...splitMarkers, ...extra]) {
     const value = readStorageItem(key);
     if (value !== null) snapshot[key] = value;
   }

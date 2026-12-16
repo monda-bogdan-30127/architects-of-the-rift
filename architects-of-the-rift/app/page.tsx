@@ -75,7 +75,7 @@ export default function HomePage() {
     // INTERNATIONALS A: store-urile parsate din memorie (istoricul, sezonul pe echipă) nu mai sunt valabile.
     invalidateStorageCache();
     listStorageKeys()
-      .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-regular-season-awards-shown") || key.startsWith("rift-international-"))
+      .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-schedule-shuffle-") || key.startsWith("rift-regular-season-awards-shown") || key.startsWith("rift-international-"))
       .forEach((key) => safeRemoveItem(key));
 
     router.push("/select-region");

@@ -7,6 +7,7 @@ import type { BracketMatchTemplate, BracketSource, BracketTemplate, LeagueFormat
 import type { SeriesBestOf } from "@/app/draft-engine/draftTypes";
 import type { Competition, GameStage } from "@/app/draft-engine/gameLogStorage";
 import type { SeriesMeta } from "@/app/draft-engine/seriesMeta";
+import { readScheduleShuffle, type ScheduleShuffle } from "./scheduleShuffle";
 
 export type SeriesDefinition = {
   id: string;
@@ -56,9 +57,27 @@ export function getRegionTeams(region: string): Team[] {
  * Round robin prin rotație (metoda cercului). Tur-ul are aceleași id-uri ca înainte de §7, deci single round robin =
  * prima jumătate a programului vechi; `legs: 2` adaugă returul (formatul vechi).
  */
-export function buildRoundRobinSchedule(region: string, legs: 1 | 2): SeriesDefinition[] {
+/** PLAYTEST_2 A5: generator determinist (mulberry32) cu seed din split + regiune. */
+function scheduleRandom(seedText: string): () => number {
+  let seed = 2166136261;
+  for (let index = 0; index < seedText.length; index += 1) seed = Math.imul(seed ^ seedText.charCodeAt(index), 16777619);
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Round robin prin metoda cercului. PLAYTEST_2 A5: cu `shuffle` (implicit: marcajul split-ului curent), ordinea
+ * rundelor și partea fiecărei perechi se amestecă determinist pe split + regiune; perechile rămân aceleași (fiecare
+ * echipă o dată cu fiecare). `null` = programul fix de dinainte.
+ */
+export function buildRoundRobinSchedule(region: string, legs: 1 | 2, shuffle: ScheduleShuffle = readScheduleShuffle()): SeriesDefinition[] {
   const regionTeams = getRegionTeams(region);
   if (regionTeams.length < 2) return [];
+  const random = shuffle ? scheduleRandom(`schedule:${shuffle.splitIndex}:${region}`) : null;
 
   const rotation: (Team | null)[] = [...regionTeams];
   if (rotation.length % 2 !== 0) rotation.push(null); // bye
@@ -66,12 +85,33 @@ export function buildRoundRobinSchedule(region: string, legs: 1 | 2): SeriesDefi
   const matchesPerRound = rotation.length / 2;
   const firstLeg: SeriesDefinition[] = [];
   let current = [...rotation];
+  // Runda din metoda cercului → runda din program (permutare Fisher–Yates cu seed).
+  const roundOrder = Array.from({ length: roundsPerLeg }, (_, index) => index);
+  if (random) {
+    for (let index = roundOrder.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(random() * (index + 1));
+      [roundOrder[index], roundOrder[swap]] = [roundOrder[swap], roundOrder[index]];
+    }
+  }
+  const pairings: { matchIndex: number; left: Team; right: Team }[][] = Array.from({ length: roundsPerLeg }, () => []);
+
+  for (let circleRound = 0; circleRound < roundsPerLeg; circleRound += 1) {
+    for (let matchIndex = 0; matchIndex < matchesPerRound; matchIndex += 1) {
+      const first = current[matchIndex];
+      const second = current[current.length - 1 - matchIndex];
+      if (!first || !second) continue;
+      const swapSides = random ? random() < 0.5 : false;
+      const roundIndex = roundOrder[circleRound];
+      pairings[roundIndex].push({ matchIndex, left: swapSides ? second : first, right: swapSides ? first : second });
+    }
+    const fixed = current[0];
+    const rest = current.slice(1);
+    rest.unshift(rest.pop()!);
+    current = [fixed, ...rest];
+  }
 
   for (let roundIndex = 0; roundIndex < roundsPerLeg; roundIndex += 1) {
-    for (let matchIndex = 0; matchIndex < matchesPerRound; matchIndex += 1) {
-      const left = current[matchIndex];
-      const right = current[current.length - 1 - matchIndex];
-      if (!left || !right) continue;
+    pairings[roundIndex].forEach(({ matchIndex, left, right }) => {
       firstLeg.push({
         id: `${region}-round-${roundIndex + 1}-match-${matchIndex + 1}-leg-1-${left.slug}-${right.slug}`,
         region,
@@ -84,11 +124,7 @@ export function buildRoundRobinSchedule(region: string, legs: 1 | 2): SeriesDefi
         round: roundIndex + 1,
         leg: 1,
       });
-    }
-    const fixed = current[0];
-    const rest = current.slice(1);
-    rest.unshift(rest.pop()!);
-    current = [fixed, ...rest];
+    });
   }
   if (legs === 1) return firstLeg;
 

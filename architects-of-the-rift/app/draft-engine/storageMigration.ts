@@ -9,6 +9,7 @@ import type { ActiveDraftSeries } from "./draftTypes";
 import { migrateLegacyStats } from "./gameLogStorage";
 import { safeSetItem, readStorageItem, safeRemoveItem } from "@/app/utils/safeStorage";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
+import { SCHEDULE_SHUFFLE_KEY_PREFIX } from "@/app/utils/scheduleShuffle";
 import type { TeamChampionLine, TeamSeasonRecord, TeamSeasonStore } from "./teamSeasonStorage";
 
 const RIFT_STORAGE_VERSION_KEY = "rift-storage-version";
@@ -148,9 +149,16 @@ export function resolveSplitFormatMode(splitIndex: number, seriesState: Record<s
   const storage = localStorageSafe();
   if (!storage) return "current";
   const key = `${SPLIT_FORMAT_KEY_PREFIX}${splitIndex}`;
+  // PLAYTEST_2 A5: programul amestecat doar într-un split deschis fără serii jucate (vezi scheduleShuffle.ts).
+  const shuffleKey = `${SCHEDULE_SHUFFLE_KEY_PREFIX}${splitIndex}`;
   const stored = readStorageItem(key);
-  if (stored === "current" || stored === "legacy") return stored;
-  const mode = Object.keys(seriesState).length > 0 ? "legacy" : "current";
+  if (stored === "current" || stored === "legacy") {
+    if (readStorageItem(shuffleKey) === null) safeSetItem(shuffleKey, "off");
+    return stored;
+  }
+  const started = Object.keys(seriesState).length > 0;
+  const mode = started ? "legacy" : "current";
+  safeSetItem(shuffleKey, started ? "off" : "on");
   safeSetItem(key, mode);
   return mode;
 }
