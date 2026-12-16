@@ -68,6 +68,7 @@ export const kled = createChampion({
         { championId: "aatrox", level: 2, phase: "lane" },
         { championId: "dr-mundo", level: 2, phase: "lane" },
         { championId: "gragas", level: 2, phase: "lane" },
+        { championId: "olaf", level: 2, phase: "lane" },
       ],
       stats: {
         picks: 3,

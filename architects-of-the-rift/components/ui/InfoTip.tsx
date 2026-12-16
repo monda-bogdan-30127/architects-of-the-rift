@@ -5,13 +5,13 @@
 // Escape îl închide. Popover-ul stă într-un portal, deci nu e tăiat de containerele cu overflow. Stilul e cel al
 // tooltip-urilor din draft (ChampionHoverCard): fundal elevated, bordură, umbră.
 // Nu se pune în interiorul unui <a> (are el însuși un link).
-// DRAFT_LOCK §3: în pagina seriei (InSeriesContext) nu are link; arată și textul lung, sub cel scurt.
+// DRAFT_LOCK §3 + PLAYTEST_2 A2: în pagina seriei și în setup (HelpLinksContext) nu are link; arată și textul lung.
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getGlossaryEntry, helpHref } from "@/app/data/glossary";
-import { useInSeries } from "@/components/ui/inSeriesContext";
+import { useHelpLinkMode } from "@/components/ui/helpLinksContext";
 
 const WIDTH = 260;
 /** În pagina seriei, cu textul lung: mai lat, ca să nu iasă prea înalt. */
@@ -33,7 +33,7 @@ type Props = {
 
 export default function InfoTip({ term, children, size = 13, className, style, stopClick = false }: Props) {
   const entry = getGlossaryEntry(term);
-  const inSeries = useInSeries();
+  const inSeries = useHelpLinkMode() !== "links";
   const width = inSeries ? WIDTH_IN_SERIES : WIDTH;
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);

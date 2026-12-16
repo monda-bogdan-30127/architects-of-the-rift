@@ -3,7 +3,7 @@
 import CoachMarks from "@/components/ui/CoachMarks";
 import { safeSetItem } from "@/app/utils/safeStorage";
 import TeamLogo from "@/components/ui/TeamLogo";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import PlayerSelectionBar from "@/components/ui/PlayerSelectionBar";
@@ -467,6 +467,35 @@ function ChampionMasteryPopup({
   );
 }
 
+// ─── Roster-ul în lucru (PLAYTEST_2 A2) ──────────────────────────────────────
+// Selecția se ține minte la reîncărcare, în sessionStorage, pe echipă; se șterge la READY.
+
+const ROSTER_DRAFT_KEY = "rift-roster-draft";
+const rosterDraftListeners = new Set<() => void>();
+
+function subscribeRosterDraft(listener: () => void) {
+  rosterDraftListeners.add(listener);
+  return () => void rosterDraftListeners.delete(listener);
+}
+
+function readRosterDraft(): string | null {
+  try {
+    return sessionStorage.getItem(ROSTER_DRAFT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeRosterDraft(value: string | null) {
+  try {
+    if (value === null) sessionStorage.removeItem(ROSTER_DRAFT_KEY);
+    else sessionStorage.setItem(ROSTER_DRAFT_KEY, value);
+  } catch {
+    // sessionStorage indisponibil: selecția rămâne doar în pagină.
+  }
+  rosterDraftListeners.forEach((listener) => listener());
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function DraftPage() {
@@ -481,7 +510,6 @@ export default function DraftPage() {
 
   // ── State ──────────────────────────────────────────────────────────────────
 
-  const [selectedPlayers,    setSelectedPlayers]    = useState<SelectedPlayers>({});
   const [isReadyDialogOpen,  setIsReadyDialogOpen]  = useState(false);
   const [hoveredPlayer,      setHoveredPlayer]      = useState<EnrichedPlayer | null>(null);
   const [activeRoleFilters,  setActiveRoleFilters]  = useState<Set<Role>>(new Set());
@@ -512,6 +540,33 @@ export default function DraftPage() {
       isImport:     leagueRegion ? isImportForRegion(p, leagueRegion) : false,
     }));
   }, [leagueRegion]);
+
+  // PLAYTEST_2 A2: selecția vine din sessionStorage (id-uri pe rol, pentru echipa asta).
+  const rosterDraftOwner = `${region}/${teamSlug}`;
+  const storedRosterDraft = useSyncExternalStore(subscribeRosterDraft, readRosterDraft, () => null);
+  const selectedPlayers = useMemo<SelectedPlayers>(() => {
+    if (!storedRosterDraft) return {};
+    try {
+      const parsed = JSON.parse(storedRosterDraft) as { owner?: string; ids?: Partial<Record<Role, string>> };
+      if (parsed.owner !== rosterDraftOwner || !parsed.ids) return {};
+      const selection: SelectedPlayers = {};
+      for (const role of roleOrder) {
+        const player = parsed.ids[role] ? enrichedPlayers.find((entry) => entry.id === parsed.ids![role]) : undefined;
+        if (player && player.role === role) selection[role] = player;
+      }
+      return selection;
+    } catch {
+      return {};
+    }
+  }, [storedRosterDraft, rosterDraftOwner, enrichedPlayers]);
+  const setSelectedPlayers = useCallback(
+    (update: (current: SelectedPlayers) => SelectedPlayers) => {
+      const next = update(selectedPlayers);
+      const ids = Object.fromEntries(roleOrder.flatMap((role) => (next[role] ? [[role, next[role]!.id]] : [])));
+      writeRosterDraft(JSON.stringify({ owner: rosterDraftOwner, ids }));
+    },
+    [selectedPlayers, rosterDraftOwner],
+  );
 
   // §1.5: cel mult MAX_IMPORTS importuri în lineup. Un jucător încape dacă lineup-ul cu el pe rolul lui (înlocuind
   // pe cine e acolo) rămâne în limită; jucătorul deja ales încape mereu.
@@ -689,6 +744,7 @@ export default function DraftPage() {
 
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
     if (!safeSetItem("rift-draft-save", JSON.stringify(savePayload))) return;
+    writeRosterDraft(null);
     router.push("/gameplay-dashboard");
   };
 

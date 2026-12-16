@@ -19,7 +19,7 @@ import type { Role } from "@/app/types/champion";
 import DraftScoutingPanel from "@/components/ui/DraftScoutingPanel";
 import CoachMarks from "@/components/ui/CoachMarks";
 import LeaveSeriesDialog from "@/components/ui/LeaveSeriesDialog";
-import { InSeriesContext } from "@/components/ui/inSeriesContext";
+import { HelpLinksContext } from "@/components/ui/helpLinksContext";
 import { getLaneOrder } from "@/app/draft-engine/laneOrder";
 import { DRAFT_STYLES, HOVER_DELAY_MS } from "@/components/draft/draftStyles";
 import { championMatchesSearch, getPlayerNameById, getSlotAssignments, getTeamRosterFromSources } from "@/components/draft/draftPageUtils";
@@ -242,7 +242,7 @@ export default function DraftPage() {
 
   return (
     // DRAFT_LOCK §3: nimic din pagina seriei nu duce în altă pagină (tooltip-urile arată textul lung, fără link).
-    <InSeriesContext value={true}>
+    <HelpLinksContext value="series">
     <main style={{ minHeight: "100dvh", height: "100dvh", background: "var(--bg-main)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <style>{DRAFT_STYLES}</style>
 
@@ -412,6 +412,6 @@ export default function DraftPage() {
       <CoachMarks tip="first-result" active={Boolean(resultsSimulation)} />
       <LeaveSeriesDialog active={!resultsSeriesFinished} open={leaveOpen} onOpen={openLeave} onClose={closeLeave} />
     </main>
-    </InSeriesContext>
+    </HelpLinksContext>
   );
 }
