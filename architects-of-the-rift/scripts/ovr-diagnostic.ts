@@ -3,6 +3,9 @@
 // alt support, draft în oglindă) modifică doar obiectele din memoria acestui proces.
 //
 //   npx tsx scripts/ovr-diagnostic.ts [--workers 12] [--seeds 3] [--series 100] [--out b2]
+//                                     [--parts league,h2h,bo1] [--phase-noise X] [--player-power Y] [--player-skill Z]
+//
+// --phase-noise / --player-power: simulation.phaseNoiseScale / playerPowerWeight pentru rularea asta (grila din B3).
 //
 // Părți:
 //  1. Ligile: pe fiecare seed, câte un split (single round robin Bo3) în fiecare ligă, cu localStorage-ul acumulat ca în
@@ -72,6 +75,11 @@ const SEEDS = Number(arg("seeds", "3"));
 const SERIES = Number(arg("series", "100"));
 const OUT = arg("out", "b2");
 const workerIndex = argv.includes("--worker") ? Number(arg("worker", "0")) : null;
+const PARTS = new Set(arg("parts", "league,h2h,bo1").split(","));
+const simulationConfig = DRAFT_THINKING_CONFIG.simulation as { phaseNoiseScale: number; playerPowerWeight: number; playerSkillScale: number };
+if (argv.includes("--player-skill")) simulationConfig.playerSkillScale = Number(arg("player-skill", "0.35"));
+if (argv.includes("--phase-noise")) simulationConfig.phaseNoiseScale = Number(arg("phase-noise", "1"));
+if (argv.includes("--player-power")) simulationConfig.playerPowerWeight = Number(arg("player-power", "0.14"));
 const DIR = "scripts/.calibration";
 const REGIONS = ["lck", "lpl", "lec", "lcs"] as const;
 
@@ -239,9 +247,9 @@ const H2H_OPPONENTS = ["t1", "hle", "blg", "lyon"];
 
 function buildJobs(): Job[] {
   const jobs: Job[] = [];
-  for (let seed = 0; seed < SEEDS; seed += 1) for (const region of REGIONS) jobs.push({ kind: "league", seed, region });
+  if (PARTS.has("league")) for (let seed = 0; seed < SEEDS; seed += 1) for (const region of REGIONS) jobs.push({ kind: "league", seed, region });
   const chunk = Math.max(1, Math.ceil(SERIES / 4));
-  for (const team of H2H_TEAMS) {
+  for (const team of PARTS.has("h2h") ? H2H_TEAMS : []) {
     for (const opponent of H2H_OPPONENTS) {
       if (opponent === team) continue;
       for (const variant of VARIANTS) {
@@ -250,7 +258,7 @@ function buildJobs(): Job[] {
       }
     }
   }
-  for (let seed = 0; seed < SEEDS; seed += 1) for (const east of [...topByOvr("lck", 5), ...topByOvr("lpl", 5)]) jobs.push({ kind: "bo1", seed, east });
+  if (PARTS.has("bo1")) for (let seed = 0; seed < SEEDS; seed += 1) for (const east of [...topByOvr("lck", 5), ...topByOvr("lpl", 5)]) jobs.push({ kind: "bo1", seed, east });
   return jobs;
 }
 
@@ -318,7 +326,7 @@ if (workerIndex !== null) {
 
 function runWorker(index: number): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--import", "tsx", "scripts/ovr-diagnostic.ts", "--worker", String(index), "--workers", String(WORKERS), "--seeds", String(SEEDS), "--series", String(SERIES)], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, ["--import", "tsx", "scripts/ovr-diagnostic.ts", "--worker", String(index), "--workers", String(WORKERS), "--seeds", String(SEEDS), "--series", String(SERIES), "--parts", [...PARTS].join(","), "--phase-noise", String(simulationConfig.phaseNoiseScale), "--player-power", String(simulationConfig.playerPowerWeight), "--player-skill", String(simulationConfig.playerSkillScale)], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errors = "";
     child.stdout.on("data", (chunk) => (output += chunk));
@@ -413,7 +421,7 @@ async function main() {
   const results = (await Promise.all(Array.from({ length: WORKERS }, (_, index) => runWorker(index)))).flat() as JobResult[];
   const minutes = ((Date.now() - started) / 60000).toFixed(1);
 
-  const lines: string[] = [`# Diagnosticul OVR / Gen.G (PLAYTEST_2 B2)`, ""];
+  const lines: string[] = [`# Diagnosticul OVR / Gen.G (PLAYTEST_2 B2)`, "", `phaseNoiseScale ${simulationConfig.phaseNoiseScale} · playerPowerWeight ${simulationConfig.playerPowerWeight} · playerSkillScale ${simulationConfig.playerSkillScale}`, ""];
   lines.push(`\`npx tsx scripts/ovr-diagnostic.ts --seeds ${SEEDS} --series ${SERIES}\` · ${minutes} min · fără nicio schimbare în simulare (contrafactualele modifică doar memoria scriptului).`, "");
 
   // 1. Ligile.
@@ -427,11 +435,11 @@ async function main() {
   }
 
   // 2. H2H pe variante.
-  lines.push("", `## 2. De ce draftează Gen.G slab: ${SERIES} serii Bo3 pe pereche și variantă (părțile alternate, storage gol)`, "");
-  lines.push(`Varianta c: Duro (${calculateOverall(duro.stats)} OVR, ${supportPool(duro)} campioni A+ pe support) → **${replacement.name}** (${calculateOverall(replacement.stats)} OVR, ${supportPool(replacement)} A+; mediana suporterilor LCK: ${medianPool}).`, "");
-  lines.push("Coloanele: win rate-ul seriilor echipei; media pe joc, din perspectiva echipei, a Δ `draftPower`, Δ `attributeMatchupScore`, a edge-ului „players” și a Δ totalului din simulare.", "");
+  if (PARTS.has("h2h")) lines.push("", `## 2. De ce draftează Gen.G slab: ${SERIES} serii Bo3 pe pereche și variantă (părțile alternate, storage gol)`, "");
+  if (PARTS.has("h2h")) lines.push(`Varianta c: Duro (${calculateOverall(duro.stats)} OVR, ${supportPool(duro)} campioni A+ pe support) → **${replacement.name}** (${calculateOverall(replacement.stats)} OVR, ${supportPool(replacement)} A+; mediana suporterilor LCK: ${medianPool}).`, "");
+  if (PARTS.has("h2h")) lines.push("Coloanele: win rate-ul seriilor echipei; media pe joc, din perspectiva echipei, a Δ `draftPower`, Δ `attributeMatchupScore`, a edge-ului „players” și a Δ totalului din simulare.", "");
   const h2h = results.filter((result): result is Extract<JobResult, { job: { kind: "h2h" } }> => result.job.kind === "h2h");
-  for (const team of H2H_TEAMS) {
+  for (const team of PARTS.has("h2h") ? H2H_TEAMS : []) {
     lines.push(`### ${name(team)} (OVR ${teamOvr(baseSave, team).toFixed(1)})`, "", "| Adversar | Variantă | Serii câștigate | Δ draftPower | Δ attributeMatchup | players edge | Δ total |", "|---|---|---|---|---|---|---|");
     for (const opponent of H2H_OPPONENTS) {
       if (opponent === team) continue;
@@ -451,8 +459,8 @@ async function main() {
   const bo1Games = results.filter((result): result is Extract<JobResult, { job: { kind: "bo1" } }> => result.job.kind === "bo1").flatMap((result) => result.games);
   const eastSide = (slug: string) => ["lck", "lpl"].includes(regionOf.get(slug) ?? "");
   const eastWins = bo1Games.filter((game) => eastSide(game.blueWin ? game.blue : game.red)).length;
-  lines.push(`## 3. Bo1: top 5 LCK/LPL contra top 5 LEC/LCS (${bo1Games.length} jocuri, ${SEEDS} seed-uri, ambele părți)`, "", `LCK/LPL câștigă ${pct(eastWins / bo1Games.length)} din jocuri.`, "");
-  lines.push(...ovrTable(bo1Games), "", ...factorTable(bo1Games), "");
+  if (bo1Games.length) lines.push(`## 3. Bo1: top 5 LCK/LPL contra top 5 LEC/LCS (${bo1Games.length} jocuri, ${SEEDS} seed-uri, ambele părți)`, "", `LCK/LPL câștigă ${pct(eastWins / bo1Games.length)} din jocuri.`, "");
+  if (bo1Games.length) lines.push(...ovrTable(bo1Games), "", ...factorTable(bo1Games), "");
 
   if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
   writeFileSync(`${DIR}/ovr-diagnostic-${OUT}.md`, lines.join("\n"));

@@ -537,7 +537,8 @@ function computePhaseBreakdown(args: {
 
   const { roster, assignments, laneScore, draftPower, matchProfile, momentum, seedRoot, side, tendencyBonus, teamfightEdge } = args;
   const traitEffects = args.playerTraitEffects ?? { early: 0, mid: 0, late: 0 };
-  const noiseScale = args.noiseScale ?? 1;
+  // PLAYTEST_2 B3: amplitudinea zgomotului pe faze (early / mid / late) × simulation.phaseNoiseScale.
+  const noiseScale = (args.noiseScale ?? 1) * DRAFT_THINKING_CONFIG.simulation.phaseNoiseScale;
   const damageTerms = args.damageTerms ?? { early: 0, mid: 0, late: 0 };
 
   // ─── EARLY (0-15 min): lane + early player/champion power ─────────────
@@ -629,7 +630,7 @@ function buildTeamPhaseScores(args: {
 
   const categoryTotal = clamp(
     args.draft * 0.22 +              // REBALANCE: was 0.19 — comp matters more
-    args.playerPower * 0.14 +        // REBALANCE: was 0.12 — talent matters more
+    args.playerPower * DRAFT_THINKING_CONFIG.simulation.playerPowerWeight + // REBALANCE: was 0.12; PLAYTEST_2 B3: în config
     args.assignment * 0.08 +
     args.lane * 0.10 * weights.lane +
     args.objectives * 0.08 * weights.objectives +
@@ -649,7 +650,7 @@ function buildTeamPhaseScores(args: {
   const damage = args.damageTerms ?? { early: 0, mid: 0, late: 0 };
   const contributions: Record<OutcomeFactorKey, number> = {
     draft: category(args.draft, 0.22),
-    players: category(args.playerPower, 0.14),
+    players: category(args.playerPower, DRAFT_THINKING_CONFIG.simulation.playerPowerWeight),
     mastery: category(args.assignment, 0.08),
     lane: category(args.lane, 0.10 * weights.lane),
     objectives: category(args.objectives, 0.08 * weights.objectives),

@@ -720,6 +720,10 @@ export const DRAFT_THINKING_CONFIG = {
   // playerSkillScale e reglajul cât contează diferența dintre jucători (ponderea, fără variație în plus).
   simulation: {
     playerSkillScale: 0.35, // unknown origin (6b7f023, calibrated)
+    /** PLAYTEST_2 B3: multiplicatorul zgomotului pe faze (seededNoise early 0,3 / mid 0,28 / late 0,32 × Spirit). */
+    phaseNoiseScale: 1, // tunable (PLAYTEST_2 B3)
+    /** PLAYTEST_2 B3: ponderea `playerPower` în scorul pe categorii (buildTeamPhaseScores); max 0,22 după spec. */
+    playerPowerWeight: 0.14, // unknown origin (REBALANCE, era 0,12)
     /**
      * DRAFT_SIM_ALIGNMENT §2.2: compozitul de draft din simulare = draftPower × draftPower + meta × meta (+ mustWith).
      * Nivelul jucătorilor (playerPower × 0.10) a ieșit: intră deja în faze și în scorul pe categorii. Ponderea lui
