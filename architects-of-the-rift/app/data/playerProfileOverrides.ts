@@ -1,4 +1,4 @@
-import type { PlayerAdaptationProfile, PlayerArchetypeAffinity, PlayerPhaseProfile } from "@/app/types/player";
+import type { PlayerAdaptationProfile, PlayerArchetypeAffinity } from "@/app/types/player";
 import type { PlayerTraitId } from "@/app/types/playerTraits";
 
 // PLAYTEST_1_FIXES §8: etichetele de stil (primaryStyle / secondaryStyle / primaryDisplayOverride) s-au scos; în UI
@@ -10,7 +10,6 @@ import type { PlayerTraitId } from "@/app/types/playerTraits";
 // traits               → PLAYER_TRAITS: trait-uri manuale (au prioritate față de cele derivate din stats)
 // noDerivedTraits      → trait-urile care nu se derivă pentru jucător (când derivarea e greșită pentru el)
 type PlayerProfileOverride = {
-  phaseProfile?: PlayerPhaseProfile;
   archetypeAffinity?: Partial<PlayerArchetypeAffinity>;
   adaptationProfile?: Partial<PlayerAdaptationProfile>;
   tagOverrides?: {
@@ -117,11 +116,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   },
   "canyon": {
     // Canyon: intelligent, systematic, objective-focused jungler — not a chaos player
-    phaseProfile: {
-      early: { laneControl: 6.2, skirmish: 9.5, stability: 8.2, mapPlay: 9.4, teamfight: 8.1, clutch: 8.3 },
-      mid: { laneControl: 6.0, skirmish: 9.3, stability: 8.5, mapPlay: 9.5, teamfight: 8.5, clutch: 8.5 },
-      late: { laneControl: 5.8, skirmish: 8.4, stability: 8.7, mapPlay: 9.1, teamfight: 8.8, clutch: 8.4 },
-    },
     archetypeAffinity: { engage: 9.0, carry: 8.8, tank: 8.5, dive: 9.3, setup: 9.1 },
     adaptationProfile: { draftFlex: 8.8, creativity: 8.3, composure: 8.8, matchupLearning: 9.1 },
     tagOverrides: { add: ["Objective", "Systematic", "Pathing", "Stable"] },
@@ -130,11 +124,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     traits: [{ id: "resource_hog", intensity: 2 }],
     noDerivedTraits: ["weakside_ready", "enabler"],
     // Chovy: best laner in the world, dominant carry, late-game monster
-    phaseProfile: {
-      early: { laneControl: 9.5, skirmish: 8.1, stability: 9.4, mapPlay: 8.3, teamfight: 8.5, clutch: 8.4 },
-      mid: { laneControl: 9.4, skirmish: 8.5, stability: 9.2, mapPlay: 8.6, teamfight: 8.9, clutch: 8.6 },
-      late: { laneControl: 9.1, skirmish: 8.6, stability: 9.3, mapPlay: 8.8, teamfight: 9.3, clutch: 8.9 },
-    },
     archetypeAffinity: { carry: 9.8, poke: 9.2, frontToBack: 9.0, setup: 8.4 },
     adaptationProfile: { draftFlex: 8.8, creativity: 8.2, composure: 9.1, matchupLearning: 9.0 },
     tagOverrides: { add: ["Lane Dominant", "Systematic", "Late Game", "Scaling"] },
@@ -250,11 +239,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Teamfight", "Stable", "Lane Dominant"] },
   },
   "oner": {
-    phaseProfile: {
-      early: { laneControl: 5.8, skirmish: 9.0, stability: 8.0, mapPlay: 8.7, teamfight: 8.2, clutch: 8.1 },
-      mid: { laneControl: 5.8, skirmish: 8.9, stability: 8.2, mapPlay: 8.9, teamfight: 8.6, clutch: 8.5 },
-      late: { laneControl: 5.5, skirmish: 8.1, stability: 8.4, mapPlay: 8.8, teamfight: 8.9, clutch: 8.8 },
-    },
     archetypeAffinity: { engage: 9.1, dive: 9.0, setup: 8.8, tank: 8.0 },
     adaptationProfile: { draftFlex: 8.5, creativity: 8.2, composure: 8.7, matchupLearning: 8.6 },
     tagOverrides: { add: ["Early Game", "Snowball", "Invader", "Dive"] },
@@ -264,11 +248,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     noDerivedTraits: ["resource_hog"],
     // Faker in 2026: cerebral macro god. Not a laner anymore — plays for
     // team structure, IQ wins, and knowledge edge. Controller identity.
-    phaseProfile: {
-      early: { laneControl: 7.8, skirmish: 7.9, stability: 9.1, mapPlay: 8.8, teamfight: 8.4, clutch: 9.2 },
-      mid: { laneControl: 8.0, skirmish: 8.3, stability: 9.0, mapPlay: 9.4, teamfight: 8.9, clutch: 9.4 },
-      late: { laneControl: 8.2, skirmish: 8.4, stability: 9.3, mapPlay: 9.3, teamfight: 9.5, clutch: 9.7 },
-    },
     archetypeAffinity: { setup: 9.7, utility: 9.4, carry: 8.9, poke: 8.7, frontToBack: 9.2 },
     adaptationProfile: { draftFlex: 9.5, creativity: 9.0, composure: 9.8, matchupLearning: 9.7 },
     tagOverrides: { add: ["Systematic", "Late Game", "Flexible", "Vision"] },
@@ -283,11 +262,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     // plays, roaming impact. NOT a passive utility support.
     // PLAYTEST_1_FIXES §4.4: exemplul clasic de support care roamează (Bard, Rakan).
     traits: [{ id: "roaming_support", intensity: 2 }],
-    phaseProfile: {
-      early: { laneControl: 9.2, skirmish: 8.8, stability: 8.4, mapPlay: 9.0, teamfight: 8.5, clutch: 8.2 },
-      mid: { laneControl: 8.7, skirmish: 8.6, stability: 8.4, mapPlay: 9.5, teamfight: 8.9, clutch: 8.6 },
-      late: { laneControl: 8.2, skirmish: 8.2, stability: 8.8, mapPlay: 9.2, teamfight: 9.1, clutch: 8.9 },
-    },
     archetypeAffinity: { enchanter: 9.5, engage: 9.3, utility: 9.8, setup: 9.6, poke: 8.8 },
     adaptationProfile: { draftFlex: 9.8, creativity: 9.7, composure: 8.9, matchupLearning: 9.4 },
     tagOverrides: { add: ["Creative", "High Risk", "Vision", "Flexible"] },
@@ -600,11 +574,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     noDerivedTraits: ["weakside_ready", "enabler"],
     // Bin: THE brawler. Most aggressive top in the world. 80% WR at First Stand,
     // 4 solo kills, dominates every laning phase physically.
-    phaseProfile: {
-      early: { laneControl: 9.3, skirmish: 9.0, stability: 7.6, mapPlay: 7.5, teamfight: 8.4, clutch: 8.0 },
-      mid: { laneControl: 9.0, skirmish: 9.1, stability: 7.6, mapPlay: 7.8, teamfight: 8.7, clutch: 8.2 },
-      late: { laneControl: 8.6, skirmish: 8.6, stability: 7.8, mapPlay: 7.9, teamfight: 8.9, clutch: 8.4 },
-    },
     archetypeAffinity: { carry: 9.6, dive: 9.1, engage: 8.0, poke: 7.5 },
     adaptationProfile: { draftFlex: 8.4, creativity: 8.8, composure: 7.8, matchupLearning: 8.7 },
     tagOverrides: { add: ["Early Game", "Dive", "Snowball", "Lane Dominant"] },
@@ -618,11 +587,6 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     noDerivedTraits: ["weakside_ready", "enabler"],
     // Knight: best mid in LPL. Dominant laner (8 solo kills at FS), carry threat.
     // 80% WR, 5.3 KDA. NOT a poke player — mechanical carry with roaming.
-    phaseProfile: {
-      early: { laneControl: 9.4, skirmish: 8.6, stability: 9.2, mapPlay: 8.8, teamfight: 8.7, clutch: 8.8 },
-      mid: { laneControl: 9.3, skirmish: 8.8, stability: 9.1, mapPlay: 9.0, teamfight: 9.0, clutch: 9.0 },
-      late: { laneControl: 9.1, skirmish: 8.7, stability: 9.3, mapPlay: 9.1, teamfight: 9.4, clutch: 9.2 },
-    },
     archetypeAffinity: { carry: 9.8, poke: 9.2, frontToBack: 8.8, setup: 8.4 },
     adaptationProfile: { draftFlex: 9.1, creativity: 8.7, composure: 9.0, matchupLearning: 9.2 },
     tagOverrides: { add: ["Lane Dominant", "Early Game", "Snowball", "Creative"] },

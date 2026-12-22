@@ -10,8 +10,7 @@ function merge<T extends object>(base: T, override?: Partial<T>): T {
 
 export function derivePlayerPhaseProfile(player: Player): PlayerPhaseProfile {
   if (player.phaseProfile) return player.phaseProfile;
-  const override = playerProfileOverrides[player.id];
-  if (override?.phaseProfile) return override.phaseProfile;
+  // PLAYTEST_2 B5.1: profilurile pe fază scrise de mână (7 titulari) s-au scos; toți jucătorii le au din date.
 
   const primary = player.advancedProfile?.primary;
   const playstyle = player.advancedProfile?.playstyle;

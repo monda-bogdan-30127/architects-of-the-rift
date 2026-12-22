@@ -220,7 +220,6 @@ const createPlayer = (
     stats,
     rosterPoints: base.rosterPointsOverride ?? calculateRosterPoints(stats),
     sortOrder: base.sortOrder,
-    phaseProfile: overrides?.phaseProfile,
     archetypeAffinity,
     adaptationProfile,
     // §10.3: cariera reală (debutul în tier 1 și premiile mari), doar afișare și eligibilitatea la Rookie of the Year.
