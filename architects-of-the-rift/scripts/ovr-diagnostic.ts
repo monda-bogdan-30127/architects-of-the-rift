@@ -76,7 +76,11 @@ const SERIES = Number(arg("series", "100"));
 const OUT = arg("out", "b2");
 const workerIndex = argv.includes("--worker") ? Number(arg("worker", "0")) : null;
 const PARTS = new Set(arg("parts", "league,h2h,bo1").split(","));
-const simulationConfig = DRAFT_THINKING_CONFIG.simulation as { phaseNoiseScale: number; playerPowerWeight: number; playerSkillScale: number };
+const simulationConfig = DRAFT_THINKING_CONFIG.simulation as { phaseNoiseScale: number; playerPowerWeight: number; playerSkillScale: number; phasePlayerEdgeScale: number };
+// PLAYTEST_2 B3b: --player-edge = simulation.phasePlayerEdgeScale; --h2h-pairs geng:hle și --variants a,e restrâng H2H.
+if (argv.includes("--player-edge")) simulationConfig.phasePlayerEdgeScale = Number(arg("player-edge", "0"));
+const H2H_PAIRS = argv.includes("--h2h-pairs") ? new Set(arg("h2h-pairs", "").split(",")) : null;
+const VARIANT_FILTER = argv.includes("--variants") ? new Set(arg("variants", "").split(",")) : null;
 if (argv.includes("--player-skill")) simulationConfig.playerSkillScale = Number(arg("player-skill", "0.35"));
 if (argv.includes("--phase-noise")) simulationConfig.phaseNoiseScale = Number(arg("phase-noise", "1"));
 if (argv.includes("--player-power")) simulationConfig.playerPowerWeight = Number(arg("player-power", "0.14"));
@@ -156,6 +160,7 @@ type GameRecord = {
   draftPowerDiff: number;
   attributeMatchupDiff: number;
 };
+
 
 function transformGame(game: DraftGameState, mode: DraftMode, index: number): DraftGameState {
   if (mode === "normal") return game;
@@ -254,6 +259,8 @@ function buildJobs(): Job[] {
       if (opponent === team) continue;
       for (const variant of VARIANTS) {
         if (variant === "c" && team !== "geng") continue;
+        if (H2H_PAIRS && !H2H_PAIRS.has(`${team}:${opponent}`)) continue;
+        if (VARIANT_FILTER && !VARIANT_FILTER.has(variant)) continue;
         for (let from = 0; from < SERIES; from += chunk) jobs.push({ kind: "h2h", team, opponent, variant, from, to: Math.min(SERIES, from + chunk) });
       }
     }
@@ -326,7 +333,7 @@ if (workerIndex !== null) {
 
 function runWorker(index: number): Promise<unknown[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--import", "tsx", "scripts/ovr-diagnostic.ts", "--worker", String(index), "--workers", String(WORKERS), "--seeds", String(SEEDS), "--series", String(SERIES), "--parts", [...PARTS].join(","), "--phase-noise", String(simulationConfig.phaseNoiseScale), "--player-power", String(simulationConfig.playerPowerWeight), "--player-skill", String(simulationConfig.playerSkillScale)], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, ["--import", "tsx", "scripts/ovr-diagnostic.ts", "--worker", String(index), "--workers", String(WORKERS), "--seeds", String(SEEDS), "--series", String(SERIES), "--parts", [...PARTS].join(","), "--phase-noise", String(simulationConfig.phaseNoiseScale), "--player-power", String(simulationConfig.playerPowerWeight), "--player-skill", String(simulationConfig.playerSkillScale), "--player-edge", String(simulationConfig.phasePlayerEdgeScale), ...(H2H_PAIRS ? ["--h2h-pairs", [...H2H_PAIRS].join(",")] : []), ...(VARIANT_FILTER ? ["--variants", [...VARIANT_FILTER].join(",")] : [])], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errors = "";
     child.stdout.on("data", (chunk) => (output += chunk));
@@ -354,11 +361,21 @@ function ovrTable(games: GameRecord[]): string[] {
     const simFavWins = list.filter((game) => game.totalDiff !== 0 && (game.totalDiff > 0) === game.blueWin).length;
     lines.push(`| ${label} | ${list.length} | ${list.length ? pct(favWins / list.length) : "—"} | ${totalEdge.toFixed(3)} | ${list.length ? pct(simFavWins / list.length) : "—"} |`);
   }
-  // Regresie logistică pe Δ OVR (un singur coeficient, fără intercept: blue/red e simetric aproape).
+  const { beta, se } = logisticFit(games);
+  const at = (b: number, diff: number) => 1 / (1 + Math.exp(-b * diff));
+  // PLAYTEST_2 B3b: intervalul de încredere 95% (Wald, pe β) pentru +4 OVR.
+  const ci = `IÎ 95% ${pct(at(beta - 1.96 * se, 4))}–${pct(at(beta + 1.96 * se, 4))}`;
+  lines.push("", `Regresie logistică pe Δ OVR (${games.length} jocuri): β = ${beta.toFixed(3)} → +2 OVR ${pct(at(beta, 2))} · +4 OVR **${pct(at(beta, 4))}** (${ci}) · +6 OVR ${pct(at(beta, 6))} (ținta discuției: +4 → 65–70%).`);
+  return lines;
+}
+
+/** Regresie logistică pe Δ OVR (un singur coeficient, fără intercept: blue/red e simetric aproape); se = 1/√informația. */
+function logisticFit(games: GameRecord[]): { beta: number; se: number } {
   let beta = 0;
+  let hessian = 0;
   for (let iteration = 0; iteration < 50; iteration += 1) {
     let gradient = 0;
-    let hessian = 0;
+    hessian = 0;
     for (const game of games) {
       const p = 1 / (1 + Math.exp(-beta * game.ovrDiff));
       gradient += (Number(game.blueWin) - p) * game.ovrDiff;
@@ -367,9 +384,7 @@ function ovrTable(games: GameRecord[]): string[] {
     if (hessian === 0) break;
     beta += gradient / hessian;
   }
-  const at = (diff: number) => 1 / (1 + Math.exp(-beta * diff));
-  lines.push("", `Regresie logistică pe Δ OVR (${games.length} jocuri): β = ${beta.toFixed(3)} → +2 OVR ${pct(at(2))} · +4 OVR **${pct(at(4))}** · +6 OVR ${pct(at(6))} (ținta discuției: +4 → 65–70%).`);
-  return lines;
+  return { beta, se: hessian ? 1 / Math.sqrt(hessian) : 0 };
 }
 
 /** Cât din Δ total explică fiecare factor: cov(edge, total) / var(total) (suma = 100%), plus abaterea standard. */
@@ -421,7 +436,7 @@ async function main() {
   const results = (await Promise.all(Array.from({ length: WORKERS }, (_, index) => runWorker(index)))).flat() as JobResult[];
   const minutes = ((Date.now() - started) / 60000).toFixed(1);
 
-  const lines: string[] = [`# Diagnosticul OVR / Gen.G (PLAYTEST_2 B2)`, "", `phaseNoiseScale ${simulationConfig.phaseNoiseScale} · playerPowerWeight ${simulationConfig.playerPowerWeight} · playerSkillScale ${simulationConfig.playerSkillScale}`, ""];
+  const lines: string[] = [`# Diagnosticul OVR / Gen.G (PLAYTEST_2 B2)`, "", `phaseNoiseScale ${simulationConfig.phaseNoiseScale} · playerPowerWeight ${simulationConfig.playerPowerWeight} · playerSkillScale ${simulationConfig.playerSkillScale} · phasePlayerEdgeScale ${simulationConfig.phasePlayerEdgeScale}`, ""];
   lines.push(`\`npx tsx scripts/ovr-diagnostic.ts --seeds ${SEEDS} --series ${SERIES}\` · ${minutes} min · fără nicio schimbare în simulare (contrafactualele modifică doar memoria scriptului).`, "");
 
   // 1. Ligile.
@@ -431,7 +446,8 @@ async function main() {
   for (let seed = 0; seed < SEEDS; seed += 1) {
     const list = results.filter((result) => result.job.kind === "league" && result.job.seed === seed).flatMap((result) => (result as { games: GameRecord[] }).games);
     const fav = list.filter((game) => Math.abs(game.ovrDiff) >= 4);
-    lines.push(`- seed ${seed}: ${list.length} jocuri; la Δ OVR ≥ 4 favorita câștigă ${fav.length ? pct(fav.filter((game) => (game.ovrDiff > 0) === game.blueWin).length / fav.length) : "—"} (${fav.length})`);
+    const seedFit = list.length ? logisticFit(list).beta : 0;
+    lines.push(`- seed ${seed}: ${list.length} jocuri; logistic +4 OVR ${pct(1 / (1 + Math.exp(-seedFit * 4)))}; la Δ OVR ≥ 4 favorita câștigă ${fav.length ? pct(fav.filter((game) => (game.ovrDiff > 0) === game.blueWin).length / fav.length) : "—"} (${fav.length})`);
   }
 
   // 2. H2H pe variante.

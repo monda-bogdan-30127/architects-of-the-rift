@@ -725,6 +725,12 @@ export const DRAFT_THINKING_CONFIG = {
     /** PLAYTEST_2 B3: ponderea `playerPower` în scorul pe categorii (buildTeamPhaseScores); max 0,22 după spec. */
     playerPowerWeight: 0.14, // unknown origin (REBALANCE, era 0,12)
     /**
+     * PLAYTEST_2 B3b: în fiecare fază, pe lângă PlayerStr × 0,28 / 0,30 / 0,32, se adaugă
+     * (puterea din statistici − nivelul median al ligii pe fază) × phasePlayerEdgeScale; echipa medie primește ce primea.
+     * B3c: diferența e doar din statistici (fără trait-uri, Spirit sau greșeli de macro).
+     */
+    phasePlayerEdgeScale: 0.5, // tunable (PLAYTEST_2 B3c: grila 0,5 / 0,75 / 1,0 pe 9 seed-uri, cea mai mică valoare care trece)
+    /**
      * DRAFT_SIM_ALIGNMENT §2.2: compozitul de draft din simulare = draftPower × draftPower + meta × meta (+ mustWith).
      * Nivelul jucătorilor (playerPower × 0.10) a ieșit: intră deja în faze și în scorul pe categorii. Ponderea lui
      * s-a redistribuit proporțional (0.68 / 0.22 → ÷ 0.90).

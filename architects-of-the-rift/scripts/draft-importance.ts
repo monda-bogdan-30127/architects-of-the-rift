@@ -41,7 +41,9 @@ const compareName = named.compare;
 // „top 8 aleator” 66.6–68.6%, complet aleator 78.9–81.3%, favorit 70.9–73.2%, blue 50.3–51.9%.
 const seedTag = named["seed-tag"] ?? "";
 // --champion-phase-scale X / --lane-matchup-scale Y: valorile din config pentru rularea asta (grila §9).
-const simulationConfig = DRAFT_THINKING_CONFIG.simulation as { championPhaseScale: number; laneMatchupScale: number };
+// --player-edge Z: simulation.phasePlayerEdgeScale (PLAYTEST_2 B3b).
+const simulationConfig = DRAFT_THINKING_CONFIG.simulation as { championPhaseScale: number; laneMatchupScale: number; phasePlayerEdgeScale: number };
+if (named["player-edge"]) simulationConfig.phasePlayerEdgeScale = Number(named["player-edge"]);
 if (named["champion-phase-scale"]) simulationConfig.championPhaseScale = Number(named["champion-phase-scale"]);
 if (named["lane-matchup-scale"]) simulationConfig.laneMatchupScale = Number(named["lane-matchup-scale"]);
 const DIR = "scripts/.calibration";
@@ -322,7 +324,8 @@ const lines: string[] = [
   ...(result.normal.components.choiceFitScore
     ? [row("Corelația choiceFit ↔ nivelul jucătorilor", "≤ 0.5", num(result.normal.components.choiceFitScore.withStrength), num(before?.normal.components.choiceFitScore?.withStrength))]
     : []),
-  row("Favoritul câștigă", "65–74%", pct(result.normal.favoriteWins), pct(before?.normal.favoriteWins)),
+  // PLAYTEST_2 B3c: 65–80% (era 65–74%, pusă când OVR-ul aproape nu conta; se contrazicea cu ținta +4 OVR → 65–70% pe joc).
+  row("Favoritul câștigă", "65–80%", pct(result.normal.favoriteWins), pct(before?.normal.favoriteWins)),
   row("Winrate blue", "≤ 53%", pct(result.normal.blueWins), pct(before?.normal.blueWins)),
   row("Diferența medie de draftPower (bun − top 8 aleator)", "raportat", num(result.weak.noisy.draftPowerGap, 2), num(before?.weak.noisy.draftPowerGap, 2)),
   row("Diferența medie de draftPower (bun − aleator)", "raportat", num(result.weak.random.draftPowerGap, 2), num(before?.weak.random.draftPowerGap, 2)),

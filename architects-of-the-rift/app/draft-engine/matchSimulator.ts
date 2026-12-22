@@ -81,6 +81,7 @@ import {
   clamp,
   getChampionByIdSafe,
   getTeamPhaseStrength,
+  getPlayerPhaseStrengthBaseline,
   getTeamChampionPhasePower,
   getPhaseIdentityAlignment,
   lateGameScore,
@@ -540,12 +541,18 @@ function computePhaseBreakdown(args: {
   // PLAYTEST_2 B3: amplitudinea zgomotului pe faze (early / mid / late) × simulation.phaseNoiseScale.
   const noiseScale = (args.noiseScale ?? 1) * DRAFT_THINKING_CONFIG.simulation.phaseNoiseScale;
   const damageTerms = args.damageTerms ?? { early: 0, mid: 0, late: 0 };
+  // PLAYTEST_2 B3b/B3c: jucătorii contează și prin diferența față de nivelul median al ligii pe fază (0 la echipa medie).
+  // B3c: diferența se ia doar din statistici (getTeamPhaseStrength), fără traitEffects: trait-urile rămân la influența lor.
+  const edgeScale: number = DRAFT_THINKING_CONFIG.simulation.phasePlayerEdgeScale;
+  const playerEdge = (strength: number, phase: "early" | "mid" | "late") =>
+    edgeScale === 0 ? 0 : (strength - getPlayerPhaseStrengthBaseline(phase)) * edgeScale;
 
   // ─── EARLY (0-15 min): lane + early player/champion power ─────────────
-  const earlyPlayerStr = getTeamPhaseStrength(roster, assignments, "early") + traitEffects.early;
+  const earlyStatStr = getTeamPhaseStrength(roster, assignments, "early");
+  const earlyPlayerStr = earlyStatStr + traitEffects.early;
   const earlyChampPower = getTeamChampionPhasePower(assignments, "early");
   const earlyTotal = clamp(
-    laneScore * 0.38 + earlyPlayerStr * 0.28 + earlyChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.early +
+    laneScore * 0.38 + earlyPlayerStr * 0.28 + playerEdge(earlyStatStr, "early") + earlyChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.early +
     draftPower * 0.08 + momentum * 0.5 +
     seededNoise(`${seedRoot}:${side}:early`, 0.3 * noiseScale) +
     (tendencyBonus?.earlyBonus ?? 0) +
@@ -554,11 +561,12 @@ function computePhaseBreakdown(args: {
   );
 
   // ─── MID (15-25 min): objectives + carry-over from early ──────────────
-  const midPlayerStr = getTeamPhaseStrength(roster, assignments, "mid") + traitEffects.mid;
+  const midStatStr = getTeamPhaseStrength(roster, assignments, "mid");
+  const midPlayerStr = midStatStr + traitEffects.mid;
   const midChampPower = getTeamChampionPhasePower(assignments, "mid");
   const earlyCarryOver = (earlyTotal - 5) * 0.2;
   const midTotal = clamp(
-    midPlayerStr * 0.30 + midChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.mid + draftPower * 0.14 +
+    midPlayerStr * 0.30 + playerEdge(midStatStr, "mid") + midChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.mid + draftPower * 0.14 +
     earlyCarryOver + momentum * 0.3 +
     seededNoise(`${seedRoot}:${side}:mid`, 0.28 * noiseScale) +
     (tendencyBonus?.midBonus ?? 0) +
@@ -570,11 +578,12 @@ function computePhaseBreakdown(args: {
   );
 
   // ─── LATE (25+ min): teamfight + clutch + carry-over from mid ─────────
-  const latePlayerStr = getTeamPhaseStrength(roster, assignments, "late") + traitEffects.late;
+  const lateStatStr = getTeamPhaseStrength(roster, assignments, "late");
+  const latePlayerStr = lateStatStr + traitEffects.late;
   const lateChampPower = getTeamChampionPhasePower(assignments, "late");
   const midCarryOver = (midTotal - 5) * 0.15;
   const lateTotal = clamp(
-    latePlayerStr * 0.32 + lateChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.late + draftPower * 0.12 +
+    latePlayerStr * 0.32 + playerEdge(lateStatStr, "late") + lateChampPower * DRAFT_THINKING_CONFIG.simulation.phaseChampionWeights.late + draftPower * 0.12 +
     midCarryOver + momentum * 0.2 +
     seededNoise(`${seedRoot}:${side}:late`, 0.32 * noiseScale) +
     (tendencyBonus?.lateBonus ?? 0) +

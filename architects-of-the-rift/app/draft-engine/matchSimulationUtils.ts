@@ -542,6 +542,29 @@ export function getTeamPhaseStrength(
   return round1(average(scores));
 }
 
+/**
+ * PLAYTEST_2 B3b: nivelul median al unei echipe pe fază = media, pe cele 5 roluri, a medianei getPlayerPhaseStrength
+ * pe jucătorii din echipe cu rolul respectiv (SIM_BASELINE_ROSTERED_ONLY; calculată o dată, ca championPhasePowerMedian).
+ */
+const playerPhaseBaselines = new Map<string, number>();
+export function getPlayerPhaseStrengthBaseline(phase: "early" | "mid" | "late"): number {
+  let value = playerPhaseBaselines.get(phase);
+  if (value === undefined) {
+    const roles: Role[] = ["top", "jungle", "mid", "adc", "support"];
+    const medians = roles.map((role) => {
+      const sorted = getBaselinePlayers()
+        .filter((player) => player.role === role)
+        .map((player) => getPlayerPhaseStrength(player.id, phase, role))
+        .sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length === 0 ? 5 : sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    });
+    value = average(medians);
+    playerPhaseBaselines.set(phase, value);
+  }
+  return value;
+}
+
 function getChampionPhasePower(
   championId: string | null,
   role: import("@/app/types/champion").Role | null,
