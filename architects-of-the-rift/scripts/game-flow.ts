@@ -25,7 +25,7 @@ scope.CustomEvent = class {
 };
 
 import { spawn } from "child_process";
-import { existsSync, mkdirSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { teams } from "@/app/data/teams";
 import {
   advanceSeries,
@@ -49,6 +49,9 @@ const arg = (name: string, fallback: string) => {
   return index >= 0 ? argv[index + 1] : fallback;
 };
 const SEEDS = Number(arg("seeds", "3"));
+const SPLITS = Number(arg("splits", "1"));
+/** --compare <out>: câștigătorii comparați joc cu joc cu rularea scripts/.calibration/game-flow-<out>.json. */
+const COMPARE = arg("compare", "");
 const OUT = arg("out", "main");
 const REGIONS = ["lck", "lpl", "lec", "lcs"] as const;
 const FLOWS = ["stomp", "controlled", "back-and-forth", "comeback", "late-decider"] as const;
@@ -62,9 +65,12 @@ const REAL: Record<Role, { kda: number; kp: number }> = {
   support: { kda: 3.5, kp: 77 },
 };
 
-type PlayerRow = { role: Role; k: number; d: number; a: number; teamKills: number };
+type PlayerRow = { role: Role; k: number; d: number; a: number; teamKills: number; score: number };
 type GameRow = {
   id: string;
+  split: number;
+  winner: string;
+  mvpRole: string;
   flow: string;
   profile: string;
   minutes: number;
@@ -88,10 +94,11 @@ function runLeague(seed: number, region: string): GameRow[] {
   store.set("rift-draft-save", JSON.stringify(baseSave));
   const slugs = regionTeams(region);
   const rows: GameRow[] = [];
+  for (let split = 0; split < SPLITS; split += 1)
   for (let i = 0; i < slugs.length; i += 1) {
     for (let j = i + 1; j < slugs.length; j += 1) {
       const [left, right] = (i + j + seed) % 2 === 0 ? [slugs[i], slugs[j]] : [slugs[j], slugs[i]];
-      let series = createInitialSeries(`gf${seed}-${region}-${left}-${right}`, "__none__", { bestOf: 3, competition: { type: "league", id: region }, stage: "regular" } as never);
+      let series = createInitialSeries(`gf${seed}${split ? `s${split}` : ""}-${region}-${left}-${right}`, "__none__", { bestOf: 3, competition: { type: "league", id: region }, stage: "regular" } as never);
       while (!seriesIsFinished(series)) {
         let game = getCurrentGame(series);
         if (!game) break;
@@ -118,6 +125,9 @@ function runLeague(seed: number, region: string): GameRow[] {
           }
           rows.push({
             id: `${series.seriesId}:g${resolved.number}`,
+            split,
+            winner: sim.winnerSide === "blue" ? series.blueTeamSlug : series.redTeamSlug,
+            mvpRole: scores.find((score) => score.playerId === sim.mvpPlayerId)?.role ?? "",
             flow: sim.flow,
             profile: sim.matchProfile,
             minutes: toMinutes(sim.gameLength),
@@ -126,7 +136,7 @@ function runLeague(seed: number, region: string): GameRow[] {
             reason: sim.reason,
             maxKa,
             maxKaRole,
-            players: scores.map((score) => ({ role: score.role as Role, k: score.kills, d: score.deaths, a: score.assists, teamKills: kills[score.side as "blue" | "red"] })),
+            players: scores.map((score) => ({ role: score.role as Role, k: score.kills, d: score.deaths, a: score.assists, teamKills: kills[score.side as "blue" | "red"], score: score.score })),
           });
         }
         if (seriesIsFinished(series)) break;
@@ -150,7 +160,7 @@ if (workerIndex !== null) {
 
 function runWorker(index: number): Promise<GameRow[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["--import", "tsx", "scripts/game-flow.ts", "--worker", String(index), "--seeds", String(SEEDS)], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, ["--import", "tsx", "scripts/game-flow.ts", "--worker", String(index), "--seeds", String(SEEDS), "--splits", String(SPLITS)], { stdio: ["ignore", "pipe", "pipe"] });
     let output = "";
     let errors = "";
     child.stdout.on("data", (data) => (output += data));
@@ -195,7 +205,7 @@ async function main() {
   const lines: string[] = [
     `# Durata, kill-urile și „why it ended” (GAME_FLOW_CONSISTENCY)`,
     "",
-    `\`npx tsx scripts/game-flow.ts --seeds ${SEEDS} --out ${OUT}\` · ${((Date.now() - started) / 60000).toFixed(1)} min · ${all.length} jocuri (toate ligile, ${SEEDS} seed-uri × 1 split, Bo3) · fără nicio schimbare în simulare.`,
+    `\`npx tsx scripts/game-flow.ts --seeds ${SEEDS} --out ${OUT}\` · ${((Date.now() - started) / 60000).toFixed(1)} min · ${all.length} jocuri (toate ligile, ${SEEDS} seed-uri × ${SPLITS} split-uri la rând, Bo3) · fără nicio schimbare în simulare.`,
     "",
     "## 1. Durata (minute)",
     "",
@@ -271,10 +281,31 @@ async function main() {
     `Pe toate jocurile: K + A ≥ 20 în ${pct(share(all, (row) => row.maxKa >= 20))}; maximul K + A pe joc, mediana ${quantile(all.map((row) => row.maxKa), 0.5)}, p95 ${quantile(all.map((row) => row.maxKa), 0.95)}.`,
   );
 
+  lines.push("", "## 6. Notele și MVP-ul pe rol", "", "| Rol | Nota medie | p10 | p90 | Nota ≥ 8,6 | MVP-ul jocului |", "|---|---|---|---|---|---|");
+  for (const role of ROLE_ORDER) {
+    const scores = all.flatMap((game) => game.players.filter((player) => player.role === role).map((player) => player.score));
+    lines.push(`| ${role} | ${f2(mean(scores))} | ${f1(quantile(scores, 0.1))} | ${f1(quantile(scores, 0.9))} | ${pct(scores.filter((score) => score >= 8.6).length / Math.max(1, scores.length))} | ${pct(share(all, (row) => row.mvpRole === role))} |`);
+  }
+
+  if (COMPARE) {
+    const other = JSON.parse(readFileSync(`scripts/.calibration/game-flow-${COMPARE}.json`, "utf8")).rows as { id: string; split: number; winner: string }[];
+    const byId = new Map(other.map((row) => [row.id, row]));
+    lines.push("", `## 7. Câștigătorii față de \`${COMPARE}\` (aceleași seed-uri, joc cu joc)`, "", "| Split | Jocuri comparate | Câștigător schimbat | Doar în una din rulări |", "|---|---|---|---|");
+    for (let split = 0; split < SPLITS; split += 1) {
+      const rows = all.filter((row) => row.split === split);
+      const matched = rows.filter((row) => byId.has(row.id));
+      const changed = matched.filter((row) => byId.get(row.id)!.winner !== row.winner);
+      const onlyOne = rows.length - matched.length + other.filter((row) => (row.split ?? 0) === split && !rows.some((entry) => entry.id === row.id)).length;
+      lines.push(`| ${split + 1} | ${matched.length} | ${changed.length} (${pct(changed.length / Math.max(1, matched.length))}) | ${onlyOne} |`);
+    }
+    const firstGames = all.filter((row) => row.split === 0 && row.id.endsWith(":g1") && byId.has(row.id));
+    lines.push("", `Doar jocul 1 al seriilor din primul split: ${firstGames.filter((row) => byId.get(row.id)!.winner !== row.winner).length} schimbați din ${firstGames.length}.`);
+  }
+
   const dir = "scripts/.calibration";
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/game-flow-${OUT}.md`, `${lines.join("\n")}\n`);
-  writeFileSync(`${dir}/game-flow-${OUT}.json`, JSON.stringify({ games: all.length, roles: roleRows, lateUnder30: lateUnder30.length, shortFlagged: flagged.length, short: short.length, rows: all.map(({ players, ...row }) => row) }));
+  writeFileSync(`${dir}/game-flow-${OUT}.json`, JSON.stringify({ games: all.length, roles: roleRows, lateUnder30: lateUnder30.length, shortFlagged: flagged.length, short: short.length, rows: all.map(({ players: _players, ...row }) => row) }));
   console.log(lines.join("\n"));
   console.log(`\nwritten ${dir}/game-flow-${OUT}.md`);
 }

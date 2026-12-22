@@ -1013,5 +1013,15 @@ export const DRAFT_THINKING_CONFIG = {
     /** §3: motivele de late doar de la atâtea minute în sus, iar la stomp primul motiv e de early / mid sub atâtea. */
     lateReasonMinMinutes: 30, // tunable (GAME_FLOW_CONSISTENCY §3)
     stompEarlyReasonMaxMinutes: 27, // tunable (GAME_FLOW_CONSISTENCY §3)
+    /** §2: kill-urile pe joc (ambele echipe) = durata × rata pe minut × zgomot; cota câștigătorului din flow. */
+    killsPerMinute: { snowball: 0.88, standard: 0.85, scaling: 0.76 }, // tunable (GAME_FLOW_CONSISTENCY §2)
+    killsNoise: 0.15, // tunable (GAME_FLOW_CONSISTENCY §2): ± din total, uniform
+    winnerKillShare: {
+      stomp: [0.78, 0.88], // tunable (GAME_FLOW_CONSISTENCY §2)
+      controlled: [0.64, 0.74], // tunable (GAME_FLOW_CONSISTENCY §2)
+      "back-and-forth": [0.55, 0.65], // tunable (GAME_FLOW_CONSISTENCY §2)
+      comeback: [0.45, 0.58], // tunable (GAME_FLOW_CONSISTENCY §2)
+      "late-decider": [0.5, 0.6], // tunable (GAME_FLOW_CONSISTENCY §2)
+    },
   },
 } as const;

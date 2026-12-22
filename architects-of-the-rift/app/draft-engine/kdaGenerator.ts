@@ -162,39 +162,23 @@ function getChampionKdaFactor(championId: string, role: Role): number {
 }
 
 // ─── Team total kills ────────────────────────────────────────────────────────
-function generateTeamKills(args: {
-  isWinner: boolean;
+/**
+ * GAME_FLOW_CONSISTENCY §2: totalul pe joc crește cu durata (rata pe minut după profil, zgomot), iar cota
+ * câștigătorului vine din flow (la comeback poate avea mai puține kill-uri). Media ~13,2 pe echipă (Worlds 2026).
+ */
+function generateGameKills(args: {
+  flow: MatchFlowLabel;
   matchProfile: MatchProfile;
-  closeness: number;
+  minutes: number;
   seed: string;
-}): number {
-  const rng = seededNoise(`${args.seed}:team-kills`, 1) * 0.5 + 0.5;
-
-  let base: number;
-  switch (args.matchProfile) {
-    case "snowball":
-      base = args.isWinner ? 21 : 6;
-      break;
-    case "scaling":
-      base = args.isWinner ? 13 : 9;
-      break;
-    default:
-      // KDA_WORLDS_2026 §3.3: −1 pe ambele (media ~14,2 → ~13,2 kill-uri pe echipă, ca la Worlds 2026).
-      base = args.isWinner ? 16 : 10;
-      break;
-  }
-
-  // Close games converge. Stomps separate more strongly.
-  if (args.closeness >= 0.7) {
-    if (args.isWinner) base -= 1;
-    else base += 2;
-  } else if (args.closeness <= 0.3) {
-    if (args.isWinner) base += 3;
-    else base -= 2;
-  }
-
-  const variance = Math.round((rng - 0.5) * 6);
-  return Math.max(2, Math.round(base + variance));
+}): { winner: number; loser: number } {
+  const config = DRAFT_THINKING_CONFIG.gameFlow;
+  const totalNoise = seededNoise(`${args.seed}:kills-total`, 1) * 0.5 + 0.5;
+  const shareNoise = seededNoise(`${args.seed}:kills-share`, 1) * 0.5 + 0.5;
+  const total = Math.max(3, Math.round(args.minutes * config.killsPerMinute[args.matchProfile] * (1 + (totalNoise - 0.5) * 2 * config.killsNoise)));
+  const [low, high] = config.winnerKillShare[args.flow];
+  const winner = Math.max(2, Math.min(total, Math.round(total * (low + (high - low) * shareNoise))));
+  return { winner, loser: Math.max(0, total - winner) };
 }
 
 function recalculateKda(player: PlayerGameScore) {
@@ -215,28 +199,18 @@ export function generatePlayerKDAs(args: {
   playerScores: PlayerGameScore[];
   winnerSide: "blue" | "red";
   matchProfile: MatchProfile;
-  closeness: number;
-  scoreDiff: number;
+  flow: MatchFlowLabel;
+  minutes: number;
   seriesId: string;
   gameNumber: number;
 }): void {
-  const { playerScores, winnerSide, matchProfile, closeness } = args;
+  const { playerScores, winnerSide, matchProfile } = args;
   const seedBase = `${args.seriesId}:g${args.gameNumber}`;
   const blueIsWinner = winnerSide === "blue";
 
-  const blueTeamKills = generateTeamKills({
-    isWinner: blueIsWinner,
-    matchProfile,
-    closeness,
-    seed: `${seedBase}:blue`,
-  });
-
-  const redTeamKills = generateTeamKills({
-    isWinner: !blueIsWinner,
-    matchProfile,
-    closeness,
-    seed: `${seedBase}:red`,
-  });
+  const gameKills = generateGameKills({ flow: args.flow, matchProfile, minutes: args.minutes, seed: seedBase });
+  const blueTeamKills = blueIsWinner ? gameKills.winner : gameKills.loser;
+  const redTeamKills = blueIsWinner ? gameKills.loser : gameKills.winner;
 
   // PLAYTEST_1_FIXES §11 — kill-urile pe evenimente (solo kill, gank, 2v2 pe bot, skirmish, teamfight). Bugetul pe
   // echipă rămâne cel de mai sus: kill-urile unei echipe = death-urile celeilalte. Se schimbă doar cine le ia și cine

@@ -1627,13 +1627,22 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     ratingMeta,
   });
 
+  // GAME_FLOW_CONSISTENCY §1: durata din flow (după câștigător), înaintea kill-urilor, care cresc cu ea.
+  const gameMinutes = generateGameLengthMinutes({
+    flow,
+    matchProfile,
+    seriesId: input.series.seriesId,
+    gameNumber: input.game.number,
+  });
+  const gameLength = formatGameLength(gameMinutes);
+
   // Generate realistic KDAs for each player (din performanceScore, nota de dinainte de KDA)
   generatePlayerKDAs({
     playerScores,
     winnerSide: finalWinnerSide,
     matchProfile,
-    closeness,
-    scoreDiff: blueScores.total - redScores.total,
+    flow,
+    minutes: gameMinutes,
     seriesId: input.series.seriesId,
     gameNumber: input.game.number,
   });
@@ -1650,15 +1659,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
   const mvp = [...winningPlayerScores].sort((a, b) => b.score - a.score)[0] ?? null;
 
   // Generate game length
-  // GAME_FLOW_CONSISTENCY §1 / §3: durata și motivul din flow (după câștigător și note; doar afișare).
-  const gameMinutes = generateGameLengthMinutes({
-    flow,
-    matchProfile,
-    seriesId: input.series.seriesId,
-    gameNumber: input.game.number,
-  });
-  const gameLength = formatGameLength(gameMinutes);
-
+  // GAME_FLOW_CONSISTENCY §3: motivul din flow și din durată.
   const seriesScore = computeSeriesScoreAfterGame(input, finalWinnerSide);
   const reason = buildReason({ winnerSide: finalWinnerSide, blueScores, redScores, flow, minutes: gameMinutes });
 
