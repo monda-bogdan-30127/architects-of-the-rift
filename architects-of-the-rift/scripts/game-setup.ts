@@ -3,7 +3,9 @@
 //   2. echipă existentă + Draft new: schimbul direct păstrează toate rosterele întregi (rostere aleatoare);
 //   3. echipa creată în fiecare ligă: fiecare titular al unei echipe e luat o dată (§6.4: înlocuitorii pe
 //      naționalitate / local / limita de nivel, cu lista cazurilor); toate echipele rămân cu 5 titulari unici, pe
-//      rolul lor, cu cel mult 2 importuri.
+//      rolul lor, cu cel mult 2 importuri;
+//   4. liga impară (§6.3), cu echipa creată înregistrată: runde, serii, fiecare pereche o dată, o singură rundă liberă
+//      pe echipă, id-urile cu `custom-team` citite corect. Split-ul simulat: scripts/custom-team-split.ts.
 //
 //   npx tsx scripts/game-setup.ts
 //
@@ -13,7 +15,8 @@ import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
 import { MAX_IMPORTS, countImports, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import { buildDraftSave, getRegionBudget, planReplacementsForSelection, rosterPointsOf } from "@/app/draft-engine/buildDraftSave";
-import { CUSTOM_TEAM_ID } from "@/app/data/teamRegistry";
+import { CUSTOM_TEAM_ID, getRegionTeams, registerCustomTeam, splitSeriesTeamSlugs } from "@/app/data/teamRegistry";
+import { buildRoundRobinSchedule } from "@/app/utils/leagueBracket";
 import { LEAGUE_REGIONS, type LeagueRegion } from "@/app/data/regions";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
@@ -158,6 +161,35 @@ console.log("   Înlocuitori, pe liga echipei care pierde jucătorul (aceeași n
 for (const [league, counts] of Object.entries(ruleCounts)) console.log(`   ${league}: ${counts.nationality} / ${counts.local} / ${counts["level-gap"]}`);
 console.log(`   Limita de nivel aplicată: ${gapCases.length}`);
 gapCases.forEach((line) => console.log(line));
+
+// ─── 4. Liga impară ─────────────────────────────────────────────────────────
+
+const ODD: Record<LeagueRegion, [teams: number, series: number]> = { lck: [11, 55], lec: [11, 55], lpl: [15, 105], lcs: [9, 36] };
+for (const region of LEAGUE_REGIONS) {
+  registerCustomTeam({ name: "Test Team", abbreviation: "TST", region, color: "#10E4F9" });
+  const [teamCount, seriesCount] = ODD[region];
+  const leagueTeams = getRegionTeams(region);
+  if (leagueTeams.length !== teamCount || leagueTeams.at(-1)?.slug !== CUSTOM_TEAM_ID) fail(`odd ${region}: ${leagueTeams.length} echipe, ultima ${leagueTeams.at(-1)?.slug}`);
+  for (const [legs, shuffle] of [[1, null], [1, { splitIndex: 0 }], [1, { splitIndex: 5 }], [2, null]] as const) {
+    const schedule = buildRoundRobinSchedule(region, legs, shuffle);
+    const label = `odd ${region} legs ${legs} ${JSON.stringify(shuffle)}`;
+    if (schedule.length !== seriesCount * legs || new Set(schedule.map((series) => series.id)).size !== schedule.length) fail(`${label}: ${schedule.length} serii`);
+    const rounds = new Set(schedule.map((series) => series.round)).size;
+    if (rounds !== teamCount * legs) fail(`${label}: ${rounds} runde`);
+    for (const series of schedule) {
+      const slugs = splitSeriesTeamSlugs(series.id);
+      if (slugs?.left !== series.leftTeamSlug || slugs?.right !== series.rightTeamSlug) fail(`${label}: ${series.id} citit ${JSON.stringify(slugs)}`);
+    }
+    for (const team of leagueTeams) {
+      const played = schedule.filter((series) => series.leftTeamSlug === team.slug || series.rightTeamSlug === team.slug);
+      const opponents = new Set(played.map((series) => (series.leftTeamSlug === team.slug ? series.rightTeamSlug : series.leftTeamSlug)));
+      if (new Set(played.map((series) => series.round)).size !== played.length) fail(`${label}: ${team.slug} de două ori într-o rundă`);
+      if (rounds - played.length !== legs || opponents.size !== teamCount - 1) fail(`${label}: ${team.slug} ${played.length} serii, ${opponents.size} adversari`);
+    }
+  }
+}
+registerCustomTeam(null);
+console.log(`4. Liga impară: ${LEAGUE_REGIONS.map((region) => `${region.toUpperCase()} ${ODD[region][0]} echipe / ${ODD[region][1]} serii`).join(", ")}`);
 
 if (failures.length) {
   console.error(`\ngame-setup: ${failures.length} probleme`);

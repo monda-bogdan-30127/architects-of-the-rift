@@ -20,7 +20,7 @@ import { setTipsEnabled } from "@/app/utils/onboardingStorage";
  * Opțiunile care nu sunt încă în joc nu apar (GAME_SETUP §10: fiecare intră cu pasul ei). Un grup cu o singură
  * opțiune disponibilă nu se afișează, iar un preset apare doar dacă toate alegerile lui sunt disponibile.
  */
-const AVAILABLE = { hard: true, current: true, budgetOff: true, custom: false };
+const AVAILABLE = { hard: true, current: true, budgetOff: true, custom: true };
 
 type Option<T> = { value: T; label: string; description: string; available: boolean };
 
@@ -161,7 +161,7 @@ export default function NewGamePage() {
 
   return (
     <SetupLayout onBack={() => router.push("/")} title="Game Setup">
-      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-[28px]" data-game-setup>
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-[24px]" data-game-setup>
         <section className="flex flex-col gap-[8px]">
           <div className="flex items-baseline justify-between">
             <p className="label" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
@@ -186,7 +186,8 @@ export default function NewGamePage() {
           </div>
         </section>
 
-        {groups}
+        {/* Cele patru grupuri pe două coloane: totul încape la 1280×800. */}
+        <div className="grid grid-cols-2 gap-x-[24px] gap-y-[20px]">{groups}</div>
 
         <section className="flex items-center justify-between rounded-[12px] px-[16px] py-[12px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}>
           <div className="flex flex-col gap-[2px]">

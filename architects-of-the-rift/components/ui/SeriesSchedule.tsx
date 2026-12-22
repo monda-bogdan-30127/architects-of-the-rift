@@ -1,7 +1,7 @@
 "use client";
 
 import TeamLogo from "@/components/ui/TeamLogo";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { getTeams } from "@/app/data/teamRegistry";
@@ -412,6 +412,27 @@ export function SeriesCard({
   );
 }
 
+/** GAME_SETUP §6.3: runda liberă a echipei userului într-o ligă cu număr impar de echipe. */
+function ByeRow({ round, team, regionLabel }: { round: number; team: Team; regionLabel: string }) {
+  return (
+    <div
+      data-bye-round={round}
+      className="overflow-hidden rounded-[8px] border border-dashed border-[var(--border-default)]"
+      style={{ background: "color-mix(in srgb, var(--bg-surface) 55%, var(--bg-main))" }}
+    >
+      <div className="flex min-h-[64px] items-center justify-center gap-[16px] px-[24px] py-[12px]">
+        <TeamLogo team={team} size={28} />
+        <p className="label text-[var(--text-secondary)]">{team.abbreviation} · Bye this round</p>
+      </div>
+      <div className="flex items-center justify-between bg-[rgba(255,255,255,0.02)] px-[16px] py-[8px]">
+        <p className="label text-[var(--primary)]">{regionLabel}</p>
+        <p className="body-small text-[var(--text-secondary)]">Round {round}</p>
+        <p className="body-small text-[var(--text-secondary)]">No match</p>
+      </div>
+    </div>
+  );
+}
+
 /** INTERNATIONALS §5.2: regiunea unei echipe la turneele internaționale, în label mic. */
 export function RegionTag({ region }: { region: string }) {
   return (
@@ -558,6 +579,17 @@ export default function SeriesSchedule({
     return groups;
   }, [bracketMatches, displayedPlayoffRound, displayedSchedule, format, regularSeasonComplete, regularSeasonSchedule, scheduleTab]);
   const renderedSeries = useMemo(() => scheduleGroups.flatMap((group) => group.series), [scheduleGroups]);
+  // GAME_SETUP §6.3: în liga impară, runda liberă a echipei userului (rândul „Bye this round” după ultima serie a rundei).
+  const byeRoundAfter = useMemo(() => {
+    const byRound = new Map<number, SeriesDefinition[]>();
+    for (const series of regularSeasonSchedule) byRound.set(series.round, [...(byRound.get(series.round) ?? []), series]);
+    const after = new Map<string, number>();
+    for (const [round, list] of byRound) {
+      const plays = list.some((series) => series.leftTeamSlug === controlledTeamSlug || series.rightTeamSlug === controlledTeamSlug);
+      if (!plays && list.length > 0) after.set(list[list.length - 1].id, round);
+    }
+    return after;
+  }, [controlledTeamSlug, regularSeasonSchedule]);
   const activeSeriesId = activeSeriesIndex >= 0 ? displayedSchedule[activeSeriesIndex]?.id ?? null : null;
 
   const awardsShownStorageKey = useMemo(() => {
@@ -1040,9 +1072,10 @@ export default function SeriesSchedule({
                 series.leftTeamSlug === controlledTeamSlug ||
                 series.rightTeamSlug === controlledTeamSlug;
 
+              const byeRound = group.key === "regular" ? byeRoundAfter.get(series.id) : undefined;
               return (
+                <Fragment key={series.id}>
                 <SeriesCard
-                  key={series.id}
                   series={series}
                   leftTeam={leftTeam}
                   rightTeam={rightTeam}
@@ -1062,6 +1095,10 @@ export default function SeriesSchedule({
                   expanded={expandedSeriesIds.has(series.id)}
                   onToggle={() => toggleExpanded(series.id)}
                 />
+                {byeRound !== undefined && teamsBySlug[controlledTeamSlug] && (
+                  <ByeRow round={byeRound} team={teamsBySlug[controlledTeamSlug]} regionLabel={region.toUpperCase()} />
+                )}
+                </Fragment>
               );
             })}
           </div>
