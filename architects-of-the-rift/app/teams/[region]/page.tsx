@@ -8,10 +8,12 @@ import TeamCard from "@/components/ui/TeamCard";
 import Dialog from "@/components/ui/Dialog";
 import { teams } from "@/app/data/teams";
 import type { Team } from "@/app/types/team";
+import useSetupChoices from "@/app/hooks/useSetupChoices";
 
 export default function TeamsPage() {
   const router = useRouter();
   const params = useParams<{ region: string }>();
+  useSetupChoices(); // GAME_SETUP §1: fără setări → /new-game
 
   const region = (params.region ?? "").toLowerCase();
 

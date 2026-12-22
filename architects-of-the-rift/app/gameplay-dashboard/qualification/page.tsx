@@ -15,6 +15,7 @@ import { useIsClient, useStoredJson } from "@/app/hooks/useClientStorage";
 import { teams } from "@/app/data/teams";
 import { regions } from "@/app/data/regions";
 import type { Team } from "@/app/types/team";
+import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import type { LeagueFormat } from "@/app/data/leagueFormats";
 import {
   INTERNATIONAL_FORMATS,
@@ -51,7 +52,6 @@ import { readStorageItem } from "@/app/utils/safeStorage";
 import { buildSyncedView } from "@/app/utils/syncedView";
 import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
 
-type DraftSave = { region?: string; controlledTeamSlug: string };
 
 const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 const SPLIT_NAMES = { winter: "Winter", spring: "Spring", summer: "Summer" } as const;

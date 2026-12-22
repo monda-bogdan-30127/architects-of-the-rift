@@ -38,6 +38,13 @@ export function skipAllTips() {
   write({ ...readOnboarding(), skipped: true });
 }
 
+/** GAME_SETUP §1.1: TIPS din /new-game. Off = „Skip tips”; On = apar sfaturile nevăzute încă (cele văzute rămân văzute). */
+export function setTipsEnabled(enabled: boolean) {
+  const state = readOnboarding();
+  if (state.skipped === !enabled) return;
+  write({ ...state, skipped: !enabled });
+}
+
 export function resetTips() {
   write({ seen: [], skipped: false });
 }

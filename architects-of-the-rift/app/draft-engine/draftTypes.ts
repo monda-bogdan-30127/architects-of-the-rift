@@ -5,6 +5,7 @@ import type { Team } from "@/app/types/team";
 import type { CompAttribute } from "@/app/types/compAttributes";
 import type { DraftPhaseId } from "./draftPhase";
 import type { Competition, GameStage } from "./gameLogStorage";
+import type { LeagueRegion } from "@/app/data/regions";
 
 export type Side = "blue" | "red";
 export type DraftAction = "ban" | "pick";
@@ -113,6 +114,13 @@ export type DraftSave = {
   updatedTeamRosters: Record<string, Record<Role, string>>;
   playerTeamAssignments: Record<string, string>;
   freeAgentPlayerIds: string[];
+  /**
+   * GAME_SETUP §2: setările carierei, blocate la început. Lipsă în salvările vechi → `getGameSettings` dă valorile
+   * implicite (Medium, Draft new, buget activ).
+   */
+  settings?: { draftDetail: "medium" | "hard"; rosterMode: "draft" | "current"; budget: boolean };
+  /** GAME_SETUP §6: echipa creată de user (logo-ul stă separat, în `rift-custom-team-logo`). */
+  customTeam?: { name: string; abbreviation: string; region: LeagueRegion; color: string };
 };
 
 export type SeriesResult = {

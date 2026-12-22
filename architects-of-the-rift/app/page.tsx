@@ -78,7 +78,7 @@ export default function HomePage() {
       .filter((key) => key.startsWith("rift-playoff-ack-") || key.startsWith("rift-split-format-") || key.startsWith("rift-schedule-shuffle-") || key.startsWith("rift-regular-season-awards-shown") || key.startsWith("rift-international-"))
       .forEach((key) => safeRemoveItem(key));
 
-    router.push("/select-region");
+    router.push("/new-game"); // GAME_SETUP §1: întâi setările carierei
   };
 
   const handleNewGame = () => {

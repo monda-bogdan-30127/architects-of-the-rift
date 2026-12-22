@@ -51,17 +51,8 @@ import { RegionTag } from "@/components/ui/SeriesSchedule";
 import { readInternationalRecord, readSeasonPhase, SEASON_PHASE_EVENT } from "@/app/utils/internationalStorage";
 import { resolveInternational, type InternationalState, type InternationalView } from "@/app/utils/internationalBracket";
 import type { Team } from "@/app/types/team";
+import type { DraftSave } from "@/app/draft-engine/draftTypes";
 
-type DraftSave = {
-  region: string;
-  controlledTeamSlug: string;
-  budget: number;
-  leftRp?: number;
-  roster: Record<Role, string>;
-  updatedTeamRosters: Record<string, Record<Role, string>>;
-  playerTeamAssignments: Record<string, string>;
-  freeAgentPlayerIds: string[];
-};
 
 type TeamRosterSlot = {
   role: Role;

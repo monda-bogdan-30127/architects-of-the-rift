@@ -1,6 +1,7 @@
 "use client";
 
 import InfoTip from "@/components/ui/InfoTip";
+import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { useMemo } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
@@ -40,9 +41,8 @@ type StandingEntry = {
   loss?: number;
 };
 
-type DraftSave = {
-  region: string;
-  controlledTeamSlug: string;
+// GAME_SETUP §2: salvarea din draftTypes, plus câmpurile vechi de recorduri citite aici (nu le mai scrie nimeni).
+type AwardsSave = DraftSave & {
   teamRecords?: Record<string, string | TeamRecordObject>;
   updatedTeamRecords?: Record<string, string | TeamRecordObject>;
   standings?: StandingEntry[];
@@ -112,7 +112,7 @@ function addTeamRecordToMap(
   map[normalizedKey] = parsed;
 }
 
-function extractTeamRecordMap(save: DraftSave | null) {
+function extractTeamRecordMap(save: AwardsSave | null) {
   const result: Record<string, { wins: number; losses: number }> = {};
   if (!save) return result;
 
@@ -437,7 +437,7 @@ function AwardSection({
 export default function AwardsPage() {
   useBackRedirect("/");
 
-  const save = useStoredJson<DraftSave>("rift-draft-save");
+  const save = useStoredJson<AwardsSave>("rift-draft-save");
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;

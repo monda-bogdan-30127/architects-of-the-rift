@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import RegionCard from "@/components/ui/RegionCard";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { regions } from "../data/regions";
+import useSetupChoices from "@/app/hooks/useSetupChoices";
 
 export default function SelectRegionPage() {
   const router = useRouter();
+  useSetupChoices(); // GAME_SETUP §1: fără setări → /new-game
 
   const isSingleRegion = regions.length === 1;
 
   return (
-    <SetupLayout onBack={() => router.push("/")} title="Choose Your Region">
+    <SetupLayout onBack={() => router.push("/new-game")} title="Choose Your Region">
       {isSingleRegion ? (
         <div className="flex justify-center">
           <RegionCard

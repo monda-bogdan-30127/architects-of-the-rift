@@ -26,6 +26,9 @@ import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueR
 import InfoTip from "@/components/ui/InfoTip";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { calculateOverall } from "@/app/utils/playerUtils";
+import { buildDraftSave, getRegionBudget } from "@/app/draft-engine/buildDraftSave";
+import useSetupChoices from "@/app/hooks/useSetupChoices";
+import { settingsFromChoices } from "@/app/utils/gameSettings";
 import "flag-icons/css/flag-icons.min.css";
 
 /** Rosterul ales ca id-uri (pentru Team Fit). */
@@ -68,17 +71,6 @@ function formatCommsLine(player: Player): string {
 
 type SelectedPlayers = Partial<Record<Role, Player>>;
 
-type DraftSave = {
-  region: string;
-  controlledTeamSlug: string;
-  budget: number;
-  leftRp: number;
-  roster: Record<Role, string>;
-  updatedTeamRosters: Record<string, Record<Role, string>>;
-  playerTeamAssignments: Record<string, string>;
-  freeAgentPlayerIds: string[];
-};
-
 type SortKey = "rosterPoints" | "rating" | "mec" | "mac" | "comms" | "tfg" | "clt" | "con" | "iq";
 type SortDir = "asc" | "desc";
 
@@ -92,14 +84,6 @@ type EnrichedPlayer = Player & {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const roleOrder: Role[] = ["top", "jungle", "mid", "adc", "support"];
-
-const REGION_BUDGET: Record<string, number> = {
-  lck: 38,
-  lpl: 38,
-  lec: 37,
-  lcs: 37,
-};
-const DEFAULT_BUDGET = 38;
 
 const REGION_FILTER_OPTIONS = ["ALL", "LCK", "LPL", "LEC", "LCS", "FREE AGENTS"] as const;
 type RegionFilter = (typeof REGION_FILTER_OPTIONS)[number];
@@ -511,7 +495,9 @@ export default function DraftPage() {
 
   const region    = (params.region ?? "").toLowerCase();
   const teamSlug  = params.teamSlug ?? "";
-  const maxBudget = REGION_BUDGET[region] ?? DEFAULT_BUDGET;
+  const maxBudget = getRegionBudget(region);
+  // GAME_SETUP §1: setările din /new-game (fără ele, redirect acolo).
+  const setupChoices = useSetupChoices();
 
   // ── State ──────────────────────────────────────────────────────────────────
 
@@ -678,74 +664,20 @@ export default function DraftPage() {
   const handleCloseReadyDialog = () => setIsReadyDialogOpen(false);
 
   const handleConfirmReady = () => {
-    if (!selectedTeam) return;
+    if (!selectedTeam || !setupChoices) return;
 
-    // Build original rosters for ALL teams globally
-    const originalTeamRosters: Record<string, Partial<Record<Role, Player>>> = {};
-    for (const team of teams) originalTeamRosters[team.id] = {};
-    for (const p of players) {
-      if (p.teamId === "free-agent") continue;
-      originalTeamRosters[p.teamId] = { ...originalTeamRosters[p.teamId], [p.role]: p };
-    }
-
-    // Start with copies of originals for ALL teams
-    const updatedTeamRosters: Record<string, Record<Role, string>> = {};
-    for (const team of teams) {
-      const orig = originalTeamRosters[team.id];
-      updatedTeamRosters[team.id] = {
-        top:     orig.top?.id     ?? "",
-        jungle:  orig.jungle?.id  ?? "",
-        mid:     orig.mid?.id     ?? "",
-        adc:     orig.adc?.id     ?? "",
-        support: orig.support?.id ?? "",
-      };
-    }
-
-    const freeAgentIds = new Set(
-      players.filter((p) => p.teamId === "free-agent").map((p) => p.id),
-    );
-
-    for (const role of roleOrder) {
-      const chosenPlayer   = selectedPlayers[role];
-      if (!chosenPlayer) continue;
-      const outgoingPlayer = originalTeamRosters[selectedTeam.id]?.[role];
-      if (!outgoingPlayer) continue;
-
-      updatedTeamRosters[selectedTeam.id][role] = chosenPlayer.id;
-
-      if (chosenPlayer.teamId === "free-agent") {
-        freeAgentIds.delete(chosenPlayer.id);
-        freeAgentIds.add(outgoingPlayer.id);
-      } else if (chosenPlayer.teamId !== selectedTeam.id) {
-        updatedTeamRosters[chosenPlayer.teamId][role] = outgoingPlayer.id;
-      }
-    }
-
-    const playerTeamAssignments: Record<string, string> = {};
-    for (const team of teams) {
-      for (const role of roleOrder) {
-        const pid = updatedTeamRosters[team.id][role];
-        if (pid) playerTeamAssignments[pid] = team.id;
-      }
-    }
-    for (const faId of freeAgentIds) playerTeamAssignments[faId] = "free-agent";
-
-    const savePayload: DraftSave = {
+    const savePayload = buildDraftSave({
       region,
-      controlledTeamSlug: selectedTeam.slug,
-      budget:             usedBudget,
-      leftRp,
-      roster: {
+      teamSlug: selectedTeam.slug,
+      selection: {
         top:     selectedPlayers.top?.id     ?? "",
         jungle:  selectedPlayers.jungle?.id  ?? "",
         mid:     selectedPlayers.mid?.id     ?? "",
         adc:     selectedPlayers.adc?.id     ?? "",
         support: selectedPlayers.support?.id ?? "",
       },
-      updatedTeamRosters,
-      playerTeamAssignments,
-      freeAgentPlayerIds: Array.from(freeAgentIds),
-    };
+      settings: settingsFromChoices(setupChoices),
+    });
 
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
     if (!safeSetItem("rift-draft-save", JSON.stringify(savePayload))) return;

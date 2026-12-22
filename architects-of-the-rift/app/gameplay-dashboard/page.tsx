@@ -10,7 +10,6 @@ import SeriesSchedule from "@/components/ui/SeriesSchedule";
 import PlayoffResultsDialog from "@/components/ui/PlayoffResultsDialog";
 import { teams } from "@/app/data/teams";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
-import type { Role } from "@/app/types/champion";
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
 import {
   addSplitHistory,
@@ -45,17 +44,10 @@ import {
 } from "@/app/utils/internationalStorage";
 import { PLAYOFF_CHAMPION_KEY, PLAYOFF_MVP_KEY } from "@/app/utils/playoffStorage";
 import { readJson, SAVE_KEY } from "@/app/draft-engine/draftEngine";
+import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import type { FinalsMvpResult } from "@/app/utils/playoffTypes";
 
-type DraftSave = {
-  region: string;
-  controlledTeamSlug: string;
-  budget: number;
-  roster: Record<Role, string>;
-  updatedTeamRosters: Record<string, Record<Role, string>>;
-  playerTeamAssignments: Record<string, string>;
-  freeAgentPlayerIds: string[];
-};
+// GAME_SETUP §2: un singur tip de salvare, cel din draftTypes.
 
 const DEFAULT_PLAYOFF_DIALOG: PlayoffDialogState = {
   open: false,
