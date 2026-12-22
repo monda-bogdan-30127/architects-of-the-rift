@@ -100,7 +100,7 @@ export type PlayerGameScore = {
   soloKills?: number;
 };
 
-type MatchFlowLabel =
+export type MatchFlowLabel =
   | "stomp"
   | "controlled"
   | "back-and-forth"

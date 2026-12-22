@@ -64,6 +64,7 @@ const REAL: Record<Role, { kda: number; kp: number }> = {
 
 type PlayerRow = { role: Role; k: number; d: number; a: number; teamKills: number };
 type GameRow = {
+  id: string;
   flow: string;
   profile: string;
   minutes: number;
@@ -116,6 +117,7 @@ function runLeague(seed: number, region: string): GameRow[] {
             }
           }
           rows.push({
+            id: `${series.seriesId}:g${resolved.number}`,
             flow: sim.flow,
             profile: sim.matchProfile,
             minutes: toMinutes(sim.gameLength),
@@ -272,7 +274,7 @@ async function main() {
   const dir = "scripts/.calibration";
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   writeFileSync(`${dir}/game-flow-${OUT}.md`, `${lines.join("\n")}\n`);
-  writeFileSync(`${dir}/game-flow-${OUT}.json`, JSON.stringify({ games: all.length, roles: roleRows, lateUnder30: lateUnder30.length, shortFlagged: flagged.length, short: short.length }, null, 2));
+  writeFileSync(`${dir}/game-flow-${OUT}.json`, JSON.stringify({ games: all.length, roles: roleRows, lateUnder30: lateUnder30.length, shortFlagged: flagged.length, short: short.length, rows: all.map(({ players, ...row }) => row) }));
   console.log(lines.join("\n"));
   console.log(`\nwritten ${dir}/game-flow-${OUT}.md`);
 }

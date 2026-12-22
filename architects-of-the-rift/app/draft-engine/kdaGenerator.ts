@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { Role } from "@/app/types/champion";
-import type { PlayerGameScore, MatchProfile } from "./matchSimulationTypes";
+import type { PlayerGameScore, MatchProfile, MatchFlowLabel } from "./matchSimulationTypes";
 import { getChampionByIdSafe, clamp, seededNoise } from "./matchSimulationUtils";
 import { getChampionStatsForRole } from "./championRoleStatsSystem";
 import { getChampionKdaType, KDA_TYPE_FACTOR } from "./championKdaType";
@@ -459,34 +459,25 @@ function runKillEvents(args: { attackers: EventSlots; defenders: EventSlots; kil
 }
 
 // ─── Game length generation ─────────────────────────────────────────────────
-export function generateGameLength(args: {
+/**
+ * GAME_FLOW_CONSISTENCY §1: durata din felul în care a decurs jocul (`flow`), cu o corecție mică după profilul
+ * compozițiilor și zgomot pe serie / joc. Doar afișare: se calculează după câștigător și după note.
+ */
+export function generateGameLengthMinutes(args: {
+  flow: MatchFlowLabel;
   matchProfile: MatchProfile;
-  closeness: number;
   seriesId: string;
   gameNumber: number;
-}): string {
+}): number {
+  const config = DRAFT_THINKING_CONFIG.gameFlow;
   const rng =
     seededNoise(`${args.seriesId}:g${args.gameNumber}:gamelength`, 1) * 0.5 +
     0.5;
+  const center = config.lengthCenter[args.flow] + config.lengthProfileShift[args.matchProfile];
+  return clamp(center + (rng - 0.5) * 2 * config.lengthNoise, config.lengthMin, config.lengthMax);
+}
 
-  let baseMinutes: number;
-  switch (args.matchProfile) {
-    case "snowball":
-      baseMinutes = 25;
-      break;
-    case "scaling":
-      baseMinutes = 35;
-      break;
-    default:
-      baseMinutes = 30;
-  }
-
-  if (args.closeness >= 0.7) baseMinutes += 3;
-  else if (args.closeness <= 0.3) baseMinutes -= 3;
-
-  const variance = (rng - 0.5) * 8;
-  const totalMinutes = clamp(baseMinutes + variance, 20, 45);
-
+export function formatGameLength(totalMinutes: number): string {
   const minutes = Math.floor(totalMinutes);
   const seconds = Math.floor((totalMinutes - minutes) * 60);
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;

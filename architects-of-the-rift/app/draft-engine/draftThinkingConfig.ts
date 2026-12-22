@@ -995,4 +995,23 @@ export const DRAFT_THINKING_CONFIG = {
      */
     replacementLevelGap: 10, // tunable (GAME_SETUP §6.4, decizia userului 22 dec)
   },
+  /** GAME_FLOW_CONSISTENCY §1: durata jocului din `flow` (doar afișare: nu intră în notă și nici înapoi în simulare). */
+  gameFlow: {
+    /** Centrul duratei pe flow, în minute. */
+    lengthCenter: {
+      stomp: 27, // tunable (GAME_FLOW_CONSISTENCY §1: spec 25; 37% din jocuri sunt stomp, cu 25 sub 25 min ieșeau 29%)
+      controlled: 30, // tunable (GAME_FLOW_CONSISTENCY §1: spec 29)
+      "back-and-forth": 32, // tunable (GAME_FLOW_CONSISTENCY §1)
+      comeback: 35, // tunable (GAME_FLOW_CONSISTENCY §1)
+      "late-decider": 39, // tunable (GAME_FLOW_CONSISTENCY §1: spec 37; cu 37 peste 40 min ieșea 0,9%)
+    },
+    /** Corecția după profilul compozițiilor (snowball mai scurt, scaling mai lung). */
+    lengthProfileShift: { snowball: -1, standard: 0, scaling: 1 }, // tunable (GAME_FLOW_CONSISTENCY §1: spec ±2; 80% din jocuri sunt snowball)
+    lengthNoise: 3, // tunable (GAME_FLOW_CONSISTENCY §1: spec ±2,5): ± minute, uniform
+    lengthMin: 20, // tunable (GAME_FLOW_CONSISTENCY §1)
+    lengthMax: 48, // tunable (GAME_FLOW_CONSISTENCY §1)
+    /** §3: motivele de late doar de la atâtea minute în sus, iar la stomp primul motiv e de early / mid sub atâtea. */
+    lateReasonMinMinutes: 30, // tunable (GAME_FLOW_CONSISTENCY §3)
+    stompEarlyReasonMaxMinutes: 27, // tunable (GAME_FLOW_CONSISTENCY §3)
+  },
 } as const;

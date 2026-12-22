@@ -18,7 +18,7 @@ import {
 } from "./draftEvaluator";
 import { assignmentsCoverPicks, resolveRoleAssignments } from "./draftRoleResolver";
 import { ROLE_ORDER } from "./draftTypes";
-import type { MatchProfile, OutcomeFactor, OutcomeFactorKey, PhaseBreakdown, PlayerGameScore, TeamPhaseScores } from "./matchSimulationTypes";
+import type { MatchFlowLabel, MatchProfile, OutcomeFactor, OutcomeFactorKey, PhaseBreakdown, PlayerGameScore, TeamPhaseScores } from "./matchSimulationTypes";
 import { computeTendencyEvents } from "./tendencyEventSystem";
 import { computeTeamChemistry, getPlayerPersonalityModifiers } from "./personalitySystem";
 import { evaluateTeamfight } from "./teamfightSystem";
@@ -113,7 +113,7 @@ import {
   computeDraftSpikeWindows,
   checkComebackReversal,
 } from "./advancedDraftReading";
-import { computeStatlineScore, generatePlayerKDAs, generateGameLength, KDA_CONFIG } from "./kdaGenerator";
+import { computeStatlineScore, formatGameLength, generatePlayerKDAs, generateGameLengthMinutes, KDA_CONFIG } from "./kdaGenerator";
 import { trackSeriesGame } from "./mvpStorage";
 import {
   applyMasteryToFit,
@@ -730,10 +730,17 @@ function determineFlow(
 }
 
 
+const LATE_REASONS = new Set(["late game scaling advantage", "stronger late-game closeout"]);
+const EARLY_REASONS = new Set(["early game dominance", "stronger lane phase"]);
+const STOMP_FIRST_REASONS = new Set(["early game dominance", "stronger lane phase", "mid game control", "cleaner objective setup"]);
+const LATE_REASON_FLOWS = new Set<MatchFlowLabel>(["late-decider", "comeback", "back-and-forth"]);
+
 function buildReason(args: {
   winnerSide: "blue" | "red";
   blueScores: TeamPhaseScores;
   redScores: TeamPhaseScores;
+  flow: MatchFlowLabel;
+  minutes: number;
 }) {
   const winner = args.winnerSide === "blue" ? args.blueScores : args.redScores;
   const loser = args.winnerSide === "blue" ? args.redScores : args.blueScores;
@@ -751,7 +758,21 @@ function buildReason(args: {
     { value: winner.phases.late.phaseTotal - loser.phases.late.phaseTotal, label: "late game scaling advantage" },
   ].sort((a, b) => b.value - a.value);
 
-  return deltas
+  // GAME_FLOW_CONSISTENCY §3: doar motivele care se potrivesc cu flow-ul și cu durata.
+  const config = DRAFT_THINKING_CONFIG.gameFlow;
+  const allowed = deltas.filter((entry) => {
+    if (LATE_REASONS.has(entry.label)) return args.minutes >= config.lateReasonMinMinutes && LATE_REASON_FLOWS.has(args.flow);
+    if (EARLY_REASONS.has(entry.label)) return args.flow !== "comeback";
+    return true;
+  });
+  if (args.flow === "stomp" && args.minutes < config.stompEarlyReasonMaxMinutes) {
+    const first = allowed.find((entry) => STOMP_FIRST_REASONS.has(entry.label));
+    if (first) {
+      const second = allowed.find((entry) => entry !== first);
+      return [first, second].filter(Boolean).map((entry) => entry!.label).join(" + ");
+    }
+  }
+  return allowed
     .slice(0, 2)
     .map((entry) => entry.label)
     .join(" + ");
@@ -1629,15 +1650,17 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
   const mvp = [...winningPlayerScores].sort((a, b) => b.score - a.score)[0] ?? null;
 
   // Generate game length
-  const gameLength = generateGameLength({
+  // GAME_FLOW_CONSISTENCY §1 / §3: durata și motivul din flow (după câștigător și note; doar afișare).
+  const gameMinutes = generateGameLengthMinutes({
+    flow,
     matchProfile,
-    closeness,
     seriesId: input.series.seriesId,
     gameNumber: input.game.number,
   });
+  const gameLength = formatGameLength(gameMinutes);
 
   const seriesScore = computeSeriesScoreAfterGame(input, finalWinnerSide);
-  const reason = buildReason({ winnerSide: finalWinnerSide, blueScores, redScores });
+  const reason = buildReason({ winnerSide: finalWinnerSide, blueScores, redScores, flow, minutes: gameMinutes });
 
   // PLAYTEST_1_FIXES §9: jurnalul de joc (doar afișare: statistici, premii; nu intră înapoi în simulare).
   recordGameLog({
