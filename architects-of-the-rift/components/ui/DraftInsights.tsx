@@ -242,10 +242,12 @@ function NeedList({ needs }: { needs: ChampionNeed[] }) {
 const ACTION_BAR_SPACE = 76;
 
 export function ChampionHoverCard({
-  champion, anchor, preview, matchups, details = true,
+  champion, anchor, preview, matchups, details = true, hard = false,
 }: {
   /** ONBOARDING §4: NEEDS și WEAK INTO doar în modul DETAILS. */
   details?: boolean;
+  /** GAME_SETUP §3: Hard — doar numele și rolurile (restul nu se randează deloc). */
+  hard?: boolean;
   champion: Champion;
   anchor: DOMRect;
   preview: HoverPreview | null;
@@ -261,7 +263,7 @@ export function ChampionHoverCard({
     if (!node) return;
     const maxTop = window.innerHeight - ACTION_BAR_SPACE - node.offsetHeight;
     node.style.top = `${Math.max(8, Math.min(anchor.top, maxTop))}px`;
-  }, [anchor, preview, matchups, details]);
+  }, [anchor, preview, matchups, details, hard]);
 
   const offers = [...(champion.offers ?? [])].sort((a, b) => b.strength - a.strength).slice(0, 4);
   // ROSTER_IMPORTS_AND_INFO §3.3: toate needs-urile (71 de campioni au doar prioritate 1), cu prioritatea marcată.
@@ -280,9 +282,11 @@ export function ChampionHoverCard({
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
         <span style={{ fontSize: 12, fontFamily: FONT, fontWeight: 700, color: "var(--text-primary)", textTransform: "uppercase" }}>{champion.name}</span>
-        <span style={{ ...textStyle, color: "var(--text-muted)" }}>{champion.roles.join(" / ")} · {(champion.damageProfile ?? []).join(" + ")}</span>
+        <span style={{ ...textStyle, color: "var(--text-muted)" }}>
+          {champion.roles.join(" / ")}{hard ? "" : ` · ${(champion.damageProfile ?? []).join(" + ")}`}
+        </span>
       </div>
-      {offers.length > 0 && (
+      {!hard && offers.length > 0 && (
         <Section title="OFFERS">
           {offers.map((offer) => (
             <div key={offer.type} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -292,17 +296,17 @@ export function ChampionHoverCard({
           ))}
         </Section>
       )}
-      {details && needs.length > 0 && (
+      {!hard && details && needs.length > 0 && (
         <Section title="NEEDS">
           <NeedList needs={needs} />
         </Section>
       )}
-      {details && weaknesses.length > 0 && (
+      {!hard && details && weaknesses.length > 0 && (
         <Section title="WEAK INTO">
           <span style={textStyle}>{weaknesses.map((weakness) => COMP_ATTRIBUTE_INFO[weakness.exposedTo]?.label ?? weakness.exposedTo).join(", ")}</span>
         </Section>
       )}
-      {preview && (
+      {!hard && preview && (
         <Section title="IF PICKED">
           <span style={{ ...textStyle, color: preview.identity.split ? "var(--warning)" : "var(--text-primary)" }}>
             {preview.identity.split ?? preview.identity.label}{preview.identity.companion ? ` ${preview.identity.companion}` : ""}
@@ -317,7 +321,7 @@ export function ChampionHoverCard({
           ))}
         </Section>
       )}
-      {matchups.length > 0 && (
+      {!hard && matchups.length > 0 && (
         <Section title="VS THEIR PICKS">
           {matchups.slice(0, 4).map((line) => (
             <div key={line.label} style={{ display: "flex", flexDirection: "column" }}>
@@ -382,8 +386,10 @@ function TeamRows({ champion, team, historyStore }: { champion: Champion; team: 
 }
 
 export function ChampionContextMenu({
-  champion, position, ours, theirs, matchups, onClose,
+  champion, position, ours, theirs, matchups, onClose, hard = false,
 }: {
+  /** GAME_SETUP §3: Hard — doar mastery-ul jucătorilor tăi (fără adversari și matchup-uri). */
+  hard?: boolean;
   champion: Champion;
   position: { x: number; y: number };
   ours: ContextMenuTeam;
@@ -438,8 +444,8 @@ export function ChampionContextMenu({
         <span style={{ ...textStyle, color: "var(--text-muted)" }}>Grade · season W–L</span>
       </div>
       <TeamRows champion={champion} team={ours} historyStore={historyStore} />
-      <TeamRows champion={champion} team={theirs} historyStore={historyStore} />
-      {matchups.length > 0 && (
+      {!hard && <TeamRows champion={champion} team={theirs} historyStore={historyStore} />}
+      {!hard && matchups.length > 0 && (
         <Section title={`VS ${theirs.abbreviation} PICKS`}>
           {matchups.slice(0, 4).map((line) => (
             <div key={line.label} style={{ display: "flex", flexDirection: "column" }}>

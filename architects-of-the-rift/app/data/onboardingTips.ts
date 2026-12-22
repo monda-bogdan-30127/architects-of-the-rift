@@ -103,6 +103,27 @@ export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
       terms: ["counters"],
     },
   ]),
+  // GAME_SETUP §3: primul draft în Hard (fără DETAILS, avertismente și detalii la campioni).
+  tip("first-draft-hard", [
+    {
+      anchor: "draft-title",
+      title: "The draft",
+      text: "Bans and picks alternate between blue and red side. The title says whose turn it is. Every series is Fearless: a champion played once is gone for the rest of the series.",
+      terms: ["draft-phases", "blue-red-side", "fearless"],
+    },
+    {
+      anchor: "draft-team",
+      title: "Your players",
+      text: "Your five players and their traits. In Hard, the draft shows only champion names and roles: you judge what each pick brings. Filter by role to see your player's mastery on every champion, or right-click a champion.",
+      terms: ["traits", "champion-mastery"],
+    },
+    {
+      anchor: "lock-in",
+      title: "Lock in",
+      text: "Select a champion in the grid and press LOCK IN on your turn. Picks fill your slots in pick order, like in pro play. After the last pick, use SWAP to put each champion in its role. The report after the game shows what worked.",
+      terms: ["draft-pillars"],
+    },
+  ]),
   tip("first-result", [
     {
       anchor: "results-scoreboard",

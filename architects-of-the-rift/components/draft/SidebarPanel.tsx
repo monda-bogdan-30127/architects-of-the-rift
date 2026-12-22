@@ -22,7 +22,13 @@ export default function SidebarPanel({
   onSwapToggle, onSwapSelect, swapMenuContainerRef,
   lockedChampionIds, roster, currentStep, isUserTurn, alignRight = false, showMasteryWarnings = false,
   identity, attributes, onChampionHover, onChampionHoverEnd, traitPreview = null, enemyAssignments, laneOrder, isUser = false, details = false,
+  hard = false,
 }: {
+  /**
+   * GAME_SETUP §3: Hard — fără identitatea compoziției, avertismentele de compoziție și Team Attributes; trait-urile
+   * neutre. (Avertismentele de pe card vin deja oprite prin `showMasteryWarnings`.)
+   */
+  hard?: boolean;
   /** ONBOARDING §4: modul DETAILS. */
   details?: boolean;
   /** ONBOARDING §3: coloana userului poartă ancorele tipului „first-draft”. */
@@ -136,7 +142,7 @@ export default function SidebarPanel({
       </div>
 
       {/* §7.1: tipul de comp, sub header */}
-      <CompIdentityIndicator summary={identity} alignRight={alignRight} showStrength={details} />
+      {!hard && <CompIdentityIndicator summary={identity} alignRight={alignRight} showStrength={details} />}
 
       {/* Thin accent line */}
       <div style={{
@@ -179,14 +185,15 @@ export default function SidebarPanel({
               showMasteryWarnings={showMasteryWarnings}
               showSpiritStatus={isUser}
               showOffers={details}
+              neutralTraits={hard}
             />
           );
         })}
       </div>
 
       {/* ONBOARDING §4: avertismentele de needs mereu; atributele echipei (live, pliabil) doar în DETAILS. */}
-      <CompositionWarnings attributes={attributes} alignRight={alignRight} />
-      {details && <TeamAttributesPanel attributes={attributes} alignRight={alignRight} />}
+      {!hard && <CompositionWarnings attributes={attributes} alignRight={alignRight} />}
+      {details && !hard && <TeamAttributesPanel attributes={attributes} alignRight={alignRight} />}
 
       {/* Locked champions */}
       {lockedChampionIds.length > 0 && (

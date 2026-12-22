@@ -12,8 +12,10 @@ const FILTERS: Array<{ key: Role | "all"; label: string; icon: string }> = [
 ];
 
 export default function DraftFilterBar({
-  roleFilter, onFilterToggle, details, onToggleDetails, search, onSearchChange,
+  roleFilter, onFilterToggle, details, onToggleDetails, search, onSearchChange, hideDetails = false,
 }: {
+  /** GAME_SETUP §3: în Hard, butonul DETAILS nu există. */
+  hideDetails?: boolean;
   roleFilter: Role | "all";
   onFilterToggle: (nextFilter: Role | "all") => void;
   /** ONBOARDING §4: modul DETAILS. */
@@ -63,8 +65,8 @@ export default function DraftFilterBar({
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-      {/* ONBOARDING §4: comutatorul DETAILS */}
-      <button
+      {/* ONBOARDING §4: comutatorul DETAILS (GAME_SETUP §3: nu și în Hard) */}
+      {!hideDetails && <button
         type="button"
         onClick={onToggleDetails}
         aria-pressed={details}
@@ -81,7 +83,7 @@ export default function DraftFilterBar({
         }}
       >
         DETAILS {details ? "▾" : "▸"}
-      </button>
+      </button>}
       {/* Search */}
       <div style={{
         display: "flex",

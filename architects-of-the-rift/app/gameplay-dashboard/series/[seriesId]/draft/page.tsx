@@ -29,6 +29,7 @@ import DraftFilterBar from "@/components/draft/DraftFilterBar";
 import ChampionGrid from "@/components/draft/ChampionGrid";
 import DraftActionBar from "@/components/draft/DraftActionBar";
 import SidebarPanel from "@/components/draft/SidebarPanel";
+import { getGameSettings } from "@/app/utils/gameSettings";
 
 /** ONBOARDING §4: modul DETAILS al draftului (ținut minte). */
 const DRAFT_DETAILS_KEY = "rift-ui-draft-details";
@@ -58,6 +59,10 @@ export default function DraftPage() {
       return !value;
     });
   };
+  // GAME_SETUP §3: Hard se citește din salvare (blocat la începutul carierei), nu din `rift-ui-draft-details`;
+  // fără DETAILS, deci `showDetails` e mereu fals în Hard.
+  const hard = getGameSettings(draftSave).draftDetail === "hard";
+  const showDetails = details && !hard;
   const [selectedChampionId, setSelectedChampionId] = useState<string | null>(null);
   const [openSwapRole, setOpenSwapRole] = useState<Role | null>(null);
   const swapMenuContainerRef = useRef<HTMLDivElement | null>(null);
@@ -264,7 +269,8 @@ export default function DraftPage() {
         <SidebarPanel
           side="blue"
           isUser={userSide === "blue"}
-          details={details}
+          details={showDetails}
+          hard={hard}
           team={blueTeam}
           score={blueWins}
           assignments={previewAssignmentsBlue}
@@ -284,7 +290,7 @@ export default function DraftPage() {
           roster={getTeamRosterFromSources({ team: blueTeam, save: draftSave })}
           currentStep={currentStep}
           isUserTurn={isUserTurn}
-          showMasteryWarnings={showMasteryWarnings && userSide === "blue"}
+          showMasteryWarnings={showMasteryWarnings && userSide === "blue" && !hard}
         />
 
         <div style={{ width: "1px", background: "var(--divider)", flexShrink: 0 }} />
@@ -296,8 +302,9 @@ export default function DraftPage() {
           <DraftFilterBar
             roleFilter={roleFilter}
             onFilterToggle={handleFilterToggle}
-            details={details}
+            details={showDetails}
             onToggleDetails={toggleDetails}
+            hideDetails={hard}
             search={search}
             onSearchChange={setSearch}
           />
@@ -344,7 +351,8 @@ export default function DraftPage() {
         <SidebarPanel
           side="red"
           isUser={userSide === "red"}
-          details={details}
+          details={showDetails}
+          hard={hard}
           team={redTeam}
           score={redWins}
           assignments={previewAssignmentsRed}
@@ -365,7 +373,7 @@ export default function DraftPage() {
           currentStep={currentStep}
           isUserTurn={isUserTurn}
           alignRight
-          showMasteryWarnings={showMasteryWarnings && userSide === "red"}
+          showMasteryWarnings={showMasteryWarnings && userSide === "red" && !hard}
         />
       </div>
 
@@ -378,15 +386,21 @@ export default function DraftPage() {
           theirs={{ name: enemyTeam.name, abbreviation: enemyTeam.abbreviation, slug: enemyTeam.slug, roster: userSide === "blue" ? rosterRed : rosterBlue }}
           matchups={contextMatchups}
           onClose={closeContextMenu}
+          hard={hard}
         />
       )}
 
       {hovered && hoveredChampion && !contextMenu && (
-        <ChampionHoverCard champion={hoveredChampion} anchor={hovered.rect} preview={hoverPreview} matchups={hoverMatchups} details={details} />
+        <ChampionHoverCard champion={hoveredChampion} anchor={hovered.rect} preview={hoverPreview} matchups={hoverMatchups} details={showDetails} hard={hard} />
       )}
 
       {/* ONBOARDING §3: primul draft (sub dialogul de rezultate, care are tipul lui). */}
-      <CoachMarks tip="first-draft" active={!resultsSimulation} />
+      {/* GAME_SETUP §3: în Hard, varianta fără DETAILS și avertismente. */}
+      {hard ? (
+        <CoachMarks tip="first-draft-hard" active={!resultsSimulation} />
+      ) : (
+        <CoachMarks tip="first-draft" active={!resultsSimulation} />
+      )}
 
       <MatchResultsDialog
         open={Boolean(resultsSimulation)}

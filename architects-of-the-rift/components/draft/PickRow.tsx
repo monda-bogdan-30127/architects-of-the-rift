@@ -27,8 +27,10 @@ const ROLE_ICONS: Record<Role, string> = {
 export default function PickRow({
   side, role, championId, champion, isSwapOpen, alignRight, showSwap, swapMenuContainerRef, swapButtonRef,
   onSwapToggle, onChampionHover, onChampionHoverEnd, roster, traitPreview, laneOrder, enemyAssignments, assignments,
-  showMasteryWarnings, showSpiritStatus = false, showOffers = false,
+  showMasteryWarnings, showSpiritStatus = false, showOffers = false, neutralTraits = false,
 }: {
+  /** GAME_SETUP §3: în Hard, trait-urile nu se colorează după campion (culoarea ar spune dacă pick-ul e bun). */
+  neutralTraits?: boolean;
   side: Side;
   role: Role;
   championId: string | undefined;
@@ -188,7 +190,7 @@ export default function PickRow({
               const hidden = traits.length - shown.length;
               const chips = shown.map((trait) => {
                 const setup = teamSetupFor(Object.values(assignments), colorChampionId);
-                const tone = getTraitTone(trait.id, { demand, grade, order, setup });
+                const tone = neutralTraits ? "neutral" : getTraitTone(trait.id, { demand, grade, order, setup });
                 return (
                   <span
                     key={trait.id}
