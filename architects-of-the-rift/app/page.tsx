@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStoredJson, useStoredString } from "@/app/hooks/useClientStorage";
 import { useLockedSeries } from "@/app/utils/seriesLock";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import PageContainer from "@/components/ui/PageContainer";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
@@ -35,7 +35,7 @@ export default function HomePage() {
   const settingsLine = storedSave ? describeGameSettings(getGameSettings(storedSave)) : null;
   const seriesLine = (() => {
     if (!lockedSeries) return null;
-    const abbreviation = (slug: string) => teams.find((team) => team.slug === slug)?.abbreviation ?? slug.toUpperCase();
+    const abbreviation = (slug: string) => getTeams().find((team) => team.slug === slug)?.abbreviation ?? slug.toUpperCase();
     const [first, second] =
       lockedSeries.redTeamSlug === controlledSlug
         ? [lockedSeries.redTeamSlug, lockedSeries.blueTeamSlug]

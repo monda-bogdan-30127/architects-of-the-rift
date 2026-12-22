@@ -3,16 +3,15 @@
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import type { DraftPillarReport, DraftSimulationResult, PillarGrade, Side } from "@/app/draft-engine/draftTypes";
 import { DRAFT_SCORE_TOOLTIP, PILLAR_LABELS, describeDraftScore } from "@/app/draft-engine/draftDecisionExplainer";
 import { OUTCOME_BAR_FULL, OUTCOME_FACTOR_TOOLTIPS, explainOutcome, formatEdge } from "@/app/draft-engine/outcomeExplainer";
 import PlayerResultRow from "./PlayerResultRow";
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 function getTeamLabel(teamSlug: string) {
-  const team = teamsBySlug.get(teamSlug);
+  const team = getTeamBySlug(teamSlug);
   const name = team?.name ?? teamSlug;
   return { name, abbreviation: team?.abbreviation ?? name };
 }

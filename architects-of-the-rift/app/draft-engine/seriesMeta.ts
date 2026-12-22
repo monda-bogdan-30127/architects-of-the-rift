@@ -1,7 +1,7 @@
 // INTERNATIONALS §2 — formatul și competiția unei serii vin din definiția ei (programul ligii sau al turneului).
 // Aici: tipul și fallback-urile pentru seriile fără câmpuri explicite (salvări de dinainte de §2, scripturi).
 
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { SeriesBestOf } from "./draftTypes";
 import type { Competition, GameStage } from "./gameLogStorage";
 
@@ -39,5 +39,5 @@ export function inferSeriesStage(seriesId: string): GameStage {
 export function inferSeriesCompetition(teamSlug: string, seriesId?: string): Competition {
   const international = seriesId ? getInternationalIdFromSeriesId(seriesId) : null;
   if (international) return { type: "international", id: international };
-  return { type: "league", id: teams.find((team) => team.slug === teamSlug)?.region.toLowerCase() ?? "unknown" };
+  return { type: "league", id: getTeams().find((team) => team.slug === teamSlug)?.region.toLowerCase() ?? "unknown" };
 }

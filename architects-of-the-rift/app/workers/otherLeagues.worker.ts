@@ -8,6 +8,7 @@ import { catchUpOtherLeagueAwards, simulateNextOtherLeagueSeries } from "@/app/d
 import { getInternationalProgress, simulateNextInternationalSeries } from "@/app/draft-engine/internationalSim";
 import { planOtherLeagues } from "@/app/utils/otherLeagues";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
+import { registerCustomTeam } from "@/app/data/teamRegistry";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import type { BackgroundTask, OtherLeaguesWorkerRequest, OtherLeaguesWorkerResponse } from "./otherLeaguesMessages";
 
@@ -46,6 +47,8 @@ async function run(snapshot: Record<string, string>, task: BackgroundTask, split
   loadWorkerSnapshot(snapshot);
   invalidateStorageCache();
   const save = JSON.parse(snapshot["rift-draft-save"] ?? "null") as DraftSave | null;
+  // GAME_SETUP §6.2: worker-ul n-are localStorage: echipa creată vine din salvarea din snapshot.
+  registerCustomTeam(save?.customTeam ?? null);
   const tracker = new WorkerWriteTracker(workerStore, splitIndex);
   let sincePost = 0;
   let games = 0;

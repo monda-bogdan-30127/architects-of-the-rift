@@ -1,6 +1,6 @@
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug, getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import type {
@@ -135,7 +135,6 @@ import { getOffers } from "./championRoleAttributes";
 clearSignatureSlotCache();
 clearAdvancedContextCache();
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 const playersById = new Map(players.map((player) => [player.id, player]));
 const championMap = new Map(champions.map((champion) => [champion.id, champion]));
 
@@ -146,7 +145,7 @@ function resolvePlayerTeamSlug(playerId: string, save: DraftSave | null): string
   }
   if (save?.controlledTeamSlug && save.roster && Object.values(save.roster).includes(playerId)) return save.controlledTeamSlug;
   const teamId = playersById.get(playerId)?.teamId;
-  return teams.find((team) => team.id === teamId)?.slug ?? null;
+  return getTeams().find((team) => team.id === teamId)?.slug ?? null;
 }
 
 type MatchSimulationInput = {
@@ -156,7 +155,7 @@ type MatchSimulationInput = {
 };
 
 function getTeamRoster(teamSlug: string, save: DraftSave | null): Partial<Record<Role, string>> {
-  const team = teamsBySlug.get(teamSlug) ?? null;
+  const team = getTeamBySlug(teamSlug) ?? null;
 
   const typedTeam = team as
     | {
@@ -1180,7 +1179,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
 
   const blueDraftEval = evaluateTeamDraft({
     side: "blue",
-    team: teamsBySlug.get(input.series.blueTeamSlug) ?? null,
+    team: getTeamBySlug(input.series.blueTeamSlug) ?? null,
     roster: blueRoster,
     playersById,
     championIds: blueChampionIds,
@@ -1194,7 +1193,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
 
   const redDraftEval = evaluateTeamDraft({
     side: "red",
-    team: teamsBySlug.get(input.series.redTeamSlug) ?? null,
+    team: getTeamBySlug(input.series.redTeamSlug) ?? null,
     roster: redRoster,
     playersById,
     championIds: redChampionIds,

@@ -8,7 +8,7 @@ import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import Button from "@/components/ui/Button";
 import { resetTips } from "@/app/utils/onboardingStorage";
 import { GLOSSARY, GLOSSARY_SECTIONS, getGlossaryEntry, type GlossaryEntry } from "@/app/data/glossary";
@@ -57,7 +57,7 @@ function EntryCard({ entry, highlighted }: { entry: GlossaryEntry; highlighted: 
 export default function HelpPage() {
   useBackRedirect("/");
   const save = useStoredJson<StoredSave>("rift-draft-save");
-  const controlledTeam = useMemo(() => teams.find((team) => team.slug === save?.controlledTeamSlug) ?? null, [save]);
+  const controlledTeam = useMemo(() => getTeams().find((team) => team.slug === save?.controlledTeamSlug) ?? null, [save]);
   const [query, setQuery] = useState("");
   const [hash, setHash] = useState("");
   const [tipsReset, setTipsReset] = useState(false);

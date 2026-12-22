@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import { players } from "@/app/data/players";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug, getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import PlayerTraitList from "@/components/ui/PlayerTraitList";
@@ -60,12 +60,11 @@ type TeamRosterSlot = {
 };
 
 type TeamRosterGroup = {
-  team: (typeof teams)[number];
+  team: Team;
   slots: TeamRosterSlot[];
 };
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 function readSeriesState(): SeriesState {
   try {
@@ -772,7 +771,7 @@ type Tournament = { label: string; state: InternationalState; view: Internationa
 
 /** Echipele unei ligi: echipa userului prima, apoi ordinea din teams.ts. */
 function leagueTeams(region: string, controlledTeamSlug: string): Team[] {
-  return teams
+  return getTeams()
     .filter((team) => team.region.toLowerCase() === region)
     .sort((a, b) => (a.slug === controlledTeamSlug ? -1 : b.slug === controlledTeamSlug ? 1 : a.sortOrder - b.sortOrder));
 }
@@ -785,7 +784,7 @@ function tournamentTeams(state: InternationalState, controlledTeamSlug: string):
     return INTERNATIONAL_REGIONS.indexOf(state.teams[entry].region as InternationalRegion) * 100 + entry;
   };
   return state.teams
-    .map((entry) => teamsBySlug.get(entry.slug))
+    .map((entry) => getTeamBySlug(entry.slug))
     .filter((team): team is Team => Boolean(team))
     .sort((a, b) => order(a.slug) - order(b.slug));
 }
@@ -937,7 +936,7 @@ function RostersContent() {
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
-    return teams.find((team) => team.slug === save.controlledTeamSlug) ?? null;
+    return getTeams().find((team) => team.slug === save.controlledTeamSlug) ?? null;
   }, [save]);
   const controlledSlug = save?.controlledTeamSlug ?? "";
   const userRegion = (save?.region ?? "lck").toLowerCase() as InternationalRegion;
@@ -948,7 +947,7 @@ function RostersContent() {
   // Tab-ul și echipa arătate: echipa din URL (în tab-ul ales, dacă e acolo; altfel în turneu, apoi în liga ei); fără
   // URL, tab-ul implicit (turneul cât ține, altfel liga userului) și prima lui echipă.
   const defaultTab: RostersTab = tournament ? "tournament" : userRegion;
-  const urlTeamData = urlTeam ? teamsBySlug.get(urlTeam) ?? null : null;
+  const urlTeamData = urlTeam ? getTeamBySlug(urlTeam) ?? null : null;
   let activeTab: RostersTab = defaultTab;
   if (urlTeamData) {
     const inTab = (tab: RostersTab) => teamsOfTab(tab).some((team) => team.slug === urlTeamData.slug);

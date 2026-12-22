@@ -11,9 +11,8 @@ import Button from "@/components/ui/Button";
 import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
 import { BE_AWARE_THRESHOLD, buildRecommendation, type BeAwareEntry } from "@/components/ui/BeAwareDialog";
 import { buildGameDetails, SeriesCard, type GameDetail } from "@/components/ui/SeriesSchedule";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import { players } from "@/app/data/players";
-import type { Team } from "@/app/types/team";
 import type { Role } from "@/app/types/champion";
 import {
   formatInternationalLabel,
@@ -38,7 +37,6 @@ import { waitForPaint } from "@/app/utils/waitForPaint";
 const SERIES_STATE_KEY = "rift-series-state";
 const ACTIVE_DRAFT_SERIES_KEY = "rift-active-series-draft";
 const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
-const teamsBySlug: Record<string, Team> = Object.fromEntries(teams.map((team) => [team.slug, team]));
 
 function readSeriesState(): SeriesState {
   try {
@@ -228,8 +226,8 @@ export default function InternationalSchedule({ state, view, seriesState, contro
     <>
       <EnterSeriesDialog
         open={pendingPlay !== null}
-        leftTeam={pendingPlay ? teamsBySlug[pendingPlay.leftTeamSlug] ?? null : null}
-        rightTeam={pendingPlay ? teamsBySlug[pendingPlay.rightTeamSlug] ?? null : null}
+        leftTeam={pendingPlay ? getTeamBySlug(pendingPlay.leftTeamSlug) ?? null : null}
+        rightTeam={pendingPlay ? getTeamBySlug(pendingPlay.rightTeamSlug) ?? null : null}
         bestOf={pendingPlay?.bestOf ?? 5}
         phaseLabel={pendingPlay ? `${tournamentLabel} · ${pendingPlay.stageLabel}` : ""}
         beAwareEntries={beAware}
@@ -302,8 +300,8 @@ export default function InternationalSchedule({ state, view, seriesState, contro
             {tabSeries
               .filter((series) => series.round === round)
               .map((series) => {
-                const left = teamsBySlug[series.leftTeamSlug];
-                const right = teamsBySlug[series.rightTeamSlug];
+                const left = getTeamBySlug(series.leftTeamSlug);
+                const right = getTeamBySlug(series.rightTeamSlug);
                 if (!left || !right) return null;
                 const result = seriesState[series.id];
                 const isActive = series.id === activeSeries?.id;

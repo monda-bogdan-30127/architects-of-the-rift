@@ -6,7 +6,7 @@ import { readStorageItem } from "@/app/utils/safeStorage";
 
 import { readJson, SAVE_KEY } from "@/app/draft-engine/draftEngine";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { applyWorkerWrites, buildLeagueOwnership, SERIES_STATE_KEY, WORKER_SNAPSHOT_KEYS, type WorkerScope } from "@/app/draft-engine/workerWrites";
 import type { BackgroundTask, OtherLeaguesWorkerRequest, OtherLeaguesWorkerResponse } from "@/app/workers/otherLeaguesMessages";
 import type { InternationalId } from "@/app/data/internationalFormats";
@@ -55,7 +55,7 @@ export function whenOtherLeaguesDone(): Promise<void> {
 }
 
 function userRegionOf(save: DraftSave): string {
-  const team = teams.find((entry) => entry.slug === save.controlledTeamSlug);
+  const team = getTeams().find((entry) => entry.slug === save.controlledTeamSlug);
   return (team?.region ?? save.region ?? "").toLowerCase();
 }
 

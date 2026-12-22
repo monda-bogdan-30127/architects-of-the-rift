@@ -6,12 +6,11 @@
 import Image from "next/image";
 import TeamLogo from "@/components/ui/TeamLogo";
 import { champions } from "@/app/data/champions";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import { winrate, type ScoutingChampion, type ScoutingRecord, type ScoutingSeries, type TeamScouting } from "@/app/utils/teamScouting";
 
 const championsById = new Map(champions.map((champion) => [champion.id, champion]));
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
 const ROLE_LABELS: Record<Role, string> = { top: "Top", jungle: "Jungle", mid: "Mid", adc: "ADC", support: "Support" };
 
@@ -31,7 +30,7 @@ export function SeriesForm({ series, size = 18 }: { series: ScoutingSeries[]; si
   return (
     <div className="flex items-center gap-[6px]" data-series-form>
       {series.map((entry) => {
-        const opponent = teamsBySlug.get(entry.opponentSlug);
+        const opponent = getTeamBySlug(entry.opponentSlug);
         return (
           <span
             key={entry.seriesId}

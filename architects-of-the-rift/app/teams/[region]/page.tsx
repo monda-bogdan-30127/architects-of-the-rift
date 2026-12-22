@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import SetupLayout from "@/components/ui/SetupLayout";
 import TeamCard from "@/components/ui/TeamCard";
 import Dialog from "@/components/ui/Dialog";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import useSetupChoices from "@/app/hooks/useSetupChoices";
 import { players } from "@/app/data/players";
@@ -61,7 +61,7 @@ export default function TeamsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const regionTeams = useMemo(() => {
-    return teams
+    return getTeams()
       .filter((team) => team.region.toLowerCase() === region)
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }, [region]);

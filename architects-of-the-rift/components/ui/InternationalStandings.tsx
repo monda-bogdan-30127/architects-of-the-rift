@@ -7,13 +7,12 @@
 import TeamLogo from "@/components/ui/TeamLogo";
 import TeamRosterLink from "@/components/ui/TeamRosterLink";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import { INTERNATIONAL_FORMATS, type InternationalPhase } from "@/app/data/internationalFormats";
 import type { InternationalSeries, InternationalView } from "@/app/utils/internationalBracket";
 import type { InternationalState } from "@/app/utils/internationalBracket";
 import type { SeriesState } from "@/app/utils/leagueBracket";
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 type Props = {
   state: InternationalState;
@@ -152,7 +151,7 @@ function TeamRow({
   status: "alive" | "advanced" | "eliminated";
   isUser: boolean;
 }) {
-  const team = teamsBySlug.get(slug);
+  const team = getTeamBySlug(slug);
   if (!team) return null;
   return (
     <div
@@ -182,8 +181,8 @@ function TeamRow({
 }
 
 function BracketLine({ series, seriesState, controlledTeamSlug }: { series: InternationalSeries; seriesState: SeriesState; controlledTeamSlug: string }) {
-  const left = teamsBySlug.get(series.leftTeamSlug);
-  const right = teamsBySlug.get(series.rightTeamSlug);
+  const left = getTeamBySlug(series.leftTeamSlug);
+  const right = getTeamBySlug(series.rightTeamSlug);
   const result = seriesState[series.id];
   if (!left || !right) return null;
   const style = (slug: string): React.CSSProperties =>

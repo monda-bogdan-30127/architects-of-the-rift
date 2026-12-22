@@ -1,7 +1,7 @@
 // PLAYTEST_1_FIXES §7 — programul, clasamentul și bracket-ul de playoff, derivate din formatul ligii
 // (app/data/leagueFormats.ts) și din `rift-series-state`. Fără React și fără localStorage (testabil în scripturi).
 
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import type { BracketMatchTemplate, BracketSource, BracketTemplate, LeagueFormat, SplitFormatMode } from "@/app/data/leagueFormats";
 import type { SeriesBestOf } from "@/app/draft-engine/draftTypes";
@@ -49,7 +49,7 @@ export function getSeriesMeta(series: SeriesDefinition): SeriesMeta {
 const leagueCompetition = (region: string): Competition => ({ type: "league", id: region.toLowerCase() });
 
 export function getRegionTeams(region: string): Team[] {
-  return teams.filter((team) => team.region.toLowerCase() === region.toLowerCase()).sort((a, b) => a.sortOrder - b.sortOrder);
+  return getTeams().filter((team) => team.region.toLowerCase() === region.toLowerCase()).sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 // ─── Sezonul regulat ──────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@ import { afterCommit, runAtomically, safeRemoveItem } from "@/app/utils/safeStor
 
 import { findSeriesMeta } from "@/app/utils/seriesLookup";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { ActiveDraftSeries, DraftSave, Side } from "@/app/draft-engine/draftTypes";
 import { migrateAllRiftStorage, normalizeActiveDraftSeries } from "@/app/draft-engine/storageMigration";
@@ -80,11 +80,11 @@ export function useDraftEngine(seriesId: string) {
   const userSide: Side = series?.userSide ?? "blue";
   const aiSide: Side = userSide === "blue" ? "red" : "blue";
   const blueTeam = useMemo(
-    () => (series ? teams.find((team) => team.slug === series.blueTeamSlug) ?? null : null),
+    () => (series ? getTeams().find((team) => team.slug === series.blueTeamSlug) ?? null : null),
     [series]
   );
   const redTeam = useMemo(
-    () => (series ? teams.find((team) => team.slug === series.redTeamSlug) ?? null : null),
+    () => (series ? getTeams().find((team) => team.slug === series.redTeamSlug) ?? null : null),
     [series]
   );
 

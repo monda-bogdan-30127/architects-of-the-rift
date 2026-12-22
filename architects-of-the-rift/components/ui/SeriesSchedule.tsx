@@ -4,7 +4,7 @@ import TeamLogo from "@/components/ui/TeamLogo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import {
   createInitialSeries,
@@ -486,12 +486,14 @@ export default function SeriesSchedule({
     return buildRoundRobinSchedule(region, format.regularSeason.legs);
   }, [format, formatMode, region]);
 
+  // GAME_SETUP §6.2: din registru (cu echipa creată); instanța listei se schimbă doar când se schimbă echipele.
+  const allTeams = getTeams();
   const teamsBySlug = useMemo(() => {
-    return teams.reduce<Record<string, Team>>((acc, team) => {
+    return allTeams.reduce<Record<string, Team>>((acc, team) => {
       acc[team.slug] = team;
       return acc;
     }, {});
-  }, []);
+  }, [allTeams]);
 
   const regularSeasonCompletedCount = useMemo(() => {
     return regularSeasonSchedule.filter((series) => seriesState[series.id]).length;

@@ -15,7 +15,7 @@ function listen() {
   window.addEventListener("storage", (event) => {
     // event.key === null: alt tab a golit tot localStorage-ul.
     if (event.key === null) entries.clear();
-    else entries.delete(event.key);
+    else invalidateStorageCache(event.key);
   });
 }
 
@@ -28,8 +28,15 @@ export function readCached<T>(key: string, read: () => T): T {
   return value;
 }
 
-/** Fără argument: tot cache-ul (ex. joc nou, scrierile aplicate din worker). */
+/**
+ * Fără argument: tot cache-ul (ex. joc nou, scrierile aplicate din worker). Cu o cheie: și valorile derivate din ea,
+ * cache-uite sub `<cheie>#<nume>` (GAME_SETUP §6.2: registrul de echipe din `rift-draft-save`).
+ */
 export function invalidateStorageCache(key?: string) {
-  if (key === undefined) entries.clear();
-  else entries.delete(key);
+  if (key === undefined) {
+    entries.clear();
+    return;
+  }
+  entries.delete(key);
+  for (const cached of [...entries.keys()]) if (cached.startsWith(`${key}#`)) entries.delete(cached);
 }

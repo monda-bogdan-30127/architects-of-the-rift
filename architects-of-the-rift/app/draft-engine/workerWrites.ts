@@ -5,7 +5,7 @@
 // trimitere și întoarce doar ce s-a schimbat, pe entitate (lista albă WORKER_WRITE_KEYS). Firul principal aplică
 // scrierile cu `applyWorkerWrites`, după ce verifică că nicio entitate nu e din liga userului.
 
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { DraftSave, SeriesResult } from "./draftTypes";
 import { readPlayerHistoryStore, writePlayerHistoryStore } from "./playerHistoryStorage";
@@ -124,8 +124,8 @@ export class WorkerWriteTracker {
 
 /** Liga fiecărui jucător și a fiecărei echipe, din salvare (rosterele după draftul de la început). */
 export function buildLeagueOwnership(save: DraftSave | null) {
-  const teamRegion = new Map(teams.map((team) => [team.slug, team.region.toLowerCase()]));
-  const teamsById = new Map(teams.map((team) => [team.id, team]));
+  const teamRegion = new Map(getTeams().map((team) => [team.slug, team.region.toLowerCase()]));
+  const teamsById = new Map(getTeams().map((team) => [team.id, team]));
   const playerRegion = new Map<string, string>();
   const playerTeam = new Map<string, string>();
   for (const [teamId, roster] of Object.entries(save?.updatedTeamRosters ?? {})) {

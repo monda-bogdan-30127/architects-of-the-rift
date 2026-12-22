@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import PlayerSelectionBar from "@/components/ui/PlayerSelectionBar";
 import Dialog from "@/components/ui/Dialog";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { players } from "@/app/data/players";
 import { champions } from "@/app/data/champions";
 import type { Player } from "@/app/types/player";
@@ -119,7 +119,7 @@ const STAT_COLUMN_WIDTH: Partial<Record<SortKey, number>> = {
 
 function getPlayerRegion(player: Player): string {
   if (player.teamId === "free-agent") return "free-agent";
-  const team = teams.find((t) => t.id === player.teamId);
+  const team = getTeams().find((t) => t.id === player.teamId);
   return team?.region ?? "";
 }
 
@@ -516,7 +516,7 @@ export default function DraftPage() {
   // ── Derived ────────────────────────────────────────────────────────────────
 
   const selectedTeam = useMemo(
-    () => teams.find((t) => t.slug === teamSlug) ?? null,
+    () => getTeams().find((t) => t.slug === teamSlug) ?? null,
     [teamSlug],
   );
 
@@ -584,7 +584,7 @@ export default function DraftPage() {
         list = list.filter((p) => p.teamId === "free-agent");
       } else {
         const regionKey     = activeRegionFilter.toLowerCase();
-        const regionTeamIds = teams
+        const regionTeamIds = getTeams()
           .filter((t) => t.region === regionKey)
           .map((t) => t.id);
         list = list.filter((p) => regionTeamIds.includes(p.teamId));
@@ -631,7 +631,7 @@ export default function DraftPage() {
   // ── Preview data ───────────────────────────────────────────────────────────
 
   const previewTeam = hoveredPlayer
-    ? teams.find((t) => t.id === hoveredPlayer.teamId) ?? null
+    ? getTeams().find((t) => t.id === hoveredPlayer.teamId) ?? null
     : null;
 
   // ── Handlers ───────────────────────────────────────────────────────────────

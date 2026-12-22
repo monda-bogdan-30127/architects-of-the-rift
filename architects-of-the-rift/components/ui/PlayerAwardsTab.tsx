@@ -4,7 +4,7 @@
 // (rift-awards), în două secțiuni (International / Regional), descrescător după an.
 
 import { useMemo } from "react";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { AWARD_LABELS, type AwardRecord } from "@/app/draft-engine/awardsStorage";
 import { competitionLabel } from "@/app/draft-engine/gameLogStorage";
@@ -25,7 +25,7 @@ const AWARD_RANK: Record<PlayerAwardKind, number> = {
 };
 const MVP_AWARDS: PlayerAwardKind[] = ["season_mvp", "finals_mvp"];
 
-const teamLabel = (team: string) => teams.find((entry) => entry.slug === team || entry.id === team)?.name ?? team;
+const teamLabel = (team: string) => getTeams().find((entry) => entry.slug === team || entry.id === team)?.name ?? team;
 const capitalize = (value: string) => `${value[0]?.toUpperCase() ?? ""}${value.slice(1)}`;
 
 /** „2027 Spring · LCS · All-Pro 1st Team (Cloud9)”. */

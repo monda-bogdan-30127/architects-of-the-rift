@@ -1,7 +1,7 @@
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type {
   ActiveDraftSeries,
@@ -33,7 +33,6 @@ import { simulateFullMatch } from "./matchSimulator";
 import { recordCompletedUserDraftGame } from "./userDraftMemory";
 
 const playersById = new Map(players.map((player) => [player.id, player]));
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 export const SAVE_KEY = "rift-draft-save";
 export const SERIES_STATE_KEY = "rift-series-state";
@@ -409,7 +408,7 @@ export function evaluateDraftGame(
 
   const evaluationBlue = evaluateTeamDraft({
     side: "blue",
-    team: teamsBySlug.get(series.blueTeamSlug) ?? null,
+    team: getTeamBySlug(series.blueTeamSlug) ?? null,
     roster: blueRoster,
     playersById,
     championIds: game.picksBlue,
@@ -423,7 +422,7 @@ export function evaluateDraftGame(
 
   const evaluationRed = evaluateTeamDraft({
     side: "red",
-    team: teamsBySlug.get(series.redTeamSlug) ?? null,
+    team: getTeamBySlug(series.redTeamSlug) ?? null,
     roster: redRoster,
     playersById,
     championIds: game.picksRed,

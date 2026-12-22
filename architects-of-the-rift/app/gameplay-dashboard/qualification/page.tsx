@@ -12,7 +12,7 @@ import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import { useIsClient, useStoredJson } from "@/app/hooks/useClientStorage";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug, getTeams } from "@/app/data/teamRegistry";
 import { regions } from "@/app/data/regions";
 import type { Team } from "@/app/types/team";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
@@ -53,7 +53,6 @@ import { buildSyncedView } from "@/app/utils/syncedView";
 import { OTHER_LEAGUES_EVENT } from "@/app/utils/otherLeaguesController";
 
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 const SPLIT_NAMES = { winter: "Winter", spring: "Spring", summer: "Summer" } as const;
 const PHASE_NAMES: Record<InternationalPhase, string> = {
   groups: "Group Stage",
@@ -127,7 +126,7 @@ function buildSubtitle(id: InternationalId, year: number, msi: ReturnType<typeof
   const label = formatInternationalLabel(id, year);
   let text = `After the ${SPLIT_NAMES[format.afterSplit]} playoffs, ${slots} qualify for ${label}. Playoff placement decides, not the regular season.`;
   if (id === "worlds" && msi) {
-    const champion = teamsBySlug.get(msi.champion.slug)?.name ?? msi.champion.slug;
+    const champion = getTeamBySlug(msi.champion.slug)?.name ?? msi.champion.slug;
     const extra = msi.regionRanking.find((region) => region !== msi.champion.region);
     text += ` MSI champion ${champion} is already in (${msi.champion.region.toUpperCase()}'s slots go to the next teams)`;
     text += extra ? `, and ${extra.toUpperCase()} gets an extra slot as the best other region at MSI.` : ".";
@@ -216,7 +215,7 @@ export default function QualificationPage() {
   useBackRedirect("/");
   const isClient = useIsClient();
   const save = useStoredJson<DraftSave>("rift-draft-save");
-  const controlledTeam = useMemo(() => (save ? teams.find((team) => team.slug === save.controlledTeamSlug) ?? null : null), [save]);
+  const controlledTeam = useMemo(() => (save ? getTeams().find((team) => team.slug === save.controlledTeamSlug) ?? null : null), [save]);
   const userRegion = ((controlledTeam?.region ?? save?.region ?? "lck").toLowerCase()) as InternationalRegion;
 
   // Programul se recitește după fiecare serie (a userului sau din worker) și la schimbarea fazei sezonului.
@@ -317,7 +316,7 @@ function LeagueLogo({ region, size }: { region: string; size: number }) {
 }
 
 function SlotsCard({ data }: { data: RoadData }) {
-  const champion = data.msiChampion ? teamsBySlug.get(data.msiChampion) ?? null : null;
+  const champion = data.msiChampion ? getTeamBySlug(data.msiChampion) ?? null : null;
   return (
     <section className="rounded-[16px] bg-[var(--bg-surface)]" style={{ padding: 20 }} data-slots-card>
       <div className="flex flex-col" style={{ gap: 12 }}>
@@ -360,7 +359,7 @@ function SlotsCard({ data }: { data: RoadData }) {
             </div>
             <div className="flex items-center gap-[8px]">
               {Array.from({ length: league.slotCount }, (_, index) => {
-                const team = league.qualified[index] ? teamsBySlug.get(league.qualified[index].slug) ?? null : null;
+                const team = league.qualified[index] ? getTeamBySlug(league.qualified[index].slug) ?? null : null;
                 return team ? (
                   <TeamRosterLink key={index} slug={team.slug} title={team.name} className="flex h-[32px] w-[32px] items-center justify-center">
                     <TeamLogo team={team} size={28} />
@@ -463,7 +462,7 @@ function RegularTable({ league, rows, controlledTeamSlug }: { league: LeagueView
         </span>
       </div>
       {rows.map((row, index) => {
-        const team = teamsBySlug.get(row.slug);
+        const team = getTeamBySlug(row.slug);
         const status = REGULAR_STATUS[row.status];
         const diff = row.gameWins - row.gameLosses;
         return (
@@ -513,7 +512,7 @@ function PlayoffTable({ rows, controlledTeamSlug }: { league: LeagueView; rows: 
         </span>
       </div>
       {inPlayoff.map((entry) => {
-        const team = teamsBySlug.get(entry.slug);
+        const team = getTeamBySlug(entry.slug);
         return (
           <Row key={entry.slug} team={team} isUser={entry.slug === controlledTeamSlug} dim={entry.status === "out"}>
             <span className="label w-[20px] text-[var(--text-secondary)]">{entry.seed}</span>
@@ -531,7 +530,7 @@ function PlayoffTable({ rows, controlledTeamSlug }: { league: LeagueView; rows: 
       })}
       {missed.length > 0 && <Divider label="Missed playoffs" />}
       {missed.map((entry) => {
-        const team = teamsBySlug.get(entry.slug);
+        const team = getTeamBySlug(entry.slug);
         return (
           <Row key={entry.slug} team={team} isUser={entry.slug === controlledTeamSlug} dim>
             <span className="label w-[20px] text-[var(--text-secondary)]">{entry.seed}</span>
@@ -562,7 +561,7 @@ function LiveView({ data, controlledTeamSlug }: { data: LiveData; controlledTeam
           </div>
           <div className="flex flex-col gap-[2px]">
             {regionTeams.map((entry) => {
-              const team = teamsBySlug.get(entry.slug);
+              const team = getTeamBySlug(entry.slug);
               return (
                 <Row key={entry.slug} team={team} isUser={entry.slug === controlledTeamSlug} dim={entry.tone === "muted"}>
                   <TeamCell team={team} />

@@ -10,12 +10,11 @@ import TeamLogo from "@/components/ui/TeamLogo";
 import CoachMarks from "@/components/ui/CoachMarks";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import { players } from "@/app/data/players";
 import { getChampionById } from "@/app/draft-engine/draftEvaluator";
 import type { InternationalFinalsMvp } from "@/app/utils/internationalStorage";
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 
 function Shell({ title, children, dataDialog }: { title: string; children: React.ReactNode; dataDialog: string }) {
   useEffect(() => {
@@ -44,7 +43,7 @@ function Shell({ title, children, dataDialog }: { title: string; children: React
 }
 
 function TeamLine({ slug, region }: { slug: string; region?: string }) {
-  const team = teamsBySlug.get(slug);
+  const team = getTeamBySlug(slug);
   if (!team) return null;
   return (
     <span className="inline-flex items-center gap-[8px]">
@@ -131,7 +130,7 @@ export function InternationalResultsDialog({
 }) {
   const mvpPlayer = finalsMvp ? players.find((player) => player.id === finalsMvp.playerId) : null;
   const mvpChampion = finalsMvp?.championId ? getChampionById(finalsMvp.championId) : null;
-  const mvpTeam = finalsMvp ? teamsBySlug.get(finalsMvp.teamSlug) : null;
+  const mvpTeam = finalsMvp ? getTeamBySlug(finalsMvp.teamSlug) : null;
   return (
     <Shell title={`${tournamentLabel} Results`} dataDialog="results">
       <div className="flex w-full flex-col items-center gap-[16px]">

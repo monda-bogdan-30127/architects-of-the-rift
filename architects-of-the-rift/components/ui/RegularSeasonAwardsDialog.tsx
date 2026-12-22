@@ -9,12 +9,11 @@ import Button from "@/components/ui/Button";
 import TeamLogo from "@/components/ui/TeamLogo";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import CoachMarks from "@/components/ui/CoachMarks";
-import { teams } from "@/app/data/teams";
+import { getTeamBySlug } from "@/app/data/teamRegistry";
 import { players } from "@/app/data/players";
 import type { Role } from "@/app/types/champion";
 import type { RegularSeasonAwards, SeasonAwardee } from "@/app/draft-engine/awardsStorage";
 
-const teamsBySlug = new Map(teams.map((team) => [team.slug, team]));
 const ROLE_ROWS: { role: Role; label: string }[] = [
   { role: "top", label: "TOP" },
   { role: "jungle", label: "JUNGLE" },
@@ -26,7 +25,7 @@ const TEAM_COLUMNS = ["1st Team", "2nd Team", "3rd Team"];
 const HIGHLIGHT = "var(--text-highlight)";
 
 function AwardeeName({ person, userTeam, size = 20 }: { person: SeasonAwardee; userTeam: string; size?: number }) {
-  const team = teamsBySlug.get(person.team);
+  const team = getTeamBySlug(person.team);
   const isUser = person.team === userTeam;
   return (
     <span className="inline-flex min-w-0 items-center gap-[8px]" data-user-player={isUser || undefined}>
@@ -70,7 +69,7 @@ export default function RegularSeasonAwardsDialog({
 
   const mvp = awards?.mvp ?? null;
   const mvpPlayer = mvp ? players.find((player) => player.id === mvp.playerId) : null;
-  const mvpTeam = mvp ? teamsBySlug.get(mvp.team) : null;
+  const mvpTeam = mvp ? getTeamBySlug(mvp.team) : null;
   const potm = awards?.mostPotm ?? null;
   const mvpIsUser = mvp?.team === userTeam;
 

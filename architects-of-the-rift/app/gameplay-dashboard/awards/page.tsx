@@ -7,7 +7,8 @@ import { useMemo } from "react";
 import { useStoredJson } from "@/app/hooks/useClientStorage";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
+import type { Team } from "@/app/types/team";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import {
   MIN_GAMES,
@@ -60,7 +61,7 @@ type PlayerEntry = {
   kda: number;
 };
 
-type TeamRef = (typeof teams)[number];
+type TeamRef = Team;
 
 function normalizeTeamKey(value: string | undefined | null) {
   return (value ?? "").trim().toLowerCase();
@@ -121,7 +122,7 @@ function extractTeamRecordMap(save: AwardsSave | null) {
     if (!bucket) return;
     Object.entries(bucket).forEach(([teamKey, value]) => {
       addTeamRecordToMap(result, teamKey, value);
-      const matchedTeam = teams.find(
+      const matchedTeam = getTeams().find(
         (team) =>
           normalizeTeamKey(team.slug) === normalizeTeamKey(teamKey) ||
           normalizeTeamKey(team.id) === normalizeTeamKey(teamKey) ||
@@ -156,7 +157,7 @@ function extractTeamRecordMap(save: AwardsSave | null) {
         if (!key) return;
         result[normalizeTeamKey(key)] = parsed;
       });
-      const matchedTeam = teams.find((team) =>
+      const matchedTeam = getTeams().find((team) =>
         possibleKeys.some(
           (key) =>
             normalizeTeamKey(key) === normalizeTeamKey(team.slug) ||
@@ -179,7 +180,7 @@ function getPlayerTeam(player: PlayerEntry | undefined): TeamRef | null {
   if (!player) return null;
   const normalizedPlayerTeam = normalizeTeamKey(player.team);
   return (
-    teams.find(
+    getTeams().find(
       (team) =>
         normalizeTeamKey(team.slug) === normalizedPlayerTeam ||
         normalizeTeamKey(team.id) === normalizedPlayerTeam ||
@@ -441,7 +442,7 @@ export default function AwardsPage() {
 
   const controlledTeam = useMemo(() => {
     if (!save) return null;
-    return teams.find((team) => team.slug === save.controlledTeamSlug) ?? null;
+    return getTeams().find((team) => team.slug === save.controlledTeamSlug) ?? null;
   }, [save]);
 
   const teamRecordMap = useMemo(() => extractTeamRecordMap(save), [save]);

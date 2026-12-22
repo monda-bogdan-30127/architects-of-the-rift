@@ -13,7 +13,7 @@ import {
   type InternationalId,
   type InternationalRegion,
 } from "@/app/data/internationalFormats";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { buildRoundRobinSchedule, buildStandings, resolveBracket, type SeriesState } from "./leagueBracket";
 import {
   createFirstStand,
@@ -161,7 +161,7 @@ function firstStandRanking(year: number): InternationalRegion[] {
 function msiOutcome(year: number, placings: LeaguePlacings): MsiOutcome {
   const result = readInternationalRecord("msi", year)?.result;
   if (result) {
-    const region = teams.find((team) => team.slug === result.championSlug)?.region as InternationalRegion | undefined;
+    const region = getTeams().find((team) => team.slug === result.championSlug)?.region as InternationalRegion | undefined;
     if (region) return { champion: { slug: result.championSlug, region }, regionRanking: result.regionRanking };
   }
   const region = INTERNATIONAL_REGIONS[0];
@@ -211,7 +211,7 @@ export function getRegionQualifyRule(id: InternationalId, year: number, region: 
 /** Câștigătoarea și clasamentul regiunilor de la MSI-ul anului (null dacă salvarea nu are MSI-ul). */
 export function readMsiOutcome(year: number): MsiOutcome | null {
   const result = readInternationalRecord("msi", year)?.result;
-  const championRegion = result ? (teams.find((team) => team.slug === result.championSlug)?.region as InternationalRegion | undefined) : undefined;
+  const championRegion = result ? (getTeams().find((team) => team.slug === result.championSlug)?.region as InternationalRegion | undefined) : undefined;
   return result && championRegion ? { champion: { slug: result.championSlug, region: championRegion }, regionRanking: result.regionRanking } : null;
 }
 
@@ -282,7 +282,7 @@ export function recordInternationalAwards(record: InternationalRecord, split: Cu
   const result = record.result;
   if (!result) return;
   const league = { type: "international" as const, id: record.state.id };
-  const championTeam = teams.find((team) => team.slug === result.championSlug);
+  const championTeam = getTeams().find((team) => team.slug === result.championSlug);
   const current = splitKey(split.year, split.split);
   const played = readGameLog()
     .filter((row) => row.teamSlug === result.championSlug && row.competition.type === "international" && row.competition.id === league.id && splitKey(row.year, row.split) === current)

@@ -31,7 +31,7 @@ import type {
   PlayerStreaks,
   PlayerSpiritStatus,
 } from "@/app/types/spirit";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import type { SeriesBestOf } from "./draftTypes";
@@ -1010,7 +1010,7 @@ function isStar(player: Player): boolean {
 }
 
 function isImportOnTeam(player: Player, teamSlug: string): boolean {
-  const region = teams.find((team) => team.slug === teamSlug)?.region.toLowerCase() ?? "";
+  const region = getTeams().find((team) => team.slug === teamSlug)?.region.toLowerCase() ?? "";
   return isLeagueRegion(region) && isImportForRegion(player, region);
 }
 

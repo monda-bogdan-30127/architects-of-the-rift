@@ -24,7 +24,7 @@ import { readStorageItem } from "@/app/utils/safeStorage";
 import { canTalk, talkToPlayer } from "@/app/draft-engine/playerSpiritTalk";
 
 import { useEffect, useMemo, useState } from "react";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import {
   getFatigueLevel,
   getSpirit,
@@ -296,9 +296,10 @@ export default function SpiritLogTab({ playerId }: Props) {
     };
   }, [playerId]);
 
+  const allTeams = getTeams();
   const teamsBySlug = useMemo(
-    () => Object.fromEntries(teams.map((t) => [t.slug, t])),
-    [],
+    () => Object.fromEntries(allTeams.map((t) => [t.slug, t])),
+    [allTeams],
   );
 
   const controlledTeamSlug = useMemo(() => {

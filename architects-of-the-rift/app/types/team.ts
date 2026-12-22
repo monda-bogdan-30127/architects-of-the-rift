@@ -25,4 +25,7 @@ export type Team = {
   sortOrder: number;
   identity?: TeamIdentity;
   isPlayerControlled?: boolean;
+  /** GAME_SETUP §6: echipa creată de user (`custom-team`): culoarea ei (badge, accent) și marcajul. */
+  color?: string;
+  isCustom?: true;
 };

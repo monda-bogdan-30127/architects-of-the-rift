@@ -1,5 +1,5 @@
 import type { ChampionTag } from "@/app/types/championTags";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { getBaselinePlayers, players } from "@/app/data/players";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -191,7 +191,7 @@ export function getCachedPlan(args: {
     // §7: planul ține cont de stilul de sezon al lor (favoritul de sezon nu mai face un priority pick, FEEDBACK_FIXES §11).
     seasonEnemyBestIdentity: getSeasonBestIdentity(userTeamSlug),
     // DRAFT_REALISM §8: planurile din preferredStyles ale echipei primesc un bonus.
-    preferredStyles: (teams.find((team) => team.slug === aiTeamSlug)?.identity?.preferredStyles ?? []).filter((style) => style !== "balanced"),
+    preferredStyles: (getTeams().find((team) => team.slug === aiTeamSlug)?.identity?.preferredStyles ?? []).filter((style) => style !== "balanced"),
   });
 
   if (ownPickCount < lockAt) lastPlanBeforeLock.set(baseKey, plan);
@@ -272,7 +272,7 @@ function hasCurrentSideLastRotation(game: DraftGameState, side: Side) {
  * `>= 7` pe flex / early / counterpick / creativity sunt acum stilul echipei, pe ponderi). În `comp`.
  */
 function getTeamTagBias(teamSlug: string, champion: Champion) {
-  const identity = teams.find((entry) => entry.slug === teamSlug)?.identity;
+  const identity = getTeams().find((entry) => entry.slug === teamSlug)?.identity;
   if (!identity) return 0;
   // preferredTags / avoidTags ale echipelor sunt text liber (date de echipă), deci comparația e pe string.
   const tagSet = new Set<string>(champion.championTags ?? []);
@@ -590,7 +590,7 @@ export function getCachedSeasonState(series: ActiveDraftSeries, game: DraftGameS
       if (!punish.has(counterId)) punish.set(counterId, { championId, wins: threat.wins, games: threat.games, threat: threat.threat });
     }
   }
-  const team = teams.find((entry) => entry.slug === enemyTeamSlug);
+  const team = getTeams().find((entry) => entry.slug === enemyTeamSlug);
   const state: SeasonTurnState = { enemyTeamName: team?.abbreviation ?? team?.name ?? enemyTeamSlug, responses, ready, punish };
   if (seasonStateCache.size > 200) seasonStateCache.clear();
   seasonStateCache.set(key, state);

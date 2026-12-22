@@ -2,7 +2,7 @@
 // simulată exact ca un SIMULATE din program, apoi premiile ligii când se termină sezonul ei regulat sau finala.
 // Rulează în worker, peste localStorage-ul în memorie (app/workers/otherLeagues.worker.ts); fără React.
 
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import { getSeriesMeta, type SeriesDefinition, type SeriesState } from "@/app/utils/leagueBracket";
 import { getLeagueProgress, planOtherLeagues, type LeagueProgress } from "@/app/utils/otherLeagues";
 import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
@@ -29,7 +29,7 @@ function recordLeagueMilestoneAwards(league: LeagueProgress, save: DraftSave | n
   const { year, split } = getCurrentSplitInfo();
   recordRegularSeasonAwards(competition, year, split);
   if (!league.championSlug) return;
-  const team = teams.find((entry) => entry.slug === league.championSlug);
+  const team = getTeams().find((entry) => entry.slug === league.championSlug);
   if (!team) return;
   const finalsMvp = getTeamFinalsMvpCandidate(team.slug, team.name, league.finalSeriesId ?? undefined);
   recordSplitEndAwards({

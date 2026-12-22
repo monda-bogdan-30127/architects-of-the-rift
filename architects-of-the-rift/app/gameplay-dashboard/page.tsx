@@ -8,7 +8,7 @@ import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
 import SeriesSchedule from "@/components/ui/SeriesSchedule";
 import PlayoffResultsDialog from "@/components/ui/PlayoffResultsDialog";
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import useBackRedirect from "@/app/hooks/useBrowserBackRedirect";
 import type { PlayoffDialogState } from "@/app/utils/playoffTypes";
 import {
@@ -73,7 +73,7 @@ export default function GameplayDashboardPage() {
   const controlledTeam = useMemo(() => {
     if (!save) return null;
 
-    return teams.find((team) => team.slug === save.controlledTeamSlug) ?? null;
+    return getTeams().find((team) => team.slug === save.controlledTeamSlug) ?? null;
   }, [save]);
 
   const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";

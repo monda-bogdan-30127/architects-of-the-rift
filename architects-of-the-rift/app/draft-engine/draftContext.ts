@@ -1,7 +1,7 @@
 // DRAFT_REALISM §3.1 — contextul unei acțiuni de draft, calculat o singură dată
 // (nu per candidat). Câmpurile per echipă vin din funcțiile existente.
 
-import { teams } from "@/app/data/teams";
+import { getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Team } from "@/app/types/team";
 import type { ActiveDraftSeries, DraftAiConfig, DraftGameState, DraftSave, DraftStep, Side } from "./draftTypes";
@@ -124,7 +124,7 @@ function buildTeamState(series: ActiveDraftSeries, game: DraftGameState, side: S
   return {
     side,
     teamSlug,
-    team: teams.find((entry) => entry.slug === teamSlug) ?? null,
+    team: getTeams().find((entry) => entry.slug === teamSlug) ?? null,
     isAi,
     picks,
     bans,
