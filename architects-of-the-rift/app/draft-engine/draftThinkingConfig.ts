@@ -982,4 +982,12 @@ export const DRAFT_THINKING_CONFIG = {
       fanSupport: 0.3, // tunable: SPIRIT_VOLATILITY §8
     },
   },
+  /** GAME_SETUP §6.4: înlocuitorii semnați de echipele din care echipa creată ia jucători (nu intră în simulare). */
+  gameSetup: {
+    /**
+     * Limita de diferență de nivel: înlocuitorul de aceeași naționalitate (N) cedează locul localului (L) când
+     * |OVR(N) − OVR(P)| − |OVR(L) − OVR(P)| > prag (P = jucătorul plecat).
+     */
+    replacementLevelGap: 10, // tunable (GAME_SETUP §6.4, decizia userului 22 dec)
+  },
 } as const;

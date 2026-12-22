@@ -5,7 +5,7 @@
 // trimitere și întoarce doar ce s-a schimbat, pe entitate (lista albă WORKER_WRITE_KEYS). Firul principal aplică
 // scrierile cu `applyWorkerWrites`, după ce verifică că nicio entitate nu e din liga userului.
 
-import { getTeams } from "@/app/data/teamRegistry";
+import { getTeams, splitSeriesTeamSlugs } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { DraftSave, SeriesResult } from "./draftTypes";
 import { readPlayerHistoryStore, writePlayerHistoryStore } from "./playerHistoryStorage";
@@ -172,7 +172,8 @@ export function applyWorkerWrites(writes: WorkerWrites, scope: WorkerScope, owne
   // În turneu, un jucător fără echipă în salvare (liber de contract) nu are cum să joace: tot o eroare.
   const allowedSeries = (id: string) => {
     if (scope.kind === "leagues") return leagueOk(id.split("-")[0], `series ${id}`);
-    const { leftTeamSlug, rightTeamSlug } = { leftTeamSlug: id.split("-").at(-2), rightTeamSlug: id.split("-").at(-1) };
+    const slugs = splitSeriesTeamSlugs(id); // GAME_SETUP §6.2: și `custom-team`
+    const { leftTeamSlug, rightTeamSlug } = { leftTeamSlug: slugs?.left, rightTeamSlug: slugs?.right };
     return id.startsWith(scope.seriesPrefix) && leftTeamSlug !== userTeam && rightTeamSlug !== userTeam ? true : reject(`series ${id}`);
   };
   const allowedPlayer = (id: string, kind: string) =>

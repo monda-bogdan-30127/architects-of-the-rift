@@ -1,7 +1,7 @@
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
 import { champions } from "@/app/data/champions";
 import { players } from "@/app/data/players";
-import { getTeamBySlug } from "@/app/data/teamRegistry";
+import { getTeamBySlug, splitSeriesTeamSlugs } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type {
   ActiveDraftSeries,
@@ -61,15 +61,9 @@ export function getRequiredWins(bo: SeriesBestOf) {
 }
 
 function getTeamSlugsFromSeriesId(seriesId: string) {
-  const parts = seriesId.split("-");
-  if (parts.length < 2) {
-    return { leftTeamSlug: "", rightTeamSlug: "" };
-  }
-
-  return {
-    leftTeamSlug: parts[parts.length - 2] ?? "",
-    rightTeamSlug: parts[parts.length - 1] ?? "",
-  };
+  // GAME_SETUP §6.2: `custom-team` are o cratimă (splitSeriesTeamSlugs o lipește la loc).
+  const slugs = splitSeriesTeamSlugs(seriesId);
+  return { leftTeamSlug: slugs?.left ?? "", rightTeamSlug: slugs?.right ?? "" };
 }
 
 export { type SeriesMeta } from "./seriesMeta";

@@ -3,7 +3,7 @@
 import CoachMarks from "@/components/ui/CoachMarks";
 import { safeSetItem } from "@/app/utils/safeStorage";
 import TeamLogo from "@/components/ui/TeamLogo";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import PlayerSelectionBar from "@/components/ui/PlayerSelectionBar";
@@ -26,7 +26,10 @@ import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueR
 import InfoTip from "@/components/ui/InfoTip";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { calculateOverall } from "@/app/utils/playerUtils";
-import { buildDraftSave, getRegionBudget } from "@/app/draft-engine/buildDraftSave";
+import { buildDraftSave, getRegionBudget, planReplacementsForSelection } from "@/app/draft-engine/buildDraftSave";
+import { CUSTOM_TEAM_ID, makeCustomTeam } from "@/app/data/teamRegistry";
+import { parseCustomTeamForm, readCustomTeamFormRaw, subscribeCustomTeamSetup } from "@/app/utils/customTeamSetup";
+import { readSetupLogo, writeCustomTeamLogo, writeSetupLogo } from "@/app/utils/customTeamLogo";
 import useSetupChoices from "@/app/hooks/useSetupChoices";
 import { settingsFromChoices } from "@/app/utils/gameSettings";
 import "flag-icons/css/flag-icons.min.css";
@@ -515,9 +518,21 @@ export default function DraftPage() {
 
   // ── Derived ────────────────────────────────────────────────────────────────
 
+  // GAME_SETUP §6: echipa creată vine din formularul din setup (nu e încă în registru: salvarea nu există).
+  const isCustomTeam = teamSlug === CUSTOM_TEAM_ID;
+  const rawCustomForm = useSyncExternalStore(subscribeCustomTeamSetup, readCustomTeamFormRaw, () => undefined);
+  const customForm = useMemo(() => (rawCustomForm === undefined ? undefined : parseCustomTeamForm(rawCustomForm)), [rawCustomForm]);
+  const customTeam = useMemo(
+    () => (isCustomTeam && customForm && isLeagueRegion(region) ? { ...customForm, region } : null),
+    [isCustomTeam, customForm, region],
+  );
+  useEffect(() => {
+    // Fără formular (link direct, tab nou): înapoi la formular.
+    if (isCustomTeam && customForm === null) router.replace(`/teams/${region}/create`);
+  }, [isCustomTeam, customForm, region, router]);
   const selectedTeam = useMemo(
-    () => getTeams().find((t) => t.slug === teamSlug) ?? null,
-    [teamSlug],
+    () => (isCustomTeam ? (customTeam ? makeCustomTeam(customTeam) : null) : getTeams().find((t) => t.slug === teamSlug) ?? null),
+    [isCustomTeam, customTeam, teamSlug],
   );
 
   // ROSTER_IMPORTS_AND_INFO §1: regiunea de ligă a echipei userului (regula de import se aplică doar ei).
@@ -666,27 +681,49 @@ export default function DraftPage() {
   const handleOpenReadyDialog  = () => { if (!isReadyDisabled) setIsReadyDialogOpen(true); };
   const handleCloseReadyDialog = () => setIsReadyDialogOpen(false);
 
+  const selectionIds: Record<Role, string> = {
+    top:     selectedPlayers.top?.id     ?? "",
+    jungle:  selectedPlayers.jungle?.id  ?? "",
+    mid:     selectedPlayers.mid?.id     ?? "",
+    adc:     selectedPlayers.adc?.id     ?? "",
+    support: selectedPlayers.support?.id ?? "",
+  };
+
   const handleConfirmReady = () => {
     if (!selectedTeam || !setupChoices) return;
 
     const savePayload = buildDraftSave({
       region,
       teamSlug: selectedTeam.slug,
-      selection: {
-        top:     selectedPlayers.top?.id     ?? "",
-        jungle:  selectedPlayers.jungle?.id  ?? "",
-        mid:     selectedPlayers.mid?.id     ?? "",
-        adc:     selectedPlayers.adc?.id     ?? "",
-        support: selectedPlayers.support?.id ?? "",
-      },
+      selection: selectionIds,
       settings: settingsFromChoices(setupChoices),
+      ...(customTeam ? { customTeam } : {}),
     });
 
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
     if (!safeSetItem("rift-draft-save", JSON.stringify(savePayload))) return;
+    // GAME_SETUP §6.1: logo-ul în cheia lui; dacă nu încape, jocul pornește cu badge-ul.
+    if (customTeam) {
+      writeCustomTeamLogo(readSetupLogo());
+      writeSetupLogo(null);
+    }
     writeRosterDraft(null);
     router.push("/gameplay-dashboard");
   };
+
+  // GAME_SETUP §6.4: cine înlocuiește jucătorii luați de echipa creată („Gen.G: Chovy → Rookie”).
+  const replacementLines = (() => {
+    if (!isCustomTeam || !allRolesFilled || !isReadyDialogOpen) return [] as string[];
+    try {
+      return planReplacementsForSelection(selectionIds).map((move) => {
+        const team = getTeams().find((entry) => entry.id === move.teamId);
+        const name = (id: string) => players.find((player) => player.id === id)?.name ?? id;
+        return `${team?.name ?? move.teamId}: ${name(move.departedId)} → ${name(move.replacementId)}`;
+      });
+    } catch {
+      return [];
+    }
+  })();
 
   // TEAM_FIT_LIVE §6: sub jucători, avertismentele Team Fit rămase (nu blochează nimic).
   const readyWarnings = computeTeamFit(rosterIdsOf(selectedPlayers)).advice.filter((advice) => advice.level === "warning");
@@ -694,6 +731,7 @@ export default function DraftPage() {
     ...roleOrder.map((r) => `${r.toUpperCase()}: ${selectedPlayers[r]?.name ?? "-"}`),
     "",
     ...(readyWarnings.length ? readyWarnings.map((advice) => `Team Fit: ${advice.text}`) : ["Team Fit: no issues"]),
+    ...(replacementLines.length ? ["", "Signed as replacements:", ...replacementLines] : []),
   ].join("\n");
 
   // ── Render ─────────────────────────────────────────────────────────────────
@@ -733,10 +771,19 @@ export default function DraftPage() {
         title="Build Your Roster"
         description={
           <>
-            Pick one player for each role. Selecting a player from another team will swap them
-            with the player currently occupying that role.
-            <br />
-            All other players will remain on their original teams.
+            {isCustomTeam ? (
+              <>
+                Pick one player for each role. When you take a player from another team, that team signs a free
+                agent in the same role to replace them.
+              </>
+            ) : (
+              <>
+                Pick one player for each role. Selecting a player from another team will swap them
+                with the player currently occupying that role.
+                <br />
+                All other players will remain on their original teams.
+              </>
+            )}
           </>
         }
       >

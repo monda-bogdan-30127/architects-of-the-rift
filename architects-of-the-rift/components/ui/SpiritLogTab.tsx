@@ -24,7 +24,7 @@ import { readStorageItem } from "@/app/utils/safeStorage";
 import { canTalk, talkToPlayer } from "@/app/draft-engine/playerSpiritTalk";
 
 import { useEffect, useMemo, useState } from "react";
-import { getTeams } from "@/app/data/teamRegistry";
+import { getTeams, splitSeriesTeamSlugs } from "@/app/data/teamRegistry";
 import {
   getFatigueLevel,
   getSpirit,
@@ -109,10 +109,9 @@ type FeedRow =
 function teamSlugFromSeriesId(seriesId: string, controlledTeamSlug: string): string | null {
   // Series IDs end with "<leftSlug>-<rightSlug>"; the opponent is whichever
   // isn't the controlled team.
-  const parts = seriesId.split("-");
-  if (parts.length < 2) return null;
-  const left  = parts[parts.length - 2];
-  const right = parts[parts.length - 1];
+  const slugs = splitSeriesTeamSlugs(seriesId); // GAME_SETUP §6.2: și `custom-team`
+  if (!slugs) return null;
+  const { left, right } = slugs;
   if (left === controlledTeamSlug)  return right;
   if (right === controlledTeamSlug) return left;
   // Fallback for playoff IDs that may include extra suffixes.

@@ -14,6 +14,11 @@ import { teams as STATIC_TEAMS } from "./teams";
 
 /** `id` = `slug`, fix: codul folosește ambele ca chei (ex. `updatedTeamRosters`). */
 export const CUSTOM_TEAM_ID = "custom-team";
+/**
+ * `logo`-ul echipei create: nu e o cale, ci un marcaj recunoscut de TeamLogo (logo-ul încărcat din
+ * `rift-custom-team-logo`, sau badge-ul cu abrevierea). Merge și unde se copiază doar `{ logo, abbreviation }`.
+ */
+export const CUSTOM_TEAM_LOGO = "custom-team:logo";
 
 export type CustomTeamDefinition = NonNullable<DraftSave["customTeam"]>;
 
@@ -31,7 +36,7 @@ export function makeCustomTeam(definition: CustomTeamDefinition): Team {
     name: definition.name,
     abbreviation: definition.abbreviation,
     region: definition.region,
-    logo: "",
+    logo: CUSTOM_TEAM_LOGO,
     sortOrder: lastSortOrder + 1,
     color: definition.color,
     isCustom: true,
@@ -92,3 +97,23 @@ export const getRegionTeams = (region: string): Team[] =>
   getTeams()
     .filter((team) => team.region === region)
     .sort((a, b) => a.sortOrder - b.sortOrder);
+
+/**
+ * Slug-urile din coada unui id de serie („…-<stânga>-<dreapta>”). Slug-ul echipei create are o cratimă
+ * (`custom-team`), deci „custom” + „team” se lipesc la loc; pentru celelalte echipe e exact ultimele două bucăți.
+ */
+export function splitSeriesTeamSlugs(seriesId: string): { left: string; right: string } | null {
+  const parts = seriesId.split("-");
+  const take = () => {
+    const last = parts.pop() ?? "";
+    if (`${parts.at(-1)}-${last}` === CUSTOM_TEAM_ID) {
+      parts.pop();
+      return CUSTOM_TEAM_ID;
+    }
+    return last;
+  };
+  if (parts.length < 2) return null;
+  const right = take();
+  const left = take();
+  return { left, right };
+}

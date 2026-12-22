@@ -68,6 +68,7 @@ export default function HomePage() {
     safeRemoveItem("rift-split-archive");
     safeRemoveItem("rift-legacy-stats");
     safeRemoveItem("rift-awards"); // §10: premiile din joc
+    safeRemoveItem("rift-custom-team-logo"); // GAME_SETUP §2: logo-ul echipei create
     // PLAYTEST_1_FIXES §7: calendarul o ia de la Winter 2027 (split-ul curent, istoricul, confirmările de rundă,
     // formatul pe split, campioana și Finals MVP ale ultimului split, dialogul de premii).
     safeRemoveItem("rift-current-split");

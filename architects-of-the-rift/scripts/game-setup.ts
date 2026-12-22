@@ -1,6 +1,9 @@
 // GAME_SETUP §9.2 — verificările variantelor de start, pe salvarea construită de `buildDraftSave` (fără UI):
 //   1. Current roster pe toate cele 42 de echipe: rosterul real, fără niciun transfer, peste buget permis;
-//   2. echipă existentă + Draft new: schimbul direct păstrează toate rosterele întregi (rostere aleatoare).
+//   2. echipă existentă + Draft new: schimbul direct păstrează toate rosterele întregi (rostere aleatoare);
+//   3. echipa creată în fiecare ligă: fiecare titular al unei echipe e luat o dată (§6.4: înlocuitorii pe
+//      naționalitate / local / limita de nivel, cu lista cazurilor); toate echipele rămân cu 5 titulari unici, pe
+//      rolul lor, cu cel mult 2 importuri.
 //
 //   npx tsx scripts/game-setup.ts
 //
@@ -8,8 +11,11 @@
 
 import { players } from "@/app/data/players";
 import { teams } from "@/app/data/teams";
-import { MAX_IMPORTS, countImports, isLeagueRegion } from "@/app/data/regions";
-import { buildDraftSave, getRegionBudget, rosterPointsOf } from "@/app/draft-engine/buildDraftSave";
+import { MAX_IMPORTS, countImports, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
+import { buildDraftSave, getRegionBudget, planReplacementsForSelection, rosterPointsOf } from "@/app/draft-engine/buildDraftSave";
+import { CUSTOM_TEAM_ID } from "@/app/data/teamRegistry";
+import { LEAGUE_REGIONS, type LeagueRegion } from "@/app/data/regions";
+import { calculateOverall } from "@/app/utils/playerUtils";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import type { Role } from "@/app/types/champion";
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from "@/app/utils/gameSettings";
@@ -22,14 +28,23 @@ const fail = (message: string) => failures.push(message);
 const currentRosterOf = (teamId: string) =>
   Object.fromEntries(ROLES.map((role) => [role, players.find((player) => player.teamId === teamId && player.role === role)?.id ?? ""])) as Record<Role, string>;
 
-/** Toate echipele: 5 titulari unici, pe rolul lor, fiecare jucător într-un singur loc (echipă sau agent liber). */
-function checkSaveIntegrity(save: DraftSave, label: string) {
+/**
+ * Toate echipele: 5 titulari unici, pe rolul lor, fiecare jucător într-un singur loc (echipă sau agent liber);
+ * `importLimit` = și cel mult MAX_IMPORTS importuri la fiecare echipă.
+ */
+function checkSaveIntegrity(save: DraftSave, label: string, importLimit = false) {
   const seen = new Map<string, string>();
-  for (const team of teams) {
+  const teamIds = [...teams.map((team) => team.id), ...(save.customTeam ? [CUSTOM_TEAM_ID] : [])];
+  for (const teamId of teamIds) {
+    const team = { id: teamId, region: teamId === CUSTOM_TEAM_ID ? save.customTeam!.region : teams.find((entry) => entry.id === teamId)!.region };
     const roster = save.updatedTeamRosters[team.id];
     if (!roster) {
       fail(`${label}: ${team.id} fără roster`);
       continue;
+    }
+    if (importLimit && isLeagueRegion(team.region)) {
+      const imports = countImports(ROLES.flatMap((role) => (playersById.get(roster[role]) ? [playersById.get(roster[role])!] : [])), team.region);
+      if (imports > MAX_IMPORTS) fail(`${label}: ${team.id} are ${imports} importuri`);
     }
     for (const role of ROLES) {
       const player = playersById.get(roster[role]);
@@ -99,6 +114,50 @@ for (let run = 0; run < SWAP_RUNS; run += 1) {
   if (ROLES.some((role) => save.updatedTeamRosters[team.id][role] !== selection[role])) fail(`swap #${run} ${team.slug}: rosterul userului diferă de selecție`);
 }
 console.log(`2. Echipă existentă, Draft new: ${SWAP_RUNS} rostere aleatoare`);
+
+// ─── 3. Echipa creată: fiecare titular luat o dată ─────────────────────────
+
+const ovr = (id: string) => calculateOverall(playersById.get(id)!.stats);
+const freeAgents = players.filter((player) => player.teamId === "free-agent");
+/** Rosterul de umplutură al echipei create: agenți liberi locali (cel mai mic id), ca rosterul ei să fie valid. */
+const fillerFor = (region: LeagueRegion, role: Role) =>
+  (freeAgents.filter((player) => player.role === role && !isImportForRegion(player, region)).sort((a, b) => a.id.localeCompare(b.id))[0] ?? freeAgents.find((player) => player.role === role))!.id;
+const starters = players.filter((player) => player.teamId !== "free-agent");
+const ruleCounts: Record<string, Record<string, number>> = {};
+const gapCases: string[] = [];
+for (const region of LEAGUE_REGIONS) {
+  for (const starter of starters) {
+    const selection = Object.fromEntries(ROLES.map((role) => [role, role === starter.role ? starter.id : fillerFor(region, role)])) as Record<Role, string>;
+    const customTeam = { name: "Test Team", abbreviation: "TST", region, color: "#10E4F9" };
+    const save = buildDraftSave({ region, teamSlug: CUSTOM_TEAM_ID, selection, settings: DEFAULT_GAME_SETTINGS, customTeam });
+    const label = `custom ${region} ← ${starter.id}`;
+    checkSaveIntegrity(save, label, true);
+    if (ROLES.some((role) => save.updatedTeamRosters[CUSTOM_TEAM_ID][role] !== selection[role])) fail(`${label}: rosterul echipei create diferă`);
+    if (save.controlledTeamSlug !== CUSTOM_TEAM_ID || save.customTeam?.region !== region) fail(`${label}: controlledTeamSlug / customTeam greșite`);
+    // Statistica pe regulă, pe liga echipei care pierde jucătorul (aceeași în toate cele 4 rulări: o numărăm o dată).
+    if (region !== "lck") continue;
+    const moves = planReplacementsForSelection(selection);
+    const move = moves.find((entry) => entry.departedId === starter.id);
+    if (!move) {
+      fail(`${label}: fără înlocuitor`);
+      continue;
+    }
+    const league = teams.find((team) => team.id === move.teamId)!.region.toUpperCase();
+    ruleCounts[league] ??= { nationality: 0, local: 0, "level-gap": 0 };
+    ruleCounts[league][move.rule] += 1;
+    if (move.rule === "level-gap") {
+      gapCases.push(
+        `  ${league} ${move.teamId.padEnd(8)} ${playersById.get(starter.id)!.name} (${ovr(starter.id)}) → ${playersById.get(move.replacementId)!.name} (${ovr(move.replacementId)}), ` +
+          `nu ${playersById.get(move.rejectedId!)!.name} (${ovr(move.rejectedId!)})`,
+      );
+    }
+  }
+}
+console.log(`3. Echipa creată în fiecare ligă: ${starters.length} titulari × ${LEAGUE_REGIONS.length} ligi`);
+console.log("   Înlocuitori, pe liga echipei care pierde jucătorul (aceeași naționalitate / local / limita de nivel):");
+for (const [league, counts] of Object.entries(ruleCounts)) console.log(`   ${league}: ${counts.nationality} / ${counts.local} / ${counts["level-gap"]}`);
+console.log(`   Limita de nivel aplicată: ${gapCases.length}`);
+gapCases.forEach((line) => console.log(line));
 
 if (failures.length) {
   console.error(`\ngame-setup: ${failures.length} probleme`);
