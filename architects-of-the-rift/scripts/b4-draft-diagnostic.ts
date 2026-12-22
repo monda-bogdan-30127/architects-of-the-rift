@@ -435,6 +435,15 @@ function traitsSection(records: TraitRecord[]): string[] {
     const owners = ROLE_ORDER.map((role) => playersById.get(roster[role] ?? "")).filter((player): player is Player => !!player).flatMap((player) => (player.traits ?? []).filter((trait) => EFFECT_TRAITS.includes(trait.id)).map((trait) => `${player.name} ${trait.id}${trait.intensity > 1 ? ` ×${trait.intensity}` : ""}`));
     lines.push(`| ${name(row.team)} (${regionOf.get(row.team)?.toUpperCase()}, ${teamOvr(row.team).toFixed(1)}) | ${f2(row.early)} | ${f2(row.mid)} | ${f2(row.min)}–${f2(row.max)} | ${f2(row.parts.series)} | ${f2(row.parts.signature)} | ${f2(row.parts.setup)} | ${f2(row.parts.greed)} | ${owners.join(", ") || "—"} |`);
   }
+  // B5.2: limita pe echipă (teamPhaseEffectCap); early / mid de aici sunt sumele înainte de limită.
+  const cap = DRAFT_THINKING_CONFIG.traits.teamPhaseEffectCap;
+  const hit = (value: number) => Math.abs(value) > cap;
+  const clampCap = (value: number) => Math.max(-cap, Math.min(cap, value));
+  lines.push("", `Limita ±${cap} pe fază (teamPhaseEffectCap): atinsă în ${pct(records.filter((r) => hit(r.early)).length / records.length)} din echipă-jocuri la early și ${pct(records.filter((r) => hit(r.mid)).length / records.length)} la mid / late (peste: ${pct(records.filter((r) => r.mid > cap).length / records.length)}, sub: ${pct(records.filter((r) => r.mid < -cap).length / records.length)}).`);
+  const capRows = rows.map((row) => { const list = bySlug.get(row.team)!; return { team: row.team, hits: list.filter((r) => hit(r.mid)).length / list.length, before: row.mid, after: mean(list.map((r) => clampCap(r.mid))) }; }).filter((row) => row.hits > 0).sort((a, b) => b.hits - a.hits);
+  lines.push("", "| Echipa | Limita atinsă (mid) | Mid / late înainte | După limită |", "|---|---|---|---|", ...capRows.map((row) => `| ${name(row.team)} | ${pct(row.hits)} | ${f2(row.before)} | ${f2(row.after)} |`));
+  const seriesGames = records.filter((r) => Math.abs(r.parts.series) > 0.01);
+  lines.push("", `Jocurile cu efect din serie (series_adapter / fast_starter): ${seriesGames.length}; seria în medie ${f2(mean(seriesGames.map((r) => r.parts.series)))}, totalul mid ${f2(mean(seriesGames.map((r) => r.mid)))} → ${f2(mean(seriesGames.map((r) => clampCap(r.mid))))} după limită.`);
   const share = (key: keyof TraitParts) => mean(rows.map((row) => Math.abs(row.parts[key])));
   lines.push("", `Mărimea medie (în valoare absolută) pe componente: seria ${f2(share("series"))} · signature ${f2(share("signature"))} · pregătirea ${f2(share("setup"))} · greed ${f2(share("greed"))}.`, "");
   return lines;

@@ -451,7 +451,10 @@ function getTeamTraitPhaseEffects(
   const scale = DRAFT_THINKING_CONFIG.traits.phaseEffectScale / ROLE_ORDER.length;
   const all = seriesSum + signatureSum;
   const midLate = all + setupSum + greedSum;
-  return { early: all * scale, mid: midLate * scale, late: midLate * scale };
+  // PLAYTEST_2 B5.2: limita pe echipă, după suma pe echipă, înainte de PlayerStr.
+  const cap = DRAFT_THINKING_CONFIG.traits.teamPhaseEffectCap;
+  const limit = (value: number) => Math.max(-cap, Math.min(cap, value));
+  return { early: limit(all * scale), mid: limit(midLate * scale), late: limit(midLate * scale) };
 }
 
 /**

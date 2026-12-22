@@ -854,6 +854,11 @@ export const DRAFT_THINKING_CONFIG = {
      * La 12, favoritul (73,9%) și draftul complet aleator (80,5%) ieșeau din interval.
      */
     phaseEffectScale: 8, // frozen: NEXT_STEPS (32792d2)
+    /**
+     * PLAYTEST_2 B5.2: suma efectelor de trait pe fază a unei echipe (seria, signature, pregătirea, greed; după
+     * phaseEffectScale) se plafonează la ±atât, înainte să intre în PlayerStr. ~6 puncte de OVR; la fel în Bo1/Bo3/Bo5.
+     */
+    teamPhaseEffectCap: 0.6, // tunable (PLAYTEST_2 B5, decizia userului 22 dec)
 
     // ─── Faza 1, §5.3 (NEXT_STEPS 3a): efectele de resurse în meci (doar la resourceDemand ≥ 4 / ≤ 2) ───
     /** Lane: weakside_ready pe un campion cu cerere ≤ weaksideMax, matchup pierdut: termenul × (1 − shield). */
