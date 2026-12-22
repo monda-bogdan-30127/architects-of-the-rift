@@ -622,7 +622,10 @@ export default function DraftPage() {
   const leftRp          = maxBudget - usedBudget;
   const allRolesFilled  = roleOrder.every((r) => selectedPlayers[r]);
   const overImportLimit = importCount > MAX_IMPORTS;
-  const isReadyDisabled = !allRolesFilled || leftRp < 0 || overImportLimit;
+  // GAME_SETUP §5: cu Budget Off, RP-ul nu mai blochează READY (importurile da).
+  const budgetOn        = setupChoices?.budget !== false;
+  const isOverBudget    = budgetOn && leftRp < 0;
+  const isReadyDisabled = !allRolesFilled || isOverBudget || overImportLimit;
   const importLimitText = `Import limit reached (${MAX_IMPORTS}/${MAX_IMPORTS}): at least ${5 - MAX_IMPORTS} players must be from ${region.toUpperCase()}`;
 
   // ── Preview data ───────────────────────────────────────────────────────────
@@ -1205,7 +1208,8 @@ export default function DraftPage() {
       <PlayerSelectionBar
         selectedPlayers={selectedPlayers}
         leftRp={leftRp}
-        isOverBudget={leftRp < 0}
+        isOverBudget={isOverBudget}
+        usedRp={budgetOn ? null : usedBudget}
         importCount={leagueRegion ? importCount : null}
         maxImports={MAX_IMPORTS}
         blockedReason={overImportLimit ? `Too many imports (${importCount}/${MAX_IMPORTS}): at least ${5 - MAX_IMPORTS} players must be from ${region.toUpperCase()}` : null}

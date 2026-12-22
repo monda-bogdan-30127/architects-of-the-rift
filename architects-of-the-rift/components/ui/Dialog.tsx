@@ -17,6 +17,8 @@ type DialogProps = {
   secondaryDisabled?: boolean;
   /** ONBOARDING §3: ancora unui sfat pe butonul principal (`data-coach`). */
   coach?: string;
+  /** GAME_SETUP §4: conținut sub descriere (ex. rosterul curent). */
+  children?: React.ReactNode;
 };
 
 export default function Dialog({
@@ -31,6 +33,7 @@ export default function Dialog({
   primaryDisabled = false,
   secondaryDisabled = false,
   coach,
+  children,
 }: DialogProps) {
   useEffect(() => {
     if (!open) return;
@@ -112,6 +115,7 @@ export default function Dialog({
           >
             {description}
           </p>
+          {children}
         </div>
 
         <div className="flex items-start justify-center gap-[32px] self-stretch">

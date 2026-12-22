@@ -20,7 +20,7 @@ import { setTipsEnabled } from "@/app/utils/onboardingStorage";
  * Opțiunile care nu sunt încă în joc nu apar (GAME_SETUP §10: fiecare intră cu pasul ei). Un grup cu o singură
  * opțiune disponibilă nu se afișează, iar un preset apare doar dacă toate alegerile lui sunt disponibile.
  */
-const AVAILABLE = { hard: false, current: false, budgetOff: false, custom: false };
+const AVAILABLE = { hard: false, current: true, budgetOff: true, custom: false };
 
 type Option<T> = { value: T; label: string; description: string; available: boolean };
 

@@ -19,6 +19,8 @@ type Props = {
   maxImports?: number;
   /** Motivul pentru care Ready e dezactivat în afară de roluri / buget (ex. prea multe importuri). */
   blockedReason?: string | null;
+  /** GAME_SETUP §5: Budget Off — bara arată RP-ul folosit, fără limită. */
+  usedRp?: number | null;
 };
 
 // TEAM_FIT_LIVE §2: unde stă panoul Team Fit — „column” (lângă sloturi) sau „strip” (bandă deasupra sloturilor).
@@ -44,6 +46,7 @@ export default function PlayerSelectionBar({
   importCount = null,
   maxImports = 2,
   blockedReason = null,
+  usedRp = null,
 }: Props) {
   const allRolesFilled = roleOrder.every((role) => selectedPlayers[role]);
   const isReadyDisabled = !allRolesFilled || isOverBudget || Boolean(blockedReason);
@@ -145,17 +148,26 @@ export default function PlayerSelectionBar({
             </p>
           </div>
         )}
-        <div className="flex flex-col items-start gap-[4px]" data-coach="left-rp">
-          <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
-            LEFT RP <InfoTip term="roster-points" size={11} />
-          </p>
-          <p
-            className={`h3 ${leftRp < 0 ? "text-red-500" : "text-[var(--text-highlight)]"
-              }`}
-          >
-            {leftRp}
-          </p>
-        </div>
+        {usedRp !== null ? (
+          <div className="flex flex-col items-start gap-[4px]" data-coach="left-rp" data-budget-off>
+            <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
+              RP USED <InfoTip term="roster-points" size={11} />
+            </p>
+            <p className="h3 text-[var(--text-highlight)]">{usedRp}</p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-start gap-[4px]" data-coach="left-rp">
+            <p className="label flex items-center gap-[4px] text-[var(--text-primary)]">
+              LEFT RP <InfoTip term="roster-points" size={11} />
+            </p>
+            <p
+              className={`h3 ${leftRp < 0 ? "text-red-500" : "text-[var(--text-highlight)]"
+                }`}
+            >
+              {leftRp}
+            </p>
+          </div>
+        )}
 
         <span title={blockedReason ?? undefined}>
           <Button variant="main" onClick={onReady} disabled={isReadyDisabled}>

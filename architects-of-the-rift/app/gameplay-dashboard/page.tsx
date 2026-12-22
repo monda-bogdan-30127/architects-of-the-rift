@@ -45,6 +45,7 @@ import {
 import { PLAYOFF_CHAMPION_KEY, PLAYOFF_MVP_KEY } from "@/app/utils/playoffStorage";
 import { readJson, SAVE_KEY } from "@/app/draft-engine/draftEngine";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
+import { describeGameSettings, getGameSettings } from "@/app/utils/gameSettings";
 import type { FinalsMvpResult } from "@/app/utils/playoffTypes";
 
 // GAME_SETUP §2: un singur tip de salvare, cel din draftTypes.
@@ -77,6 +78,8 @@ export default function GameplayDashboardPage() {
 
   const standingsRegion = save?.region ?? controlledTeam?.region ?? "lck";
   const controlledTeamSlug = save?.controlledTeamSlug ?? "";
+  // GAME_SETUP §7: setările carierei, discret în antet (nimic în jocul implicit).
+  const settingsLine = save ? describeGameSettings(getGameSettings(save)) : null;
 
   // PLAYTEST_1_FIXES §7: split-ul curent („Winter 2027”) și formatul lui (programul îl hotărăște la prima deschidere;
   // efectele copiilor rulează înaintea celui de aici, deci marcajul e deja scris).
@@ -215,6 +218,11 @@ export default function GameplayDashboardPage() {
             <div className="flex items-center gap-[12px]">
               <span className="min-w-0 truncate">{formatSummary}</span>
               <FormatDetails lines={formatLines} />
+              {settingsLine && (
+                <span className="ml-auto shrink-0 text-[var(--text-muted)]" data-game-settings>
+                  {settingsLine}
+                </span>
+              )}
             </div>
           }
         />

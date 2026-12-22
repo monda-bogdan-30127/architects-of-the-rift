@@ -12,6 +12,8 @@ import PageContainer from "@/components/ui/PageContainer";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { invalidateStorageCache } from "@/app/utils/storageCache";
+import { describeGameSettings, getGameSettings } from "@/app/utils/gameSettings";
+import type { DraftSave } from "@/app/draft-engine/draftTypes";
 
 const SAVE_KEY = "rift-draft-save";
 const SERIES_SAVE_KEY = "rift-series-state";
@@ -27,7 +29,10 @@ export default function HomePage() {
   const hasSaveFile = Boolean(useStoredString(SAVE_KEY));
   // DRAFT_LOCK §2.2: o serie în curs — CONTINUE duce direct în ea; NEW GAME o șterge (seria activă).
   const lockedSeries = useLockedSeries();
-  const controlledSlug = useStoredJson<{ controlledTeamSlug?: string }>(SAVE_KEY)?.controlledTeamSlug ?? null;
+  const storedSave = useStoredJson<Pick<DraftSave, "controlledTeamSlug" | "settings">>(SAVE_KEY);
+  const controlledSlug = storedSave?.controlledTeamSlug ?? null;
+  // GAME_SETUP §7: „Hard · Budget off” sub CONTINUE (nimic în jocul implicit).
+  const settingsLine = storedSave ? describeGameSettings(getGameSettings(storedSave)) : null;
   const seriesLine = (() => {
     if (!lockedSeries) return null;
     const abbreviation = (slug: string) => teams.find((team) => team.slug === slug)?.abbreviation ?? slug.toUpperCase();
@@ -337,6 +342,11 @@ export default function HomePage() {
                       CONTINUE
                     </Button>
                   </div>
+                  {hasSaveFile && settingsLine && (
+                    <p className="body-small mt-[8px] text-[var(--text-muted)]" data-game-settings>
+                      {settingsLine}
+                    </p>
+                  )}
                   {seriesLine && (
                     <p className="body-small mt-[8px] text-[var(--text-secondary)]" data-series-in-progress>
                       {seriesLine}
