@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import InfoTip from "@/components/ui/InfoTip";
 import SetupLayout from "@/components/ui/SetupLayout";
 import useSetupChoices from "@/app/hooks/useSetupChoices";
 import {
@@ -27,12 +28,15 @@ type Option<T> = { value: T; label: string; description: string; available: bool
 type Group<K extends "draftDetail" | "team" | "rosterMode" | "budget"> = {
   key: K;
   title: string;
+  /** Termenul din glosar („ⓘ” lângă titlu). */
+  term?: string;
   options: Option<SetupChoices[K]>[];
 };
 
 const DRAFT_GROUP: Group<"draftDetail"> = {
   key: "draftDetail",
   title: "Draft detail",
+  term: "draft-detail",
   options: [
     { value: "medium", label: "Medium", description: "Full champion details in the draft: what each pick offers, needs and counters.", available: true },
     { value: "hard", label: "Hard", description: "Only champion names and roles. You judge the picks; the post-game report shows what worked.", available: AVAILABLE.hard },
@@ -42,6 +46,7 @@ const DRAFT_GROUP: Group<"draftDetail"> = {
 const TEAM_GROUP: Group<"team"> = {
   key: "team",
   title: "Team",
+  term: "created-team",
   options: [
     { value: "existing", label: "Existing", description: "Take over one of the league's teams.", available: true },
     { value: "custom", label: "Create your own", description: "Found a new team. It joins the league as an extra team.", available: AVAILABLE.custom },
@@ -60,6 +65,7 @@ const ROSTER_GROUP: Group<"rosterMode"> = {
 const BUDGET_GROUP: Group<"budget"> = {
   key: "budget",
   title: "Budget",
+  term: "roster-points",
   options: [
     { value: true, label: "On", description: "Your roster must fit the region's roster-point budget.", available: true },
     { value: false, label: "Off", description: "No roster-point limit for your team. The import limit still applies.", available: AVAILABLE.budgetOff },
@@ -135,10 +141,12 @@ export default function NewGamePage() {
   const renderGroup = <K extends "draftDetail" | "team" | "rosterMode" | "budget">(group: Group<K>) => {
     const options = group.options.filter((option) => option.available);
     if (options.length < 2) return null;
+    const term = group.term;
     return (
       <section key={group.key} className="flex flex-col gap-[8px]">
-        <p className="label" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
+        <p className="label flex items-center gap-[6px]" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
           {group.title}
+          {term && <InfoTip term={term} size={12} />}
         </p>
         <div className="flex gap-[12px]">
           {options.map((option) => (
@@ -164,8 +172,9 @@ export default function NewGamePage() {
       <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-[24px]" data-game-setup>
         <section className="flex flex-col gap-[8px]">
           <div className="flex items-baseline justify-between">
-            <p className="label" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
+            <p className="label flex items-center gap-[6px]" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
               Preset
+              <InfoTip term="game-setup" size={12} />
             </p>
             {!activePreset && (
               <span className="label" style={{ color: "var(--text-highlight)", letterSpacing: "0.12em" }} data-preset-custom>

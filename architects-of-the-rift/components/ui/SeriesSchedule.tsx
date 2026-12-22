@@ -4,6 +4,7 @@ import TeamLogo from "@/components/ui/TeamLogo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import InfoTip from "@/components/ui/InfoTip";
 import { getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import {
@@ -422,7 +423,9 @@ function ByeRow({ round, team, regionLabel }: { round: number; team: Team; regio
     >
       <div className="flex min-h-[64px] items-center justify-center gap-[16px] px-[24px] py-[12px]">
         <TeamLogo team={team} size={28} />
-        <p className="label text-[var(--text-secondary)]">{team.abbreviation} · Bye this round</p>
+        <p className="label flex items-center gap-[6px] text-[var(--text-secondary)]">
+          {team.abbreviation} · Bye this round <InfoTip term="bye" size={11} />
+        </p>
       </div>
       <div className="flex items-center justify-between bg-[rgba(255,255,255,0.02)] px-[16px] py-[8px]">
         <p className="label text-[var(--primary)]">{regionLabel}</p>

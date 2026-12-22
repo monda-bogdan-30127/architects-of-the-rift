@@ -22,20 +22,21 @@ export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
     {
       anchor: "team-grid",
       title: "Choose a team",
-      text: "Pick the team you will manage. Next you build its starting five, so the current roster is only a starting point.",
+      text: "Pick the team you will manage. Depending on your game setup, you then draft its starting five or start with its real lineup.",
+      terms: ["game-setup"],
     },
   ]),
   tip("build-roster", [
     {
       anchor: "player-table",
       title: "Build your roster",
-      text: "Pick one player for each role. Taking a player from another team swaps them with your player in that role. Hover a player to preview their traits and champion pool.",
-      terms: ["traits", "ovr"],
+      text: "Pick one player for each role. Taking a player from another team swaps them with your player in that role (a created team's rivals sign a free agent instead). Hover a player to preview their traits and champion pool.",
+      terms: ["traits", "ovr", "created-team"],
     },
     {
       anchor: "left-rp",
       title: "Roster Points",
-      text: "Every player costs Roster Points. Your five starters must fit in the budget, so a star in one role means saving in another.",
+      text: "Every player costs Roster Points. With the budget on, your five starters must fit in it, so a star in one role means saving in another.",
       terms: ["roster-points"],
     },
     {
