@@ -3,6 +3,7 @@
 import { readStorageItem } from "@/app/utils/safeStorage";
 
 import TeamLogo from "@/components/ui/TeamLogo";
+import { getCustomTeamAccent } from "@/app/data/teamRegistry";
 import { useEffect, useMemo, useState } from "react";
 import { getLeagueFormat, type SplitFormatMode } from "@/app/data/leagueFormats";
 import { buildRoundRobinSchedule, buildStandings, type SeriesState } from "@/app/utils/leagueBracket";
@@ -143,6 +144,8 @@ export default function RegionalStandings({ region }: Props) {
             {standings.map((team, index) => {
               const rank = index + 1;
               const accent = getRankAccent(rank);
+              // GAME_SETUP R1: dunga în culoarea echipei create, pe marginea din stânga a rândului.
+              const teamAccent = getCustomTeamAccent(team);
               const animDelay = `${0.04 + index * 0.025}s`;
 
               return (
@@ -157,6 +160,7 @@ export default function RegionalStandings({ region }: Props) {
                 )}
                 <TeamRosterLink slug={team.slug} title={`Open ${team.abbreviation} roster`} className="block">
                 <div
+                  data-team-accent={teamAccent ? "" : undefined}
                   className={`standings-row flex items-center gap-[8px] ${
                     mounted ? "standings-anim" : ""
                   }`}
@@ -167,7 +171,7 @@ export default function RegionalStandings({ region }: Props) {
                     background: accent
                       ? `linear-gradient(90deg, ${accent.color}10 0%, transparent 60%)`
                       : "transparent",
-                    boxShadow: "none",
+                    boxShadow: teamAccent ? `inset 3px 0 0 ${teamAccent}` : "none",
                     animation: mounted
                       ? `standings-fade-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) ${animDelay} both`
                       : undefined,

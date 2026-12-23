@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import TeamLogo from "@/components/ui/TeamLogo";
+import { getCustomTeamAccent } from "@/app/data/teamRegistry";
 import { CompIdentityIndicator, CompositionWarnings, TeamAttributesPanel } from "@/components/ui/DraftInsights";
 import InfoTip from "@/components/ui/InfoTip";
 import type { IdentitySummary, TeamAttributes } from "@/app/draft-engine/draftInsights";
@@ -130,7 +131,12 @@ export default function SidebarPanel({
               transition: "color 0.2s",
             }}
           >
-            {team.abbreviation}
+            {/* GAME_SETUP R1: abrevierea echipei create, subliniată cu culoarea ei. */}
+            {getCustomTeamAccent(team) ? (
+              <span style={{ borderBottom: `3px solid ${getCustomTeamAccent(team)}`, paddingBottom: 1 }} data-team-accent>{team.abbreviation}</span>
+            ) : (
+              team.abbreviation
+            )}
           </div>
           <div
             className="body-small"

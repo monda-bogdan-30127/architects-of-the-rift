@@ -92,6 +92,15 @@ export const getTeamById = (id: string | null | undefined): Team | undefined => 
 /** Echipa după id sau slug (unele locuri le amestecă; la echipele de azi sunt egale). */
 export const findTeam = (key: string | null | undefined): Team | undefined => getTeamBySlug(key) ?? getTeamById(key);
 
+/**
+ * GAME_SETUP R1 — culoarea echipei create, ca accent (clasament, program, draft), și când echipa are logo încărcat.
+ * Merge și pe obiecte copiate parțial (doar `slug` sau doar `logo`). `undefined` pentru celelalte echipe.
+ */
+export function getCustomTeamAccent(team: { slug?: string; id?: string; logo?: string } | null | undefined): string | undefined {
+  if (!team || (team.slug !== CUSTOM_TEAM_ID && team.id !== CUSTOM_TEAM_ID && team.logo !== CUSTOM_TEAM_LOGO)) return undefined;
+  return getTeamBySlug(CUSTOM_TEAM_ID)?.color;
+}
+
 /** Echipele unei regiuni, în ordinea din ligă (`sortOrder`). */
 export const getRegionTeams = (region: string): Team[] =>
   getTeams()

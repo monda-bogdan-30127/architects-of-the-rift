@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import InfoTip from "@/components/ui/InfoTip";
-import { getTeams } from "@/app/data/teamRegistry";
+import { getCustomTeamAccent, getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import {
   createInitialSeries,
@@ -243,6 +243,11 @@ export function SeriesCard({
     if (!result) return {};
     return result.winnerTeamSlug === team.slug ? { fontWeight: 700 } : { opacity: LOSER_OPACITY };
   };
+  // GAME_SETUP R1: abrevierea echipei create, subliniată cu culoarea ei.
+  const abbreviationStyle = (team: Team): React.CSSProperties => {
+    const accent = getCustomTeamAccent(team);
+    return accent ? { ...sideStyle(team), borderBottom: `3px solid ${accent}`, paddingBottom: 2 } : sideStyle(team);
+  };
   const logoStyle = (team: Team): React.CSSProperties =>
     result && result.winnerTeamSlug !== team.slug ? { opacity: LOSER_OPACITY } : {};
 
@@ -284,7 +289,7 @@ export function SeriesCard({
         <div className="flex w-full items-center justify-center">
           <div className="flex items-center justify-center gap-[24px]">
             <div className="flex items-center gap-[16px]">
-              <p className="label text-[var(--text-primary)]" style={sideStyle(leftTeam)}>
+              <p className="label text-[var(--text-primary)]" style={abbreviationStyle(leftTeam)} data-team-accent={getCustomTeamAccent(leftTeam) ? "" : undefined}>
                 {leftTeam.abbreviation}
               </p>
               {teamTags && <RegionTag region={teamTags.left} />}
@@ -320,7 +325,7 @@ export function SeriesCard({
               </span>
 
               {teamTags && <RegionTag region={teamTags.right} />}
-              <p className="label text-[var(--text-primary)]" style={sideStyle(rightTeam)}>
+              <p className="label text-[var(--text-primary)]" style={abbreviationStyle(rightTeam)} data-team-accent={getCustomTeamAccent(rightTeam) ? "" : undefined}>
                 {rightTeam.abbreviation}
               </p>
             </div>
