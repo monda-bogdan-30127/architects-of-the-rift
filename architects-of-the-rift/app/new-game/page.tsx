@@ -168,8 +168,9 @@ export default function NewGamePage() {
   const groups = [renderGroup(DRAFT_GROUP), renderGroup(TEAM_GROUP), renderGroup(ROSTER_GROUP), renderGroup(BUDGET_GROUP)];
 
   return (
-    <SetupLayout onBack={() => router.push("/")} title="Game Setup">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-[24px]" data-game-setup>
+    <SetupLayout onBack={() => router.push("/")} title="Game Setup" contentGap={16} bottomInset={16}>
+      {/* GAME_SETUP R2: totul, cu CONTINUE, încape la 1280×720 (gap-uri mai mici, Tips și CONTINUE pe același rând). */}
+      <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-[12px]" data-game-setup>
         <section className="flex flex-col gap-[8px]">
           <div className="flex items-baseline justify-between">
             <p className="label flex items-center gap-[6px]" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
@@ -196,15 +197,16 @@ export default function NewGamePage() {
         </section>
 
         {/* Cele patru grupuri pe două coloane: totul încape la 1280×800. */}
-        <div className="grid grid-cols-2 gap-x-[24px] gap-y-[20px]">{groups}</div>
+        <div className="grid grid-cols-2 gap-x-[24px] gap-y-[12px]">{groups}</div>
 
-        <section className="flex items-center justify-between rounded-[12px] px-[16px] py-[12px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}>
+        <div className="flex items-center gap-[24px]">
+        <section className="flex flex-1 items-center justify-between gap-[16px] rounded-[12px] px-[16px] py-[10px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}>
           <div className="flex flex-col gap-[2px]">
             <span className="label" style={{ color: "var(--text-primary)", letterSpacing: "0.06em" }}>
               Tips
             </span>
             <span className="body-small" style={{ color: "var(--text-secondary)" }}>
-              Short guides on screen during your first season. You can show them again from Help.
+              On-screen guides in your first season. Show them again from Help.
             </span>
           </div>
           <div className="flex gap-[4px] rounded-[8px] p-[3px]" style={{ background: "var(--bg-surface)" }} role="radiogroup" aria-label="Tips">
@@ -228,13 +230,14 @@ export default function NewGamePage() {
           </div>
         </section>
 
-        <div className="flex flex-col items-center gap-[8px]">
+        <div className="flex shrink-0 items-center gap-[16px]">
+          <p className="body-small w-[170px] text-right" style={{ color: "var(--text-muted)" }}>
+            These settings can&apos;t be changed later.
+          </p>
           <Button onClick={handleContinue} className="w-[200px]">
             CONTINUE
           </Button>
-          <p className="body-small" style={{ color: "var(--text-muted)" }}>
-            These settings can&apos;t be changed later.
-          </p>
+        </div>
         </div>
       </div>
     </SetupLayout>
