@@ -15,7 +15,7 @@
     "test:team-scouting": "npx tsx scripts/team-scouting.ts",
     "test:glossary-links": "npx tsx scripts/glossary-links.ts",
     "test:team-attributes": "npx tsx scripts/team-attributes.ts",
-    "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players && npm run test:international-formats && npm run test:qualification-race && npm run test:synced-view && npm run test:team-scouting && npm run test:glossary-links && npm run test:commit-journal && npm run test:archive-compaction && npm run test:game-setup",
+    "check": "tsc --noEmit && npm run lint && npm run validate:matchups && npm run validate:players && npm run test:international-formats && npm run test:qualification-race && npm run test:synced-view && npm run test:team-scouting && npm run test:glossary-links && npm run test:commit-journal && npm run test:archive-compaction && npm run test:game-setup && npm run test:champion-phase-power",
     "test": "tsx scripts/test.ts",
     "baselines:update": "tsx scripts/test.ts --update",
     "knip": "knip",
@@ -25,7 +25,8 @@
     "champions:new": "node scripts/fetch-new-player-champions.mjs",
     "test:commit-journal": "npx tsx scripts/commit-journal.ts",
     "test:archive-compaction": "npx tsx scripts/archive-compaction.ts",
-    "test:game-setup": "npx tsx scripts/game-setup.ts"
+    "test:game-setup": "npx tsx scripts/game-setup.ts",
+    "test:champion-phase-power": "npx tsx scripts/champion-phase-power.ts"
   },
   "dependencies": {
     "flag-icons": "^7.2.3",

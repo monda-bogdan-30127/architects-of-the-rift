@@ -995,6 +995,34 @@ export const DRAFT_THINKING_CONFIG = {
      */
     replacementLevelGap: 10, // tunable (GAME_SETUP §6.4, decizia userului 22 dec)
   },
+  /**
+   * PLAYTEST_2 B6: puterea campionului pe fază (`scaling[faza].power`, `deriveChampionRoleProfile`), singurul punct de
+   * calcul, citit de draft și de simulare. raw = clamp(medie([cele mai mari `topN` valori din lista fazei (offers × 2;
+   * lanePressure = valoarea derivată, 0–10), constanta fazei])); putere = clamp(offset + scale × raw, powerMin, 10).
+   * Maparea liniară păstrează media și abaterea pe toate perechile campion–rol de dinainte de B6 (`target`), deci se
+   * schimbă doar cine e puternic, nu cât cântărește puterea. `scale` / `offset` se recalculează cu
+   * `npx tsx scripts/champion-phase-power.ts --fit` când se schimbă datele; `npm run check` verifică `target` în ±0,05.
+   */
+  championPhasePower: {
+    topN: 3, // tunable (B6, decizia după pasul 1: N = 2 urcă prea sus campionii cu 2 atribute, N = 4 penalizează specialiștii)
+    constant: { early: 4, mid: 5, late: 5 }, // frozen: constantele formulei de dinainte de B6
+    /** Minimul după mapare. */
+    powerMin: 0, // tunable (B6)
+    lists: {
+      early: ["lanePressure", "earlyPrio", "engage", "dive", "pick", "burstDamage", "roamPressure", "poke", "sideLanePressure", "waveclear"],
+      mid: [
+        "engage", "pick", "burstDamage", "waveclear", "zoneControl", "objectiveControl", "followUp", "reliableCC", "sustainedDamage", "frontline",
+        "roamPressure", "poke", "siege", "sideLanePressure", "peel", "disengage", "backlineAccess", "globalPressure",
+      ],
+      late: [
+        "scaling", "sustainedDamage", "zoneControl", "frontline", "peel", "antiDive", "reliableCC", "followUp", "burstDamage", "siege",
+        "sideLanePressure", "disengage", "sustain", "antiCC", "antiTank", "backlineAccess",
+      ],
+    }, // tunable (B6, decizia după pasul 1: fiecare din cele 25 de atribute în cel puțin o fază)
+    /** Media și abaterea (populație) pe cele 224 de perechi, cu formula de dinainte de B6 (main 253743f). */
+    target: { early: { mean: 2.3223, sd: 1.1649 }, mid: { mean: 2.5393, sd: 1.425 }, late: { mean: 3.0134, sd: 1.4477 } }, // frozen (B6)
+    normalization: { early: { scale: 0.6557, offset: -0.8553 }, mid: { scale: 1.5656, offset: -7.9244 }, late: { scale: 1.1546, offset: -4.1528 } }, // tunable: din --fit
+  },
   /** GAME_FLOW_CONSISTENCY §1: durata jocului din `flow` (doar afișare: nu intră în notă și nici înapoi în simulare). */
   gameFlow: {
     /** Centrul duratei pe flow, în minute. */

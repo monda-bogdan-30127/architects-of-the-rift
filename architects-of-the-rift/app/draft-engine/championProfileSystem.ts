@@ -3,6 +3,7 @@ import type { Champion, ChampionRoleProfile, ChampionSynergyRule, Role } from "@
 import type { CompAttribute } from "@/app/types/compAttributes";
 import { getChampionStatsForRole } from "./championRoleStatsSystem";
 import { getNeeds, getOffers, getWeaknesses } from "./championRoleAttributes";
+import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 
 const clamp = (value: number, min = 0, max = 10) => Math.max(min, Math.min(max, value));
 const avg = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
@@ -41,6 +42,26 @@ function lanePressureValue(champion: Champion, role: Role) {
     default:
       return 5;
   }
+}
+
+type ChampionPhase = "early" | "mid" | "late";
+
+/** PLAYTEST_2 B6: puterea brută pe fază, înainte de normalizare (media celor mai mari N atribute din lista fazei).
+ *  `champion` are deja atributele rolului (`withRoleAttributes`). */
+function rawPhasePower(champion: Champion, role: Role, phase: ChampionPhase) {
+  const CFG = DRAFT_THINKING_CONFIG.championPhasePower;
+  const lanePressure = lanePressureValue(champion, role);
+  const values = (CFG.lists[phase] as readonly string[])
+    .map((type) => (type === "lanePressure" ? lanePressure : offer(champion, type as CompAttribute) * 2))
+    .sort((a, b) => b - a);
+  return clamp(avg([...values.slice(0, CFG.topN), CFG.constant[phase]]));
+}
+
+/** Puterea pe fază normalizată (`championPhasePower.normalization`): aceeași medie și abatere ca înainte de B6. */
+function championPhasePower(champion: Champion, role: Role, phase: ChampionPhase) {
+  const { normalization, powerMin } = DRAFT_THINKING_CONFIG.championPhasePower;
+  const { scale, offset } = normalization[phase];
+  return clamp(offset + scale * rawPhasePower(champion, role, phase), powerMin, 10);
 }
 
 function toTags(champion: Champion, role: Role): ChampionTag[] {
@@ -197,9 +218,9 @@ function deriveChampionRoleProfile(champion: Champion, role: Role): ChampionRole
       antiDiveThreat: clamp(avg([antiDive, peel, offer(champion, "disengage") * 2])),
     },
     scaling: {
-      early: { power: clamp(avg([lanePressure, engage, dive, 4])), execution: clamp(4 + executionLoad * 1.1) },
-      mid: { power: clamp(avg([engage, pick, baseDamageBurst, waveclear, 5])), execution: clamp(4.5 + executionLoad * 1.15) },
-      late: { power: clamp(avg([scaling, baseDamageDps, pick, 5])), execution: clamp(5 + executionLoad * 1.2) },
+      early: { power: championPhasePower(champion, role, "early"), execution: clamp(4 + executionLoad * 1.1) },
+      mid: { power: championPhasePower(champion, role, "mid"), execution: clamp(4.5 + executionLoad * 1.15) },
+      late: { power: championPhasePower(champion, role, "late"), execution: clamp(5 + executionLoad * 1.2) },
     },
     phaseIdentity: {
       earlyRole: role === "adc" ? "secondary-carry" : role === "support" ? "utility" : "carry",
@@ -343,4 +364,9 @@ export function getChampionRoleProfile(champion: Champion | null, requestedRole?
     byRole.set(role, profile);
   }
   return profile;
+}
+
+/** Puterea brută pe fază (B6), înainte de normalizare: pentru `scripts/champion-phase-power.ts`. */
+export function getRawChampionPhasePower(champion: Champion, role: Role, phase: ChampionPhase) {
+  return rawPhasePower(withRoleAttributes(champion, role), role, phase);
 }
