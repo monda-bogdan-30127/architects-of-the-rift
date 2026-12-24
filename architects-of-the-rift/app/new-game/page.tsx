@@ -33,6 +33,8 @@ type Group<K extends GroupKey> = {
   /** Termenul din glosar („ⓘ” lângă titlu). */
   term?: string;
   options: Option<SetupChoices[K]>[];
+  /** Un link lângă titlu (LEAGUE_EDITOR §C.1: Player Creator). */
+  link?: { label: string; href: string };
 };
 
 const DRAFT_GROUP: Group<"draftDetail"> = {
@@ -78,6 +80,7 @@ const BUDGET_GROUP: Group<"budget"> = {
 const LEAGUE_ROSTERS_GROUP: Group<"leagueRosters"> = {
   key: "leagueRosters",
   title: "League rosters",
+  link: { label: "Player Creator", href: "/player-creator?from=setup" },
   options: [
     { value: "real", label: "Real", description: "Every team starts with its real roster.", available: true },
     { value: "custom", label: "Custom", description: "Edit every team's roster before the season starts.", available: AVAILABLE.leagueEditor },
@@ -161,6 +164,17 @@ export default function NewGamePage() {
         <p className="label flex items-center gap-[6px]" style={{ color: "var(--text-muted)", letterSpacing: "0.12em" }}>
           {group.title}
           {term && <InfoTip term={term} size={12} />}
+          {group.link && (
+            <button
+              type="button"
+              onClick={() => router.push(group.link!.href)}
+              className="label ml-auto"
+              style={{ color: "var(--primary)", letterSpacing: "0.08em" }}
+              data-setup-link={group.key}
+            >
+              {group.link.label} →
+            </button>
+          )}
         </p>
         <div className="flex flex-1 flex-col gap-[4px]">
           {options.map((option) => (

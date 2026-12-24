@@ -68,6 +68,18 @@ export const getMetaDampeningFactor = (metaPriority: number): number => {
   return 0.6 + 0.4 * normalized;
 };
 
+// ─── LEAGUE_EDITOR §C.2: jucătorii creați ────────────────────────────────────
+
+/**
+ * Gradele alese în Player Creator intră în același tabel ca ale jucătorilor reali (id-urile `custom-…` nu se suprapun),
+ * fără plafonarea după OVR. `null` le scoate.
+ */
+export function registerCustomMasteries(playerId: string, grades: Record<string, ChampionMasteryGrade> | null) {
+  if (!playerId.startsWith("custom-")) throw new Error(`registerCustomMasteries: ${playerId} nu e un jucător creat`);
+  if (grades) championMasteryOverrides[playerId] = { ...grades };
+  else delete championMasteryOverrides[playerId];
+}
+
 // ─── Override detection ──────────────────────────────────────────────────────
 
 export const hasMasteryOverride = (playerId: string): boolean =>

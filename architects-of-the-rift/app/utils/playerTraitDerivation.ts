@@ -498,8 +498,10 @@ export function assignPlayerTraitsAgainstReference(
   newcomers: Player[],
   reference: Player[],
   overrides: Record<string, TraitOverride | undefined>,
+  /** LEAGUE_EDITOR §C.4: false = o atribuire de probă (formularul Player Creator), care nu se reface la schimbarea gradelor. */
+  remember = true,
 ) {
-  lastReferenceAssignment = { newcomers, reference, overrides };
+  if (remember) lastReferenceAssignment = { newcomers, reference, overrides };
   const manual = manualTraitIds(overrides);
   const derived = deriveLeagueTraitMap(reference, overrides);
   const bars = referenceBars(reference, derived);

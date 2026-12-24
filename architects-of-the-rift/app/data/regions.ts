@@ -74,6 +74,9 @@ const REGION_HOME_COUNTRIES: Record<LeagueRegion, ReadonlySet<string>> = {
   lcs: new Set(["US", "CA", "AU", "NZ", ...LATAM]),
 };
 
+/** LEAGUE_EDITOR §C.2: codurile de țară pe care le știe regula de import (pentru formularul Player Creator). */
+export const getRegionCountryCodes = (): string[] => [...new Set(Object.values(REGION_HOME_COUNTRIES).flatMap((set) => [...set]))];
+
 export function isLeagueRegion(value: string): value is LeagueRegion {
   return (LEAGUE_REGIONS as readonly string[]).includes(value);
 }

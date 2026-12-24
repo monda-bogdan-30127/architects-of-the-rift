@@ -59,29 +59,46 @@ function loadImage(url: string): Promise<HTMLImageElement> {
  * Fișierul ales → data URL WebP de cel mult LOGO_MAX_CHARS caractere. Încearcă calități descrescătoare, apoi
  * dimensiuni mai mici. Aruncă cu un mesaj pentru user dacă fișierul nu e acceptat sau nu încape.
  */
-export async function processLogoFile(file: File): Promise<string> {
+export const processLogoFile = (file: File): Promise<string> =>
+  processImageFile(file, { sides: [LOGO_MAX_SIZE, 192, 128], maxChars: LOGO_MAX_CHARS, tooDetailed: "Try a simpler logo." });
+
+/**
+ * Comun pentru logo (fără deformare, latura cea mai mare ≤ `sides[i]`) și poza jucătorului creat (`square`: decupată
+ * pe centru, exact `sides[i]`×`sides[i]`, LEAGUE_EDITOR §C.2).
+ */
+export async function processImageFile(
+  file: File,
+  { sides, maxChars, square = false, tooDetailed }: { sides: number[]; maxChars: number; square?: boolean; tooDetailed: string },
+): Promise<string> {
   if (!LOGO_ACCEPT.split(",").includes(file.type)) throw new Error("Use a PNG, JPG, WebP or SVG image.");
   if (file.size > LOGO_MAX_FILE_BYTES) throw new Error("The image is larger than 5 MB.");
   const url = URL.createObjectURL(file);
   try {
     const image = await loadImage(url);
-    const width = image.naturalWidth || LOGO_MAX_SIZE;
-    const height = image.naturalHeight || LOGO_MAX_SIZE;
-    for (const maxSide of [LOGO_MAX_SIZE, 192, 128]) {
-      const scale = Math.min(1, maxSide / Math.max(width, height));
+    const width = image.naturalWidth || sides[0];
+    const height = image.naturalHeight || sides[0];
+    for (const maxSide of sides) {
       const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
       const context = canvas.getContext("2d");
       if (!context) throw new Error("The image could not be processed.");
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      if (square) {
+        const crop = Math.min(width, height);
+        canvas.width = maxSide;
+        canvas.height = maxSide;
+        context.drawImage(image, (width - crop) / 2, (height - crop) / 2, crop, crop, 0, 0, maxSide, maxSide);
+      } else {
+        const scale = Math.min(1, maxSide / Math.max(width, height));
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      }
       for (const quality of [0.9, 0.8, 0.65, 0.5]) {
         const dataUrl = canvas.toDataURL("image/webp", quality);
         // Fără WebP (unele browsere scriu PNG): se acceptă dacă încape.
-        if (dataUrl.length <= LOGO_MAX_CHARS && dataUrl.startsWith("data:image/")) return dataUrl;
+        if (dataUrl.length <= maxChars && dataUrl.startsWith("data:image/")) return dataUrl;
       }
     }
-    throw new Error("The image is too detailed to store. Try a simpler logo.");
+    throw new Error(`The image is too detailed to store. ${tooDetailed}`);
   } finally {
     URL.revokeObjectURL(url);
   }

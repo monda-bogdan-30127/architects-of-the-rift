@@ -150,7 +150,7 @@ const deriveHiddenTraits = (role: Role, seed: PlayerSeed, primary: PlayerPrimary
 };
 
 
-const deriveLegacyStats = (profile: PlayerAdvancedProfile): PlayerStats => ({
+export const deriveLegacyStats = (profile: PlayerAdvancedProfile): PlayerStats => ({
   mec: clampStat100(profile.primary.mechanics * 0.50 + profile.primary.laning * 0.15 + profile.primary.positioning * 0.15 + profile.primary.skirmishing * 0.20),
   mac: clampStat100(profile.primary.mapAwareness * 0.34 + profile.primary.objectiveControl * 0.24 + profile.primary.rotationTiming * 0.24 + profile.primary.riskManagement * 0.18),
   tfg: clampStat100(profile.primary.teamfighting * 0.45 + profile.primary.skirmishing * 0.25 + profile.primary.positioning * 0.15 + profile.primary.playmakingBias * 0.15),
@@ -159,7 +159,7 @@ const deriveLegacyStats = (profile: PlayerAdvancedProfile): PlayerStats => ({
   iq: clampStat100(profile.primary.metaReadiness * 0.22 + profile.primary.mapAwareness * 0.20 + profile.primary.adaptability * 0.20 + profile.primary.championPoolSize * 0.12 + profile.primary.blindPickStrength * 0.12 + profile.primary.counterPickStrength * 0.14),
 });
 
-const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: string[]): PlayerAdvancedProfile => {
+export const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: string[]): PlayerAdvancedProfile => {
   const substats = deriveSubstats(role, seed, bestChampions);
   const primary = derivePrimaryStats(role, substats);
   const playstyle = derivePlaystyle(role, primary, substats, bestChampions);
@@ -176,7 +176,7 @@ const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: stri
   };
 };
 
-const createPlayer = (
+export const createPlayer = (
   base: Omit<Player, "rosterPoints" | "comfortChampions" | "championPool" | "stats" | "advancedProfile" | "traits"> & {
     seed: PlayerSeed;
     comfortChampions?: string[];

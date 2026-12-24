@@ -339,6 +339,13 @@ export default function HomePage() {
                   </div>
                 </div>
 
+                {/* LEAGUE_EDITOR §C.1: Player Creator, în locul lui EXIT */}
+                <div className={mounted ? "home-anim-5" : ""}>
+                  <Button variant="secondary" onClick={() => router.push("/player-creator")} className="w-full">
+                    PLAYER CREATOR
+                  </Button>
+                </div>
+
               </div>
             </div>
 
