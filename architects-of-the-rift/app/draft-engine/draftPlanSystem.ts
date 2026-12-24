@@ -21,7 +21,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import type { ActiveDraftSeries, DraftGameState, DraftSave, Side } from "./draftTypes";
 import { ROLE_ORDER } from "./draftTypes";
@@ -34,7 +34,6 @@ import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { getSeasonEnemyIdentityFactor } from "./seasonThreatSystem";
 import { getComboPartners, getPairDependency } from "./pairPriority";
 
-const playersById = new Map(players.map((p) => [p.id, p]));
 
 function clamp(v: number, min: number, max: number) {
   return Math.min(max, Math.max(min, v));
@@ -127,7 +126,7 @@ function getRosterFitForPlan(
   for (const role of ROLE_ORDER) {
     const playerId = roster[role];
     if (!playerId) continue;
-    const player = playersById.get(playerId);
+    const player = getPlayerById(playerId);
     if (!player) continue;
 
     // Check signature champions (best + comfort)
@@ -220,7 +219,7 @@ function getUserWeaknessBonus(
     const userPlayerId = userRoster[role];
     if (!userPlayerId) continue;
 
-    const userPlayer = playersById.get(userPlayerId);
+    const userPlayer = getPlayerById(userPlayerId);
     if (!userPlayer) continue;
 
     // Find user's worst champions by history

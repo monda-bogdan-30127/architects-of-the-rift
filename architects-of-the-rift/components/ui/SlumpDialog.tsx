@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Dialog from "@/components/ui/Dialog";
 import CoachMarks from "@/components/ui/CoachMarks";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { clearPendingSlump, readPendingSlump } from "@/app/draft-engine/playerSpiritStorage";
 import { canTalk, talkToPlayer } from "@/app/draft-engine/playerSpiritTalk";
 
@@ -38,7 +38,7 @@ export default function SlumpDialog() {
   }, []);
 
   if (!pending) return null;
-  const name = players.find((player) => player.id === pending.playerId)?.name ?? "A player";
+  const name = getPlayerById(pending.playerId)?.name ?? "A player";
   const talk = () => {
     clearPendingSlump();
     talkToPlayer(pending.playerId);

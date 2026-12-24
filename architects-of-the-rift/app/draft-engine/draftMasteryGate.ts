@@ -6,7 +6,7 @@
 //   - pool subțire: dacă jucătorul are prea puțini campioni pe rolul lui, gate-ul
 //     nu se aplică (date incomplete).
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { championsById } from "@/app/data/champions";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -16,7 +16,6 @@ import { canPickChampionIntoUniqueRoles, resolveRoleAssignments, type LockedRole
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 
 const MASTERY = DRAFT_THINKING_CONFIG.mastery;
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 const thinPoolCache = new Map<string, boolean>();
 const warnedThinPool = new Set<string>();
@@ -104,8 +103,8 @@ export function getReassignmentCheck(
     const fromRole = roleOf(before, championId);
     const toRole = roleOf(after, championId);
     if (!fromRole || !toRole || fromRole === toRole) continue;
-    const fromPlayer = roster[fromRole] ? playersById.get(roster[fromRole]!) ?? null : null;
-    const toPlayer = roster[toRole] ? playersById.get(roster[toRole]!) ?? null : null;
+    const fromPlayer = roster[fromRole] ? getPlayerById(roster[fromRole]!) ?? null : null;
+    const toPlayer = roster[toRole] ? getPlayerById(roster[toRole]!) ?? null : null;
     const grade = toPlayer ? getChampionGrade(toPlayer, championId) : null;
     entries.push({ championId, fromRole, toRole, playerId: toPlayer?.id ?? null, grade });
     if (!grade) continue;
@@ -134,7 +133,7 @@ export function getBestOpenRoleGradeRank(
   for (const role of openRoles) {
     if (!champion?.roles.includes(role)) continue;
     anyRole = true;
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     if (!player) {
       allBlocked = false;
       bestRank = Math.max(bestRank, GRADE_RANK.C);

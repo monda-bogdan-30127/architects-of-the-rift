@@ -2,7 +2,7 @@
 // off-role / F-D (mutat din SidebarPanel, page.tsx).
 
 import Image from "next/image";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { traitShort } from "@/app/data/glossary";
 import { getResourceDemand } from "@/app/draft-engine/championResource";
 import { PLAYER_TRAIT_INFO, isActiveTrait } from "@/app/types/playerTraits";
@@ -175,7 +175,7 @@ export default function PickRow({
             </span>
             {/* PLAYER_TRAITS §3: trait-urile jucătorului, colorate după campionul din slot (sau din hover) */}
             {(() => {
-              const player = roster?.[role] ? players.find((entry) => entry.id === roster[role]) : undefined;
+              const player = roster?.[role] ? getPlayerById(roster[role]) : undefined;
               const traits = (player?.traits ?? []).filter(isActiveTrait);
               if (!traits.length) return null;
               const colorChampionId = championId ?? (traitPreview?.role === role ? traitPreview.championId : null);
@@ -237,7 +237,7 @@ export default function PickRow({
             textOverflow: "ellipsis",
             textTransform: "uppercase",
           }}>
-            {roster?.[role] ? (players.find((entry) => entry.id === roster[role])?.name ?? roster[role]) : "—"}
+            {roster?.[role] ? (getPlayerById(roster[role])?.name ?? roster[role]) : "—"}
           </span>
           {showSpiritStatus && roster?.[role] ? <SpiritStatusBadges playerId={roster[role]!} compact /> : null}
 
@@ -311,7 +311,7 @@ export default function PickRow({
 
           {/* §1.6: jucătorul nu știe campionul (F / D) — doar avertisment */}
           {showMasteryWarnings && champion && roster?.[role] && (() => {
-            const player = players.find((entry) => entry.id === roster[role]);
+            const player = getPlayerById(roster[role]);
             const grade = player ? getChampionGrade(player, champion.id) : null;
             if (grade !== "F" && grade !== "D") return null;
             const text = grade === "F"

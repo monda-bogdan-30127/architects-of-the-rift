@@ -9,7 +9,7 @@
 // Relațiile vin din `championMatchups.ts`; definițiile și curbele din `matchupGrades.ts`.
 
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { MatchupLevel, MatchupPhase, MatchupRelation, Role } from "@/app/types/champion";
 import { getCrossRoleRelations, getMatchupRelations, getRoleMatchups, relationAppliesToEnemyRole } from "./championMatchups";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
@@ -59,11 +59,10 @@ export type MatchupDetail = {
   crossRole?: boolean;
 };
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 function getPlayerMec(playerId: string | null | undefined): number | null {
   if (!playerId) return null;
-  return playersById.get(playerId)?.stats.mec ?? null;
+  return getPlayerById(playerId)?.stats.mec ?? null;
 }
 
 function getRelationEffectValue(

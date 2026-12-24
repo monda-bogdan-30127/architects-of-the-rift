@@ -1,5 +1,5 @@
 import { championsById } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { getChampionGrade } from "@/app/utils/championMasteryUtils";
 import type { DraftCandidateBreakdown } from "./draftTypes";
 
@@ -113,7 +113,7 @@ export function describeDecision(args: {
   const header = `[${args.label} ${args.action} · ${args.phase}]`;
   const lines = [main ? `${header} Intent: ${main.id} (${main.urgency.toFixed(1)}): ${main.reason ?? ""}` : header];
 
-  const player = chosen.projectedPlayerId ? players.find((entry) => entry.id === chosen.projectedPlayerId) : undefined;
+  const player = chosen.projectedPlayerId ? getPlayerById(chosen.projectedPlayerId) : undefined;
   const who = chosen.projectedRole
     ? ` (${chosen.projectedRole}${player ? `, ${player.name} ${getChampionGrade(player, chosen.championId)}` : ""})`
     : "";

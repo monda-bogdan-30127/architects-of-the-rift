@@ -12,7 +12,7 @@ import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
 import { BE_AWARE_THRESHOLD, buildRecommendation, type BeAwareEntry } from "@/components/ui/BeAwareDialog";
 import { buildGameDetails, SeriesCard, type GameDetail } from "@/components/ui/SeriesSchedule";
 import { getTeamBySlug } from "@/app/data/teamRegistry";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import {
   formatInternationalLabel,
@@ -190,7 +190,7 @@ export default function InternationalSchedule({ state, view, seriesState, contro
       if (!playerId) continue;
       const spirit = getSpirit(playerId);
       if (spirit >= BE_AWARE_THRESHOLD) continue;
-      entries.push({ playerId, playerName: players.find((player) => player.id === playerId)?.name ?? playerId, spirit, recommendation: buildRecommendation(spirit) });
+      entries.push({ playerId, playerName: getPlayerById(playerId)?.name ?? playerId, spirit, recommendation: buildRecommendation(spirit) });
     }
     setBeAware(entries);
     setPendingPlay(series);

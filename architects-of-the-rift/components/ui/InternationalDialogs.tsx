@@ -11,7 +11,7 @@ import CoachMarks from "@/components/ui/CoachMarks";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import { RegionTag } from "@/components/ui/SeriesSchedule";
 import { getTeamBySlug } from "@/app/data/teamRegistry";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { getChampionById } from "@/app/draft-engine/draftEvaluator";
 import type { InternationalFinalsMvp } from "@/app/utils/internationalStorage";
 
@@ -128,7 +128,7 @@ export function InternationalResultsDialog({
   loading: boolean;
   onContinue: () => void;
 }) {
-  const mvpPlayer = finalsMvp ? players.find((player) => player.id === finalsMvp.playerId) : null;
+  const mvpPlayer = finalsMvp ? getPlayerById(finalsMvp.playerId) : null;
   const mvpChampion = finalsMvp?.championId ? getChampionById(finalsMvp.championId) : null;
   const mvpTeam = finalsMvp ? getTeamBySlug(finalsMvp.teamSlug) : null;
   return (

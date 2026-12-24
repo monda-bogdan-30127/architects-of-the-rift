@@ -9,7 +9,7 @@ import Dialog from "@/components/ui/Dialog";
 import { getTeams } from "@/app/data/teamRegistry";
 import type { Team } from "@/app/types/team";
 import useSetupChoices from "@/app/hooks/useSetupChoices";
-import { players } from "@/app/data/players";
+import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { buildDraftSave } from "@/app/draft-engine/buildDraftSave";
@@ -22,7 +22,7 @@ const ROLE_LABELS: Record<Role, string> = { top: "TOP", jungle: "JGL", mid: "MID
 /** GAME_SETUP §4: titularii reali ai echipei, pe rol. */
 function currentRosterOf(team: Team): Record<Role, string> {
   const roster = { top: "", jungle: "", mid: "", adc: "", support: "" } as Record<Role, string>;
-  for (const player of players) if (player.teamId === team.id) roster[player.role] = player.id;
+  for (const player of getPlayers()) if (player.teamId === team.id) roster[player.role] = player.id;
   return roster;
 }
 
@@ -32,7 +32,7 @@ function CurrentRosterList({ team }: { team: Team }) {
   return (
     <div className="flex w-full flex-col gap-[6px]" data-current-roster>
       {ROLE_ORDER.map((role) => {
-        const player = players.find((entry) => entry.id === roster[role]);
+        const player = getPlayerById(roster[role]);
         return (
           <div key={role} className="flex items-center gap-[12px] rounded-[8px] px-[12px] py-[6px] text-left" style={{ background: "var(--bg-elevated)" }}>
             <span className="label w-[36px]" style={{ color: "var(--text-muted)" }}>{ROLE_LABELS[role]}</span>

@@ -5,7 +5,7 @@
 // `players` doar la apel.
 
 import { getGlossaryEntry } from "@/app/data/glossary";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
@@ -90,7 +90,7 @@ export function computeTeamFit(
   /** Inventarul cere și mesajele familiilor încă inactive. */
   options: { includeInactive?: boolean } = {},
 ): TeamFit {
-  const find = lookup ?? ((playerId: string) => players.find((player) => player.id === playerId));
+  const find = lookup ?? ((playerId: string) => getPlayerById(playerId));
   const fit: TeamFit = {
     hogs: [], weakside: [], enablers: [], warnings: [], notes: [],
     filledRoles: [],

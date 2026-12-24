@@ -5,7 +5,7 @@
 // în jocul ăsta se păstrează pentru un joc următor.
 
 import { champions, championsById } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { getMustWith } from "./championMatchups";
@@ -15,7 +15,6 @@ import type { ActiveDraftSeries, DraftGameState, Side } from "./draftTypes";
 import { DRAFT_SEQUENCE, ROLE_ORDER } from "./draftTypes";
 
 const PAIR = DRAFT_THINKING_CONFIG.pair;
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 /** Rolul partenerului: adc ↔ support; pentru perechile non-bot, rolurile din fișierul partenerului. */
 const complementaryRole = (role: Role): Role | null => (role === "adc" ? "support" : role === "support" ? "adc" : null);
@@ -82,7 +81,7 @@ export type PartnerView = {
 };
 
 function rosterRank(roster: Partial<Record<Role, string>>, role: Role, championId: string): number {
-  const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+  const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
   return player ? GRADE_RANK[getChampionGrade(player, championId)] : GRADE_RANK.C;
 }
 

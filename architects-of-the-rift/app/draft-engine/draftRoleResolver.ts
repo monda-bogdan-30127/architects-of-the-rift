@@ -1,6 +1,6 @@
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import {
   getChampionById,
@@ -10,7 +10,6 @@ import {
 import { ROLE_ORDER } from "./draftTypes";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 /**
  * Rolul pentru care a fost luat fiecare pick (DRAFT_THINKING §1.2): championId → rol.
@@ -29,7 +28,7 @@ const MASTERY = DRAFT_THINKING_CONFIG.mastery;
 
 function getRosterPlayer(roster: Partial<Record<Role, string>>, role: Role): Player | null {
   const playerId = roster[role];
-  return (playerId ? playersById.get(playerId) : null) ?? null;
+  return (playerId ? getPlayerById(playerId) : null) ?? null;
 }
 
 /** Rolul blocat al campionului, dacă e unul pe care chiar îl poate juca. */

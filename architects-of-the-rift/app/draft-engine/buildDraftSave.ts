@@ -1,7 +1,7 @@
 // GAME_SETUP §2: salvarea de la începutul carierei, construită pur din datele statice și alegerile userului (extrasă
 // din `handleConfirmReady` din Build Your Roster). O folosesc toate variantele de start și scripturile.
 
-import { players } from "@/app/data/players";
+import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import { teams } from "@/app/data/teams";
 import type { Player } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
@@ -20,7 +20,7 @@ export const getRegionBudget = (region: string): number => REGION_BUDGET[region]
 
 /** RP-ul folosit de un roster (id-uri pe rol; sloturile goale nu contează). */
 export function rosterPointsOf(selection: Partial<Record<Role, string>>): number {
-  return ROLE_ORDER.reduce((sum, role) => sum + (players.find((player) => player.id === selection[role])?.rosterPoints ?? 0), 0);
+  return ROLE_ORDER.reduce((sum, role) => sum + (getPlayerById(selection[role])?.rosterPoints ?? 0), 0);
 }
 
 export type BuildDraftSaveInput = {
@@ -37,11 +37,11 @@ export type BuildDraftSaveInput = {
 export function getBaseRosters(): Record<string, Record<Role, string>> {
   const rosters: Record<string, Record<Role, string>> = {};
   for (const team of teams) rosters[team.id] = { top: "", jungle: "", mid: "", adc: "", support: "" };
-  for (const player of players) if (player.teamId !== "free-agent" && rosters[player.teamId]) rosters[player.teamId][player.role] = player.id;
+  for (const player of getPlayers()) if (player.teamId !== "free-agent" && rosters[player.teamId]) rosters[player.teamId][player.role] = player.id;
   return rosters;
 }
 
-export const getBaseFreeAgentIds = (): string[] => players.filter((player) => player.teamId === "free-agent").map((player) => player.id);
+export const getBaseFreeAgentIds = (): string[] => getPlayers().filter((player) => player.teamId === "free-agent").map((player) => player.id);
 
 /** GAME_SETUP §6.4: înlocuitorii pentru rosterul echipei create (dialogul READY, scriptul și salvarea). */
 export const planReplacementsForSelection = (selection: Record<Role, string>): ReplacementMove[] =>
@@ -88,12 +88,11 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
   const { region, teamSlug, selection, settings } = input;
   const selectedTeam = teams.find((team) => team.slug === teamSlug);
   if (!selectedTeam) throw new Error(`buildDraftSave: unknown team ${teamSlug}`);
-  const playersById = new Map(players.map((player) => [player.id, player]));
 
   // Rosterele inițiale ale tuturor echipelor.
   const originalTeamRosters: Record<string, Partial<Record<Role, Player>>> = {};
   for (const team of teams) originalTeamRosters[team.id] = {};
-  for (const player of players) {
+  for (const player of getPlayers()) {
     if (player.teamId === "free-agent") continue;
     originalTeamRosters[player.teamId] = { ...originalTeamRosters[player.teamId], [player.role]: player };
   }
@@ -110,12 +109,12 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
     };
   }
 
-  const freeAgentIds = new Set(players.filter((player) => player.teamId === "free-agent").map((player) => player.id));
+  const freeAgentIds = new Set(getPlayers().filter((player) => player.teamId === "free-agent").map((player) => player.id));
 
   // Echipă existentă: schimb direct. Agentul liber ales ia locul, iar titularul plecat devine agent liber; un jucător
   // din altă echipă face schimb cu titularul de pe rolul lui.
   for (const role of ROLE_ORDER) {
-    const chosenPlayer = playersById.get(selection[role]);
+    const chosenPlayer = getPlayerById(selection[role]);
     if (!chosenPlayer) continue;
     const outgoingPlayer = originalTeamRosters[selectedTeam.id]?.[role];
     if (!outgoingPlayer) continue;
@@ -146,11 +145,11 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
     budget: usedBudget,
     leftRp: getRegionBudget(region) - usedBudget,
     roster: {
-      top: playersById.get(selection.top)?.id ?? "",
-      jungle: playersById.get(selection.jungle)?.id ?? "",
-      mid: playersById.get(selection.mid)?.id ?? "",
-      adc: playersById.get(selection.adc)?.id ?? "",
-      support: playersById.get(selection.support)?.id ?? "",
+      top: getPlayerById(selection.top)?.id ?? "",
+      jungle: getPlayerById(selection.jungle)?.id ?? "",
+      mid: getPlayerById(selection.mid)?.id ?? "",
+      adc: getPlayerById(selection.adc)?.id ?? "",
+      support: getPlayerById(selection.support)?.id ?? "",
     },
     updatedTeamRosters,
     playerTeamAssignments,

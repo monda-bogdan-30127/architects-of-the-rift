@@ -9,10 +9,9 @@ import { getActiveTrait } from "@/app/utils/playerTraitUtils";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import type { ActiveDraftSeries, DraftGameState } from "./draftTypes";
 import { getOffers } from "./championRoleAttributes";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 
 const T = DRAFT_THINKING_CONFIG.traits;
-const playersById = new Map(players.map((player) => [player.id, player]));
 const SETUP_ATTRIBUTES = ["engage", "followUp", "peel", "reliableCC"];
 
 /** Setup-ul unui campion: suma ofertelor engage / followUp / peel / reliableCC. */
@@ -41,7 +40,7 @@ export function getRoamingSupport(
   roster: Partial<Record<Role, string>>,
   supportChampionId: string | null | undefined,
 ): { player: Player; intensity: 1 | 2; championId: string } | null {
-  const player = roster.support ? playersById.get(roster.support) : undefined;
+  const player = roster.support ? getPlayerById(roster.support) : undefined;
   const trait = getActiveTrait(player, "roaming_support");
   if (!player || !trait || !supportChampionId || supportRoamPressure(supportChampionId) < T.roamSupportMin) return null;
   return { player, intensity: trait.intensity, championId: supportChampionId };

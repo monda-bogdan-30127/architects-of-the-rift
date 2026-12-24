@@ -46,7 +46,7 @@ import {
 import EnterSeriesDialog from "@/components/ui/EnterSeriesDialog";
 import RegularSeasonAwardsDialog from "@/components/ui/RegularSeasonAwardsDialog";
 import { getSpirit } from "@/app/draft-engine/playerSpiritStorage";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import { afterCommit, readStorageItem, runAtomically, safeRemoveItem, safeSetItem } from "@/app/utils/safeStorage";
 import { readGameLog, type GameLogRow } from "@/app/draft-engine/gameLogStorage";
@@ -177,7 +177,7 @@ export function buildGameDetails(rows: GameLogRow[]): Record<string, GameDetail[
     game.kills[row.teamSlug] = (game.kills[row.teamSlug] ?? 0) + row.kills;
     if (row.isGameMvp) {
       game.mvp = {
-        playerName: players.find((player) => player.id === row.playerId)?.name ?? row.playerId,
+        playerName: getPlayerById(row.playerId)?.name ?? row.playerId,
         championName: getChampionById(row.championId)?.name ?? row.championId,
       };
     }
@@ -806,7 +806,7 @@ export default function SeriesSchedule({
       const spirit = getSpirit(playerId);
       if (spirit >= BE_AWARE_THRESHOLD) continue;
 
-      const player = players.find((p) => p.id === playerId);
+      const player = getPlayerById(playerId);
       entries.push({
         playerId,
         playerName: player?.name ?? playerId,

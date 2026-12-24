@@ -6,7 +6,7 @@
 // Limita de nivel: dacă există amândoi candidații și |OVR(N) − OVR(P)| − |OVR(L) − OVR(P)| > prag, se ia localul.
 // Un agent liber ales de user nu e niciodată înlocuitor; un înlocuitor nu e folosit de două ori.
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { teams } from "@/app/data/teams";
 import { MAX_IMPORTS, countImports, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import type { Role } from "@/app/types/champion";
@@ -55,7 +55,6 @@ export function planCustomTeamReplacements(
   rosters: Record<string, Record<Role, string>>,
   freeAgentIds: Iterable<string>,
 ): ReplacementMove[] {
-  const playersById = new Map(players.map((player) => [player.id, player]));
   const chosen = new Set(Object.values(selection).filter(Boolean));
   const available = new Set([...freeAgentIds].filter((id) => !chosen.has(id)));
   const working: Record<string, Record<Role, string>> = Object.fromEntries(Object.entries(rosters).map(([teamId, roster]) => [teamId, { ...roster }]));
@@ -63,7 +62,7 @@ export function planCustomTeamReplacements(
   const moves: ReplacementMove[] = [];
 
   for (const role of ROLE_ORDER) {
-    const departed = playersById.get(selection[role]);
+    const departed = getPlayerById(selection[role]);
     if (!departed) continue;
     const teamId = Object.keys(working).find((id) => working[id][role] === departed.id);
     if (!teamId) continue; // agent liber: nu pleacă de nicăieri
@@ -71,8 +70,8 @@ export function planCustomTeamReplacements(
     const region = team?.region;
     if (!region || !isLeagueRegion(region)) throw new Error(`planCustomTeamReplacements: echipa ${teamId} fără ligă`);
 
-    const pool = [...available].map((id) => playersById.get(id)!).filter((player) => player && player.role === role);
-    const others = ROLE_ORDER.filter((r) => r !== role).flatMap((r) => (playersById.get(working[teamId][r]) ? [playersById.get(working[teamId][r])!] : []));
+    const pool = [...available].map((id) => getPlayerById(id)!).filter((player) => player && player.role === role);
+    const others = ROLE_ORDER.filter((r) => r !== role).flatMap((r) => (getPlayerById(working[teamId][r]) ? [getPlayerById(working[teamId][r])!] : []));
     const target = ovr(departed);
 
     const sameNationality = pool.filter(

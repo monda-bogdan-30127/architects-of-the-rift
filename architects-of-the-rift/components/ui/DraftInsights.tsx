@@ -5,7 +5,7 @@
 import InfoTip from "@/components/ui/InfoTip";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, ChampionNeed, MatchupRelation, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { getRoleMatchups } from "@/app/draft-engine/championMatchups";
@@ -349,7 +349,6 @@ export const GRADE_COLORS: Record<ChampionMasteryGrade, { bg: string; text: stri
 
 export type ContextMenuTeam = { name: string; abbreviation: string; slug: string; roster: Partial<Record<Role, string>> };
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 function record(wins: number, games: number) {
   return games > 0 ? `${wins}–${games - wins} (${Math.round((wins / games) * 100)}%)` : "—";
@@ -357,7 +356,7 @@ function record(wins: number, games: number) {
 
 function TeamRows({ champion, team, historyStore }: { champion: Champion; team: ContextMenuTeam; historyStore: PlayerHistoryStore }) {
   const rows = champion.roles.flatMap((role) => {
-    const player = team.roster[role] ? playersById.get(team.roster[role]!) : undefined;
+    const player = team.roster[role] ? getPlayerById(team.roster[role]!) : undefined;
     return player ? [{ role, player }] : [];
   });
   const teamLine = readTeamSeasonStore()[team.slug]?.champions[champion.id];

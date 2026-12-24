@@ -1,6 +1,7 @@
 import type { ChampionTag } from "@/app/types/championTags";
 import { getTeams } from "@/app/data/teamRegistry";
-import { getBaselinePlayers, players } from "@/app/data/players";
+import { getBaselinePlayers } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { GRADE_RANK, getChampionGrade, getMetaDampeningFactor } from "@/app/utils/championMasteryUtils";
@@ -136,7 +137,6 @@ import {
 import { getOffers, getWeaknesses, roleIn } from "./championRoleAttributes";
 
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 /** §1.2 — rolurile blocate la pick ale echipei (`{}` pentru salvări vechi). */
 export function getLockedRoles(game: DraftGameState, side: Side): LockedRoles {
@@ -289,7 +289,7 @@ function getProjectedPlayerForRole(
 ): Player | null {
   const playerId = roster[role];
   if (!playerId) return null;
-  return playersById.get(playerId) ?? null;
+  return getPlayerById(playerId) ?? null;
 }
 
 function getProjectedRoleAndPlayer(
@@ -716,7 +716,7 @@ function getArchetypeAffinityScore(
   const playerId = roster[projectedRole];
   if (!playerId) return 0;
 
-  const player = playersById.get(playerId);
+  const player = getPlayerById(playerId);
   if (!player) return 0;
 
   const archetype = derivePlayerArchetypeAffinity(player);
@@ -1603,7 +1603,7 @@ function getEnemySynergyCompletionBonus(
 function getAiSignatureBanBonus(candidate: Champion, enemyRoster: Partial<Record<Role, string>>): number {
   let bonus = 0;
   for (const playerId of Object.values(enemyRoster)) {
-    const player = playerId ? playersById.get(playerId) : undefined;
+    const player = playerId ? getPlayerById(playerId) : undefined;
     if (!player) continue;
     // PLAYER_TRAITS §7.4: un signature_player e lovit mai tare de banul pe campionii lui de bază.
     if (player.bestChampions?.includes(candidate.id)) bonus += 2.8 * (getActiveTrait(player, "signature_player") ? DRAFT_THINKING_CONFIG.traits.signatureBanScale : 1);
@@ -1643,7 +1643,7 @@ function getRelativeDependencyBan(candidate: Champion, enemyRoster: Partial<Reco
   let bestPlayerId: string | null = null;
   let signature = 0;
   for (const [role, playerId] of Object.entries(enemyRoster) as [Role, string | undefined][]) {
-    const player = playerId ? playersById.get(playerId) : undefined;
+    const player = playerId ? getPlayerById(playerId) : undefined;
     if (!player) continue;
     const dependency = GRADE_RANK[getChampionGrade(player, candidate.id)] - roleGradeMean(role, candidate.id);
     if (dependency > best) {
@@ -2147,7 +2147,7 @@ function getResourcePickEffect(candidate: Champion, role: Role | null, ctx: Draf
     }
   }
   const playerId = ctx.own.roster[role];
-  const player = playerId ? playersById.get(playerId) : undefined;
+  const player = playerId ? getPlayerById(playerId) : undefined;
   const hog = getTrait(player, "resource_hog");
   const lowResource = getLowResourceTrait(player);
   if (player && hog && high) {
@@ -2224,7 +2224,7 @@ function getLaneOrderPickEffect(role: Role | null, ctx: DraftContext) {
   const result = { bonus: 0, lines: [] as string[], tags: [] as string[] };
   if (!role) return result;
   const playerId = ctx.own.roster[role];
-  const player = playerId ? playersById.get(playerId) : undefined;
+  const player = playerId ? getPlayerById(playerId) : undefined;
   const counter = getActiveTrait(player, "counter_specialist");
   const blindSafe = getActiveTrait(player, "blind_safe");
   if (player && counter && !ctx.enemy.assignments[role]) {
@@ -2252,7 +2252,7 @@ function getTeamTraitPickEffect(candidate: Champion, role: Role | null, ctx: Dra
   if (!role) return result;
   for (const [needsRole, playerId] of Object.entries(ctx.own.roster) as [Role, string | undefined][]) {
     if (needsRole === role || !playerId) continue;
-    const player = playersById.get(playerId);
+    const player = getPlayerById(playerId);
     const needs = getActiveTrait(player, "needs_setup");
     if (!player || !needs) continue;
     const current = teamSetupFor(ctx.own.picks, ctx.own.assignments[needsRole]);
@@ -2265,7 +2265,7 @@ function getTeamTraitPickEffect(candidate: Champion, role: Role | null, ctx: Dra
     result.tags.push("trait-setup");
   }
   const ownPlayerId = ctx.own.roster[role];
-  const ownPlayer = ownPlayerId ? playersById.get(ownPlayerId) : undefined;
+  const ownPlayer = ownPlayerId ? getPlayerById(ownPlayerId) : undefined;
   const starter = getActiveTrait(ownPlayer, "fast_starter");
   if (ownPlayer && starter && game.number === 1) {
     const grade = getChampionGrade(ownPlayer, candidate.id);
@@ -2283,7 +2283,7 @@ function getAdapterBanBonus(candidate: Champion, ctx: DraftContext, game: DraftG
   const T = DRAFT_THINKING_CONFIG.traits;
   if (game.number < T.adapterBanMinGame) return { bonus: 0, line: null as string | null };
   for (const playerId of Object.values(ctx.enemy.roster)) {
-    const player = playerId ? playersById.get(playerId) : undefined;
+    const player = playerId ? getPlayerById(playerId) : undefined;
     if (player && getActiveTrait(player, "series_adapter") && player.bestChampions.includes(candidate.id)) {
       return { bonus: T.adapterBanBonus, line: `He is figuring us out: ban ${player.name}'s ${candidate.name}` };
     }
@@ -2323,7 +2323,7 @@ function getPairPickEffect(candidate: Champion, role: Role | null, priority: Pri
       ? (role === "adc" ? getBotPairTier(candidate.id, partner.id) : getBotPairTier(partner.id, candidate.id))
       : 1; // perechile non-bot sunt mustWith (tier 1)
     const rank = (r: Role | null, id: string) => {
-      const player = r && ctx.own.roster[r] ? playersById.get(ctx.own.roster[r]!) : undefined;
+      const player = r && ctx.own.roster[r] ? getPlayerById(ctx.own.roster[r]!) : undefined;
       return player ? GRADE_RANK[getChampionGrade(player, id)] : GRADE_RANK.C;
     };
     if (tier === 1 && rank(role, candidate.id) >= GRADE_RANK.B && rank(partnerRole, partner.id) >= GRADE_RANK.B && ctx.botFocus !== "elsewhere") {

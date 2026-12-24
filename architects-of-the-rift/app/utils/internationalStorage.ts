@@ -34,7 +34,7 @@ import { afterCommit, readStorageItem, safeSetItem } from "./safeStorage";
 import { readGameLog, splitKey } from "@/app/draft-engine/gameLogStorage";
 import { addAwards, type AwardRecord } from "@/app/draft-engine/awardsStorage";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 
 const SEASON_PHASE_KEY = "rift-season-phase";
 export const SEASON_PHASE_EVENT = "rift-season-phase-updated";
@@ -251,7 +251,7 @@ function getInternationalFinalsMvp(championSlug: string, finalSeriesId: string):
     const championId = [...entry.champions.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     best = {
       playerId,
-      playerName: players.find((player) => player.id === playerId)?.name ?? playerId,
+      playerName: getPlayerById(playerId)?.name ?? playerId,
       teamSlug: championSlug,
       championId,
       grade,

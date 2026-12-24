@@ -10,7 +10,7 @@ import TeamLogo from "@/components/ui/TeamLogo";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import CoachMarks from "@/components/ui/CoachMarks";
 import { getTeamBySlug } from "@/app/data/teamRegistry";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import type { RegularSeasonAwards, SeasonAwardee } from "@/app/draft-engine/awardsStorage";
 
@@ -68,7 +68,7 @@ export default function RegularSeasonAwardsDialog({
   if (!open) return null;
 
   const mvp = awards?.mvp ?? null;
-  const mvpPlayer = mvp ? players.find((player) => player.id === mvp.playerId) : null;
+  const mvpPlayer = mvp ? getPlayerById(mvp.playerId) : null;
   const mvpTeam = mvp ? getTeamBySlug(mvp.team) : null;
   const potm = awards?.mostPotm ?? null;
   const mvpIsUser = mvp?.team === userTeam;

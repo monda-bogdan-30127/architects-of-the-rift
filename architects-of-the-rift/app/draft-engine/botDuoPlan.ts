@@ -5,7 +5,7 @@
 // de focusul pe bot („jucăm prin bot” / neutru / prio pe alte linii).
 
 import { champions, championsById } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
@@ -18,7 +18,6 @@ import { getActiveTrait, hasTrait } from "@/app/utils/playerTraitUtils";
 import { MUSTWITH_CONFIG, getBotPairTier, getEligiblePartners, type MustWithTeamContext } from "./mustWithPriority";
 
 const DUO = DRAFT_THINKING_CONFIG.duo;
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 export type BotDuoOption = {
   adcId: string;
@@ -59,7 +58,7 @@ function getDuoCandidates(): DuoCandidate[] {
 }
 
 function rosterGrade(roster: Partial<Record<Role, string>>, role: Role, championId: string): ChampionMasteryGrade | null {
-  const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+  const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
   return player ? getChampionGrade(player, championId) : null;
 }
 
@@ -187,7 +186,7 @@ export function getBotFocus(args: {
   if (DRAFT_THINKING_CONFIG.traits.botFocusEnabled) {
     const playerOn = (role: Role) => {
       const playerId = args.ctx.roster[role];
-      return playerId ? playersById.get(playerId) : undefined;
+      return playerId ? getPlayerById(playerId) : undefined;
     };
     const hogOffBot = (["top", "jungle", "mid"] as const).some((role) => hasTrait(playerOn(role), "resource_hog"));
     const adc = playerOn("adc");

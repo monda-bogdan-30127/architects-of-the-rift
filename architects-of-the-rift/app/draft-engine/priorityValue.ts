@@ -3,7 +3,7 @@
 //
 //   value = 0.40 × meta + 0.20 × flex + 0.20 × blindSafety + 0.20 × enemyWant
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
@@ -16,7 +16,6 @@ import { getSeasonChampionThreat } from "./seasonThreatSystem";
 import { adjustForPartner, getPairDependency, getPartnerState, type PartnerStateResult, type PartnerView } from "./pairPriority";
 
 const PRIORITY = DRAFT_THINKING_CONFIG.priority;
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 export type PriorityValue = {
   /** 0..10 */
@@ -78,7 +77,7 @@ function getFlexScore(champion: Champion): number {
 }
 
 function grade(roster: Partial<Record<Role, string>>, role: Role, championId: string): ChampionMasteryGrade | null {
-  const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+  const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
   return player ? getChampionGrade(player, championId) : null;
 }
 

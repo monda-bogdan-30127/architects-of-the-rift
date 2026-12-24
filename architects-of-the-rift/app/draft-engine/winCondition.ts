@@ -2,7 +2,7 @@
 // contribuie cel mai mult la identitatea dominantă, plus bonusul pentru candidații
 // care îi satisfac nevoile și penalizarea pentru un al doilea carry hard-protect.
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { getChampionRoleProfile } from "./championProfileSystem";
@@ -16,7 +16,6 @@ import { hasTrait } from "@/app/utils/playerTraitUtils";
 import { getNeeds, getOffers } from "./championRoleAttributes";
 
 const WIN = DRAFT_THINKING_CONFIG.winCondition;
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 export type WinCondition = {
   championId: string;
@@ -78,7 +77,7 @@ export function getWinCondition(
     const demand = getResourceDemand(championId, role);
     if (demand < DRAFT_THINKING_CONFIG.attributes.winConditionMinDemand) return;
     const score = getCandidateIdentityFit(champion, role, identity.dominant!) + carryContribution(champion, role);
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     const grade = player ? GRADE_RANK[getChampionGrade(player, championId)] : 0;
     // PLAYER_TRAITS §4.3: la egalitate (după cerere), întâi o valoare continuă (suma ofertelor care definesc identitatea:
     // scorul de identitate are prea puține valori, 51% din compoziții aveau egalitate exactă), apoi resource_hog.

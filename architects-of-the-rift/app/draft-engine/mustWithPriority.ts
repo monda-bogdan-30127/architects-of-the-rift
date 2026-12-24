@@ -9,7 +9,7 @@
 // direcționali: doar `mustWith`-ul ancorei (Kog'Maw → Lulu; Lulu prima nu
 // forțează Kog'Maw). Toate constantele sunt în `MUSTWITH_CONFIG`.
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
@@ -89,11 +89,10 @@ export type EligiblePartner = {
   isBotPair: boolean;
 };
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 function getRosterPlayer(roster: Partial<Record<Role, string>>, role: Role): Player | null {
   const playerId = roster[role];
-  return playerId ? playersById.get(playerId) ?? null : null;
+  return playerId ? getPlayerById(playerId) ?? null : null;
 }
 
 /** Ban-uri + pick-uri din jocul curent + campionii deja jucați în serie (fearless). */

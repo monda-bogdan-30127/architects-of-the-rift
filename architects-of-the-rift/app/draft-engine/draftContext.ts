@@ -25,7 +25,7 @@ import type { DraftPlan } from "./draftPlanSystem";
 import { getBotFocus, type BotFocus } from "./botDuoPlan";
 import { champions } from "@/app/data/champions";
 import type { Champion } from "@/app/types/champion";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { createPriorityLookup, type PriorityValue } from "./priorityValue";
@@ -136,7 +136,6 @@ function buildTeamState(series: ActiveDraftSeries, game: DraftGameState, side: S
   };
 }
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 const contextCache = new Map<string, DraftContext>();
 
 export function buildDraftContext(
@@ -185,14 +184,14 @@ export function buildDraftContext(
     let best = 0;
     for (const role of champion.roles) {
       if (!openRoles.includes(role)) continue;
-      const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+      const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
       if (player) best = Math.max(best, DRAFT_THINKING_CONFIG.priority.gradeWant[getChampionGrade(player, champion.id)] ?? 0);
     }
     return best;
   };
   const visibleSignature = (roster: Partial<Record<Role, string>>) => (championId: string) =>
     Object.values(roster).some((playerId) => {
-      const player = playerId ? playersById.get(playerId) : undefined;
+      const player = playerId ? getPlayerById(playerId) : undefined;
       return Boolean(player && GRADE_RANK[getChampionGrade(player, championId)] >= GRADE_RANK.S);
     });
   const ownLook = getLookahead(game.phaseIndex, side);

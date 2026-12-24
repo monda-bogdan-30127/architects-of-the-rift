@@ -1,5 +1,5 @@
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayersById } from "@/app/data/playerRegistry";
 import { getTeamBySlug, getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -135,7 +135,6 @@ import { getOffers } from "./championRoleAttributes";
 clearSignatureSlotCache();
 clearAdvancedContextCache();
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 const championMap = new Map(champions.map((champion) => [champion.id, champion]));
 
 /** Echipa curentă a unui jucător (roster-ul din salvare, apoi echipa originală); null = necunoscută. */
@@ -144,7 +143,7 @@ function resolvePlayerTeamSlug(playerId: string, save: DraftSave | null): string
     if (roster && Object.values(roster).includes(playerId)) return teamSlug;
   }
   if (save?.controlledTeamSlug && save.roster && Object.values(save.roster).includes(playerId)) return save.controlledTeamSlug;
-  const teamId = playersById.get(playerId)?.teamId;
+  const teamId = getPlayerById(playerId)?.teamId;
   return getTeams().find((team) => team.id === teamId)?.slug ?? null;
 }
 
@@ -1205,7 +1204,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     side: "blue",
     team: getTeamBySlug(input.series.blueTeamSlug) ?? null,
     roster: blueRoster,
-    playersById,
+    playersById: getPlayersById(),
     championIds: blueChampionIds,
     enemyChampionIds: redChampionIds,
     championMap,
@@ -1219,7 +1218,7 @@ export function simulateFullMatch(input: MatchSimulationInput): DraftSimulationR
     side: "red",
     team: getTeamBySlug(input.series.redTeamSlug) ?? null,
     roster: redRoster,
-    playersById,
+    playersById: getPlayersById(),
     championIds: redChampionIds,
     enemyChampionIds: blueChampionIds,
     championMap,

@@ -1,6 +1,6 @@
 import { safeSetItem, readStorageItem } from "@/app/utils/safeStorage";
+import { getPlayersById } from "@/app/data/playerRegistry";
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
 import { getTeamBySlug, splitSeriesTeamSlugs } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type {
@@ -32,7 +32,6 @@ import { assignmentsCoverPicks, mapPicksToRoleOrder, resolveRoleAssignments } fr
 import { simulateFullMatch } from "./matchSimulator";
 import { recordCompletedUserDraftGame } from "./userDraftMemory";
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 export const SAVE_KEY = "rift-draft-save";
 export const SERIES_STATE_KEY = "rift-series-state";
@@ -404,7 +403,7 @@ export function evaluateDraftGame(
     side: "blue",
     team: getTeamBySlug(series.blueTeamSlug) ?? null,
     roster: blueRoster,
-    playersById,
+    playersById: getPlayersById(),
     championIds: game.picksBlue,
     enemyChampionIds: game.picksRed,
     championMap: new Map(champions.map((champion) => [champion.id, champion])),
@@ -418,7 +417,7 @@ export function evaluateDraftGame(
     side: "red",
     team: getTeamBySlug(series.redTeamSlug) ?? null,
     roster: redRoster,
-    playersById,
+    playersById: getPlayersById(),
     championIds: game.picksRed,
     enemyChampionIds: game.picksBlue,
     championMap: new Map(champions.map((champion) => [champion.id, champion])),

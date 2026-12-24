@@ -2,7 +2,7 @@
 // sau din dialogul de slump. Pe durata unei serii nu se ajunge aici (seria e blocată, DRAFT_LOCK). Efectul e în
 // computeTalk (playerSpiritEngine); aici doar citirea și salvarea.
 
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { getCurrentSplit } from "@/app/utils/splitHistoryStorage";
 import { computeTalk } from "./playerSpiritEngine";
 import { applySpiritDeltas, emptySpiritStatus, readSpiritStore, SPIRIT_INITIAL_VALUE } from "./playerSpiritStorage";
@@ -14,7 +14,7 @@ export function canTalk(playerId: string): boolean {
 
 /** Folosește discuția (dacă e disponibilă) și anunță UI-ul. */
 export function talkToPlayer(playerId: string): void {
-  const player = players.find((entry) => entry.id === playerId);
+  const player = getPlayerById(playerId);
   if (!player || !canTalk(playerId)) return;
   const store = readSpiritStore();
   const result = computeTalk(

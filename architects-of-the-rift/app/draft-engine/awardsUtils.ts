@@ -1,4 +1,4 @@
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { readGameLog, splitKey, type GameLogRow } from "./gameLogStorage";
 import { getCurrentSplitInfo } from "@/app/utils/splitHistoryStorage";
 
@@ -89,7 +89,7 @@ export function rankAwardAggregates(aggregates: AwardAggregate[], minGames = MIN
     .filter((entry) => entry.games >= minGames)
     .map((entry) => ({
       ...entry,
-      name: players.find((p) => p.id === entry.playerId)?.name ?? entry.playerId,
+      name: getPlayerById(entry.playerId)?.name ?? entry.playerId,
       avgScore: entry.scoreSum / Math.max(1, entry.games),
       winRate: entry.wins / Math.max(1, entry.games),
       kda: (entry.kills + entry.assists) / Math.max(1, entry.deaths),
@@ -133,7 +133,7 @@ function buildEntries(role?: string, options: { minGames?: number; competitionId
   }
   const aggregates: AwardAggregate[] = [];
   for (const [playerId, rows] of grouped) {
-    const player = players.find((p) => p.id === playerId);
+    const player = getPlayerById(playerId);
     if (!player) continue;
     const last = rows[rows.length - 1];
     aggregates.push({

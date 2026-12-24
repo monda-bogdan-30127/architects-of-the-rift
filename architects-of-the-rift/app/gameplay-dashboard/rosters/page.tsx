@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import DashboardLayout from "@/components/ui/DashboardLayout";
 import PageHeader, { getDashboardLabel } from "@/components/ui/PageHeader";
-import { players } from "@/app/data/players";
+import { getPlayers } from "@/app/data/playerRegistry";
 import { getTeamBySlug, getTeams } from "@/app/data/teamRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
@@ -963,7 +963,7 @@ function RostersContent() {
     const roster = save.updatedTeamRosters[selectedTeam.id] ?? ({} as Record<Role, string>);
     const slots = ROLE_ORDER.map((role) => ({
       role,
-      player: players.find((entry) => entry.id === roster[role] && entry.role === role) ?? null,
+      player: getPlayers().find((entry) => entry.id === roster[role] && entry.role === role) ?? null,
     }));
     return { team: selectedTeam, slots };
   }, [save, selectedTeam]);

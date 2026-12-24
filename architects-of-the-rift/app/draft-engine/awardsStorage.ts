@@ -11,7 +11,7 @@
 //   - la finalul anului (după Summer): Rookie of the Year.
 // Doar afișare (tab-ul AWARDS din Roster); nimic de aici nu intră în simulare.
 
-import { players } from "@/app/data/players";
+import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import type { Player, PlayerAward, PlayerAwardKind } from "@/app/types/player";
 import { FIRST_SPLIT_YEAR, SPLIT_ORDER, type SplitName } from "@/app/utils/splitHistoryStorage";
@@ -128,7 +128,7 @@ function isRookieEligible(player: Pick<Player, "debutYear" | "awards">, year: nu
 
 export function recordRookieOfTheYear(league: Competition, year: number) {
   if (hasAward("rookie_of_the_year", league, year, null)) return;
-  const eligible = new Set(players.filter((player) => isRookieEligible(player, year)).map((player) => player.id));
+  const eligible = new Set(getPlayers().filter((player) => isRookieEligible(player, year)).map((player) => player.id));
   if (eligible.size === 0) return;
 
   const sources = readStatSources(year, "summer");
@@ -160,7 +160,7 @@ export function recordRookieOfTheYear(league: Competition, year: number) {
     }
     if (!entry.team) {
       const row = [...sources.log].reverse().find((r) => r.playerId === entry.playerId);
-      entry.team = row?.teamSlug ?? players.find((p) => p.id === entry.playerId)?.teamId ?? "";
+      entry.team = row?.teamSlug ?? getPlayerById(entry.playerId)?.teamId ?? "";
     }
   }
   const winner = rankAwardAggregates([...totals.values()], ROOKIE_MIN_GAMES)[0];
@@ -196,7 +196,7 @@ export function getRegularSeasonAwards(league: Competition, year: number, split:
   const stats = new Map(getRegularSeasonEntries(league.id).map((entry) => [entry.playerId, entry]));
   const awardee = (record: AwardRecord | undefined): SeasonAwardee | null => {
     if (!record) return null;
-    const player = players.find((p) => p.id === record.playerId);
+    const player = getPlayerById(record.playerId);
     const entry = stats.get(record.playerId);
     return {
       playerId: record.playerId,

@@ -1,6 +1,7 @@
 import { champions } from "@/app/data/champions";
 import { getEffectiveFrontline } from "./effectiveFrontline";
-import { getBaselinePlayers, players } from "@/app/data/players";
+import { getBaselinePlayers } from "@/app/data/players";
+import { getPlayerById as getRegistryPlayer } from "@/app/data/playerRegistry";
 import { legacyStatScore, normalizeLegacyStats } from "@/app/utils/legacyStats";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 import { COMP_ATTRIBUTE_ORDER } from "@/app/types/compAttributes";
@@ -38,7 +39,6 @@ import { getNeeds, getOffers, getWeaknesses, roleIn } from "./championRoleAttrib
 type Assignments = Partial<Record<Role, string>>;
 
 const championMap = new Map(champions.map((champion) => [champion.id, champion]));
-const playersById = new Map(players.map((player) => [player.id, player]));
 const maxPresence = Math.max(1, ...champions.map((champion) => Math.max(champion.stats.presence ?? 0, champion.stats.picks + champion.stats.bans)));
 const maxBans = Math.max(1, ...champions.map((champion) => champion.stats.bans ?? 0));
 
@@ -400,7 +400,7 @@ export function getChampionById(championId: string) {
 }
 
 export function getPlayerById(playerId: string) {
-  return playersById.get(playerId) ?? null;
+  return getRegistryPlayer(playerId) ?? null;
 }
 
 /** `role` dat → statisticile de pe acel rol (cu fallback pe cele globale). */

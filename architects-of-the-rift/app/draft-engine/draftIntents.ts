@@ -3,7 +3,7 @@
 // Plus predicția inamicului (§7.2), lookahead-ul (§7.3) și raritatea în fearless (§7.1).
 
 import { champions, championsById } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade, getResolvedChampionPool } from "@/app/utils/championMasteryUtils";
 import { getCandidateIdentityFit } from "./compIdentity";
@@ -21,7 +21,6 @@ import { getNeeds } from "./championRoleAttributes";
 const INTENTS = DRAFT_THINKING_CONFIG.intents;
 const LOOKAHEAD = DRAFT_THINKING_CONFIG.lookahead;
 const PRIORITY = DRAFT_THINKING_CONFIG.priority;
-const playersById = new Map(players.map((player) => [player.id, player]));
 const name = (championId: string) => championsById[championId]?.name ?? championId;
 const clamp10 = (value: number) => Math.max(0, Math.min(10, value));
 const isSolo = (role: Role) => role === "top" || role === "mid";
@@ -39,7 +38,7 @@ export const INTENT_BUCKET: Record<IntentId, BucketId> = {
 };
 
 function playerOn(roster: Partial<Record<Role, string>>, role: Role) {
-  return roster[role] ? playersById.get(roster[role]!) : undefined;
+  return roster[role] ? getPlayerById(roster[role]!) : undefined;
 }
 
 // ─── §7.2 Predicția inamicului ───────────────────────────────────────────────

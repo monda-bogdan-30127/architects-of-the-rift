@@ -13,7 +13,7 @@
 
 import type { Champion, Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import {
     getChampionGrade,
     getResolvedChampionPool,
@@ -31,7 +31,6 @@ import { getChampionMap } from "./championPool";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const playersById = new Map(players.map((p) => [p.id, p]));
 
 function clamp(value: number, min: number, max: number) {
     return Math.min(max, Math.max(min, value));
@@ -39,7 +38,7 @@ function clamp(value: number, min: number, max: number) {
 
 function getPlayer(playerId: string | null | undefined): Player | null {
     if (!playerId) return null;
-    return playersById.get(playerId) ?? null;
+    return getPlayerById(playerId) ?? null;
 }
 
 function getRosterPlayerIds(roster: Partial<Record<Role, string>>): string[] {

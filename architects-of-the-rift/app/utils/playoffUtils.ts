@@ -1,4 +1,4 @@
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { readGameLog, splitKey } from "@/app/draft-engine/gameLogStorage";
 import { getCurrentSplitInfo } from "./splitHistoryStorage";
 import type { FinalsMvpResult } from "./playoffTypes";
@@ -52,7 +52,7 @@ export function getTeamFinalsMvpCandidate(
     return null;
   }
 
-  const player = players.find((entry) => entry.id === bestPlayerId);
+  const player = getPlayerById(bestPlayerId);
 
   return {
     playerId: bestPlayerId,

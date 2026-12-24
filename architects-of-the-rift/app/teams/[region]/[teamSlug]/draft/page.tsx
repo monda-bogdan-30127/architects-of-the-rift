@@ -9,7 +9,7 @@ import { useParams, useRouter } from "next/navigation";
 import PlayerSelectionBar from "@/components/ui/PlayerSelectionBar";
 import Dialog from "@/components/ui/Dialog";
 import { getTeams } from "@/app/data/teamRegistry";
-import { players } from "@/app/data/players";
+import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import { champions } from "@/app/data/champions";
 import type { Player } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
@@ -539,7 +539,7 @@ export default function DraftPage() {
   const leagueRegion = isLeagueRegion(region) ? region : null;
 
   const enrichedPlayers = useMemo<EnrichedPlayer[]>(() => {
-    return players.map((p) => ({
+    return getPlayers().map((p) => ({
       ...p,
       rating:       calcRating(p),
       playerRegion: getPlayerRegion(p),
@@ -717,7 +717,7 @@ export default function DraftPage() {
     try {
       return planReplacementsForSelection(selectionIds).map((move) => {
         const team = getTeams().find((entry) => entry.id === move.teamId);
-        const name = (id: string) => players.find((player) => player.id === id)?.name ?? id;
+        const name = (id: string) => getPlayerById(id)?.name ?? id;
         return `${team?.name ?? move.teamId}: ${name(move.departedId)} → ${name(move.replacementId)}`;
       });
     } catch {

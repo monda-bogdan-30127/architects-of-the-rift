@@ -4,7 +4,8 @@ import type { PlayerPhaseSnapshot } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
 // (Note: Role might already be imported — check before duplicating)
 import { champions } from "@/app/data/champions";
-import { getBaselinePlayers, players } from "@/app/data/players";
+import { getBaselinePlayers } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion } from "@/app/types/champion";
 import type { Player, PlayerStats } from "@/app/types/player";
 import { legacyStatScore } from "@/app/utils/legacyStats";
@@ -20,7 +21,6 @@ import {
 import { getOffers } from "./championRoleAttributes";
 
 const championMap = new Map(champions.map((champion) => [champion.id, champion]));
-const playersById = new Map(players.map((player) => [player.id, player]));
 
 export function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
@@ -42,7 +42,7 @@ export function getChampionByIdSafe(championId: string | null | undefined) {
 
 export function getPlayerByIdSafe(playerId: string | null | undefined) {
   if (!playerId) return null;
-  return playersById.get(playerId) ?? null;
+  return getPlayerById(playerId) ?? null;
 }
 
 /** Un stat vechi pe scala 0–10 (stats-urile vechi sunt pe 10–100, vezi legacyStats.ts). */

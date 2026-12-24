@@ -3,7 +3,7 @@
 // `reasons` pune explicația unui matchup pe a doua linie (§4.3).
 
 import { championsById } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Champion, Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { getMatchupRelations } from "./championMatchups";
@@ -29,7 +29,6 @@ import { computeTeamChemistry } from "./personalitySystem";
 import { getNeeds } from "./championRoleAttributes";
 import { getLowDamageReport } from "./teamDamage";
 
-const playersById = new Map(players.map((player) => [player.id, player]));
 const name = (championId: string) => championsById[championId]?.name ?? championId;
 type Assignments = Partial<Record<Role, string>>;
 const REPORT = DRAFT_THINKING_CONFIG.report;
@@ -157,7 +156,7 @@ function compositionPillar(ownPicks: string[], ownAssignments: Assignments, rost
   const hogsOnCarries: string[] = [];
   for (const role of ROLE_ORDER) {
     const championId = ownAssignments[role];
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     if (!championId || !player || !hasTrait(player, "resource_hog")) continue;
     const demand = getResourceDemand(championId, role);
     if (demand <= DRAFT_THINKING_CONFIG.attributes.weaksideMax) notes.add(`${player.name} (Resource Hog) starved on ${name(championId)}`);
@@ -250,7 +249,7 @@ function lanesPillar(
   // PLAYER_TRAITS §7.4 — trait-urile de lane: „Ruler turned a winning lane into a lead”, „Kiin held a losing lane”…
   for (const role of ROLE_ORDER) {
     const championId = ownAssignments[role];
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     const opponents = role === "support" || !championId ? [] : getDirectOpponents(role, enemyAssignments);
     if (!championId || !player || !opponents.length) continue;
     const value = opponents.reduce((sum, opponent) => sum + getMatchupValue(championId, role, opponent.id, opponent.role, { phase: "early" }), 0);
@@ -278,7 +277,7 @@ function playersPillar(ownAssignments: Assignments, roster: Assignments, pickRol
   let worst: "F" | "D" | null = null;
   for (const role of ROLE_ORDER) {
     const championId = ownAssignments[role];
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     if (!championId || !player) continue;
     const playerGrade = getChampionGrade(player, championId);
     ranks.push(GRADE_RANK[playerGrade]);
@@ -296,8 +295,8 @@ function playersPillar(ownAssignments: Assignments, roster: Assignments, pickRol
   for (const [championId, lockedRole] of isUserTeam ? [] : Object.entries(pickRoles)) {
     const finalRole = roleOf(ownAssignments, championId);
     if (!lockedRole || !finalRole || finalRole === lockedRole) continue;
-    const lockedPlayer = roster[lockedRole] ? playersById.get(roster[lockedRole]!) : undefined;
-    const finalPlayer = roster[finalRole] ? playersById.get(roster[finalRole]!) : undefined;
+    const lockedPlayer = roster[lockedRole] ? getPlayerById(roster[lockedRole]!) : undefined;
+    const finalPlayer = roster[finalRole] ? getPlayerById(roster[finalRole]!) : undefined;
     if (!lockedPlayer || !finalPlayer) continue;
     const before = GRADE_RANK[getChampionGrade(lockedPlayer, championId)];
     const after = GRADE_RANK[getChampionGrade(finalPlayer, championId)];
@@ -372,7 +371,7 @@ function getContestedChampions(
         if (priority.tier === 3 || (priority.enemyWant < minEnemyWant && !priority.ownUsable)) continue;
         let enemyWanter: Contested["enemyWanter"] = null;
         for (const role of champion.roles) {
-          const player = rosters.enemy[role] ? playersById.get(rosters.enemy[role]!) : undefined;
+          const player = rosters.enemy[role] ? getPlayerById(rosters.enemy[role]!) : undefined;
           if (!player) continue;
           const playerGrade = getChampionGrade(player, champion.id);
           if (!enemyWanter || GRADE_RANK[playerGrade] > GRADE_RANK[enemyWanter.grade as keyof typeof GRADE_RANK]) enemyWanter = { name: player.name, grade: playerGrade };
@@ -505,7 +504,7 @@ function withTeamTraitNotes(
   const extra: { note: string; reason: string }[] = [];
   const picks = Object.values(ownAssignments).filter((id): id is string => Boolean(id));
   for (const role of ROLE_ORDER) {
-    const player = roster[role] ? playersById.get(roster[role]!) : undefined;
+    const player = roster[role] ? getPlayerById(roster[role]!) : undefined;
     const championId = ownAssignments[role];
     if (!player || !championId) continue;
     if (getActiveTrait(player, "needs_setup")) {
@@ -523,7 +522,7 @@ function withTeamTraitNotes(
   }
   if (series.bo > 1 && game.number >= 3) {
     for (const playerId of Object.values(enemyRoster)) {
-      const player = playerId ? playersById.get(playerId) : undefined;
+      const player = playerId ? getPlayerById(playerId) : undefined;
       if (player && getActiveTrait(player, "fast_starter")) {
         extra.push({ note: `Their fast starter faded in game ${game.number} (${player.name})`, reason: "Fast Starter: opponents adjust to him as the series goes on" });
       }

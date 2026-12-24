@@ -1,7 +1,7 @@
 // Memoria sezonului (DRAFT_THINKING §7.3 / §7.4): „ori îl banezi, ori îți faci plan să-l bați”.
 
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import { GRADE_RANK, getChampionGrade } from "@/app/utils/championMasteryUtils";
 import { getMatchupRelations } from "./championMatchups";
@@ -13,7 +13,6 @@ import { ROLE_ORDER } from "./draftTypes";
 import { readTeamSeasonStore, type TeamChampionLine } from "./teamSeasonStorage";
 
 const SEASON = DRAFT_THINKING_CONFIG.season;
-const playersById = new Map(players.map((player) => [player.id, player]));
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export type SeasonChampionThreat = {
@@ -92,7 +91,7 @@ export function getSeasonCounters(
   const counterIds: string[] = [];
   const counterGrades: Record<string, string> = {};
   if (!role) return { counterIds, counterGrades };
-  const player = ownRoster[role] ? playersById.get(ownRoster[role]!) : undefined;
+  const player = ownRoster[role] ? getPlayerById(ownRoster[role]!) : undefined;
   for (const champion of champions) {
     if (unavailable.has(champion.id) || champion.id === championId || !champion.roles.includes(role)) continue;
     const good = getMatchupRelations(champion.id, role, championId, role).good;

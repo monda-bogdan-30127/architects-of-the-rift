@@ -1,7 +1,7 @@
 // CLEANUP §7 — funcțiile ajutătoare ale paginii de draft a seriei (mutate din page.tsx, neschimbate).
 
 import { champions } from "@/app/data/champions";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import { mapPicksToRoleOrder, resolveRoleAssignments } from "@/app/draft-engine/draftRoleResolver";
 import type { DraftGameState, DraftSave, DraftStep, Side } from "@/app/draft-engine/draftTypes";
 import type { Champion, Role } from "@/app/types/champion";
@@ -13,7 +13,7 @@ export function getChampionById(id: string) {
 }
 export function getPlayerNameById(id: string | null | undefined): string | undefined {
   if (!id) return undefined;
-  return players.find((p) => p.id === id)?.name;
+  return getPlayerById(id)?.name;
 }
 export function championMatchesSearch(champion: Champion, query: string) {
   if (!query.trim()) return true;

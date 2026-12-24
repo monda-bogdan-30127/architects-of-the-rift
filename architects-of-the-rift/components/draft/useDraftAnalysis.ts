@@ -3,7 +3,7 @@
 // sloturile off-role. Memoizarea (doar jucătorul pentru mastery) are aceleași dependențe ca în pagină.
 
 import { useMemo } from "react";
-import { players } from "@/app/data/players";
+import { getPlayerById } from "@/app/data/playerRegistry";
 import type { useDraftEngine } from "@/app/hooks/useDraftEngine";
 import { getOpenRolesForPickedChampions, getPreferredRolesForChampion, mapPicksToRoleOrder } from "@/app/draft-engine/draftRoleResolver";
 import { getChampionMatchupsVs, getIdentitySummary, getPickPreview, getTeamAttributes } from "@/app/draft-engine/draftInsights";
@@ -38,7 +38,7 @@ export function useDraftAnalysis({
     const roster = getTeamRosterFromSources({ team: relevantTeam, save: draftSave });
     const playerId = roster[role];
     if (!playerId) return null;
-    const player = players.find((p) => p.id === playerId);
+    const player = getPlayerById(playerId);
     return player ?? null;
   }, [roleFilter, currentStep, userSide, blueTeam, redTeam, draftSave]);
 

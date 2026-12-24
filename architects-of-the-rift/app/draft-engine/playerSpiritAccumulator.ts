@@ -14,7 +14,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import type { Role } from "@/app/types/champion";
-import { players } from "@/app/data/players";
+import { getPlayersById } from "@/app/data/playerRegistry";
 import {
   computeSeriesSpiritDeltas,
   type SpiritGameSnapshot,
@@ -145,13 +145,12 @@ export function flushSeriesToSpiritEngine(args: {
   }
 
   const spiritStore = readSpiritStore();
-  const playersById = new Map(players.map((p) => [p.id, p]));
 
   const ctx: SpiritSeriesContext = {
     seriesId:               args.seriesId,
     controlledTeamSlug:     entry.controlledTeamSlug,
     controlledRoster:       entry.controlledRoster,
-    playersById,
+    playersById: getPlayersById(),
     bo:                     entry.bo,
     games:                  entry.games,
     seriesMvpPlayerId:      args.seriesMvpPlayerId,
