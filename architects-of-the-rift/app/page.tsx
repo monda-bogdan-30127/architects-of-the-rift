@@ -106,11 +106,6 @@ export default function HomePage() {
     handleStartFreshGame();
   };
 
-  const handleExit = () => {
-    window.open("", "_self");
-    window.close();
-  };
-
   return (
     <>
       <style>{`
@@ -158,31 +153,6 @@ export default function HomePage() {
         }
         .home-button-shell:hover {
           transform: translateY(-1px);
-        }
-
-        /* ── Exit link underline reveal ─────────────────────────────────── */
-        .home-exit-link {
-          position: relative;
-          padding-bottom: 2px;
-          transition: color 0.2s ease, letter-spacing 0.2s ease;
-        }
-        .home-exit-link::after {
-          content: "";
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: 0;
-          height: 1px;
-          background: var(--primary);
-          transform: scaleX(0);
-          transform-origin: left;
-          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .home-exit-link:hover {
-          letter-spacing: 0.18em;
-        }
-        .home-exit-link:hover::after {
-          transform: scaleX(1);
         }
 
         /* ── Stagger entrance helpers ────────────────────────────────────── */
@@ -369,13 +339,6 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleExit}
-                  className={`home-exit-link label w-fit text-[var(--primary)] ${mounted ? "home-anim-5" : ""}`}
-                >
-                  EXIT
-                </button>
               </div>
             </div>
 
