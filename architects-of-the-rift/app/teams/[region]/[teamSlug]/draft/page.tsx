@@ -24,6 +24,7 @@ import PlayerTraitList from "@/components/ui/PlayerTraitList";
 import { ADVICE_COLOR, COMMS_COLORS } from "@/components/ui/TeamFitPanel";
 import { MAX_IMPORTS, countImports, getCountryName, isImportForRegion, isLeagueRegion } from "@/app/data/regions";
 import InfoTip from "@/components/ui/InfoTip";
+import NationalityFlags from "@/components/ui/NationalityFlags";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { buildDraftSave, getRegionBudget, planReplacementsForSelection } from "@/app/draft-engine/buildDraftSave";
@@ -32,6 +33,8 @@ import { parseCustomTeamForm, readCustomTeamFormRaw, subscribeCustomTeamSetup } 
 import { readSetupLogo, writeCustomTeamLogo, writeSetupLogo } from "@/app/utils/customTeamLogo";
 import useSetupChoices from "@/app/hooks/useSetupChoices";
 import { settingsFromChoices } from "@/app/utils/gameSettings";
+import useLeagueWorld from "@/app/hooks/useLeagueWorld";
+import { teamOfPlayer, writeLeagueWorld } from "@/app/utils/leagueEditor";
 import "flag-icons/css/flag-icons.min.css";
 
 /** Rosterul ales ca id-uri (pentru Team Fit). */
@@ -124,30 +127,6 @@ function getPlayerRegion(player: Player): string {
   if (player.teamId === "free-agent") return "free-agent";
   const team = getTeams().find((t) => t.id === player.teamId);
   return team?.region ?? "";
-}
-
-/** ROSTER_IMPORTS_AND_INFO §2 — steagurile naționalităților (SVG din flag-icons; emoji-urile nu apar pe Windows). */
-function NationalityFlags({ codes }: { codes: string[] }) {
-  const shown = codes.slice(0, 2);
-  const rest = codes.length - shown.length;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-      {shown.map((code) => (
-        <span
-          key={code}
-          className={`fi fi-${code.toLowerCase()}`}
-          title={getCountryName(code)}
-          aria-label={getCountryName(code)}
-          style={{ width: 20, height: 15, borderRadius: 2, boxShadow: "0 0 0 1px rgba(255,255,255,0.12)" }}
-        />
-      ))}
-      {rest > 0 && (
-        <span title={codes.slice(2).map(getCountryName).join(", ")} style={{ fontSize: 10, color: "var(--text-secondary)" }}>
-          +{rest}
-        </span>
-      )}
-    </span>
-  );
 }
 
 /** Badge „IMPORT” lângă nume: jucătorul ar fi import în regiunea echipei userului. */
@@ -538,14 +517,20 @@ export default function DraftPage() {
   // ROSTER_IMPORTS_AND_INFO §1: regiunea de ligă a echipei userului (regula de import se aplică doar ei).
   const leagueRegion = isLeagueRegion(region) ? region : null;
 
+  // LEAGUE_EDITOR §B.1: cu LEAGUE ROSTERS pe Custom, fiecare jucător e în echipa din editorul de ligă.
+  const leagueWorld = useLeagueWorld(setupChoices?.leagueRosters === "custom");
   const enrichedPlayers = useMemo<EnrichedPlayer[]>(() => {
-    return getPlayers().map((p) => ({
-      ...p,
-      rating:       calcRating(p),
-      playerRegion: getPlayerRegion(p),
-      isImport:     leagueRegion ? isImportForRegion(p, leagueRegion) : false,
-    }));
-  }, [leagueRegion]);
+    const worldOwner = leagueWorld ? teamOfPlayer(leagueWorld.rosters) : null;
+    return getPlayers().map((base) => {
+      const p = worldOwner ? { ...base, teamId: worldOwner.get(base.id) ?? "free-agent" } : base;
+      return {
+        ...p,
+        rating:       calcRating(p),
+        playerRegion: getPlayerRegion(p),
+        isImport:     leagueRegion ? isImportForRegion(p, leagueRegion) : false,
+      };
+    });
+  }, [leagueRegion, leagueWorld]);
 
   // PLAYTEST_2 A2: selecția vine din sessionStorage (id-uri pe rol, pentru echipa asta).
   const rosterDraftOwner = `${region}/${teamSlug}`;
@@ -698,6 +683,7 @@ export default function DraftPage() {
       selection: selectionIds,
       settings: settingsFromChoices(setupChoices),
       ...(customTeam ? { customTeam } : {}),
+      ...(leagueWorld ? { world: leagueWorld } : {}),
     });
 
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
@@ -708,6 +694,7 @@ export default function DraftPage() {
       writeSetupLogo(null);
     }
     writeRosterDraft(null);
+    writeLeagueWorld(null);
     router.push("/gameplay-dashboard");
   };
 
@@ -715,7 +702,7 @@ export default function DraftPage() {
   const replacementLines = (() => {
     if (!isCustomTeam || !allRolesFilled || !isReadyDialogOpen) return [] as string[];
     try {
-      return planReplacementsForSelection(selectionIds).map((move) => {
+      return planReplacementsForSelection(selectionIds, leagueWorld ?? undefined).map((move) => {
         const team = getTeams().find((entry) => entry.id === move.teamId);
         const name = (id: string) => getPlayerById(id)?.name ?? id;
         return `${team?.name ?? move.teamId}: ${name(move.departedId)} → ${name(move.replacementId)}`;

@@ -15,20 +15,23 @@ import { calculateOverall } from "@/app/utils/playerUtils";
 import { buildDraftSave } from "@/app/draft-engine/buildDraftSave";
 import { settingsFromChoices } from "@/app/utils/gameSettings";
 import { safeSetItem } from "@/app/utils/safeStorage";
+import useLeagueWorld from "@/app/hooks/useLeagueWorld";
+import { writeLeagueWorld, type LeagueWorld } from "@/app/utils/leagueEditor";
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
 const ROLE_LABELS: Record<Role, string> = { top: "TOP", jungle: "JGL", mid: "MID", adc: "ADC", support: "SUP" };
 
-/** GAME_SETUP §4: titularii reali ai echipei, pe rol. */
-function currentRosterOf(team: Team): Record<Role, string> {
+/** GAME_SETUP §4: titularii reali ai echipei, pe rol (LEAGUE_EDITOR §B.1: cei lăsați în editorul de ligă). */
+function currentRosterOf(team: Team, world: LeagueWorld | null): Record<Role, string> {
+  if (world?.rosters[team.id]) return { ...world.rosters[team.id] };
   const roster = { top: "", jungle: "", mid: "", adc: "", support: "" } as Record<Role, string>;
   for (const player of getPlayers()) if (player.teamId === team.id) roster[player.role] = player.id;
   return roster;
 }
 
 /** GAME_SETUP §4: cei 5 jucători din dialogul „Current roster”. */
-function CurrentRosterList({ team }: { team: Team }) {
-  const roster = currentRosterOf(team);
+function CurrentRosterList({ team, world }: { team: Team; world: LeagueWorld | null }) {
+  const roster = currentRosterOf(team, world);
   return (
     <div className="flex w-full flex-col gap-[6px]" data-current-roster>
       {ROLE_ORDER.map((role) => {
@@ -54,6 +57,7 @@ export default function TeamsPage() {
   const params = useParams<{ region: string }>();
   const setupChoices = useSetupChoices(); // GAME_SETUP §1: fără setări → /new-game
   const currentRoster = setupChoices?.team === "existing" && setupChoices.rosterMode === "current";
+  const leagueWorld = useLeagueWorld(setupChoices?.leagueRosters === "custom");
 
   const region = (params.region ?? "").toLowerCase();
 
@@ -85,9 +89,16 @@ export default function TeamsPage() {
   // GAME_SETUP §4: rosterul real, salvat direct (fără transferuri), și peste buget.
   const handleStartWithCurrentRoster = () => {
     if (!selectedTeam || !setupChoices) return;
-    const save = buildDraftSave({ region, teamSlug: selectedTeam.slug, selection: currentRosterOf(selectedTeam), settings: settingsFromChoices(setupChoices) });
+    const save = buildDraftSave({
+      region,
+      teamSlug: selectedTeam.slug,
+      selection: currentRosterOf(selectedTeam, leagueWorld),
+      settings: settingsFromChoices(setupChoices),
+      ...(leagueWorld ? { world: leagueWorld } : {}),
+    });
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
     if (!safeSetItem("rift-draft-save", JSON.stringify(save))) return;
+    writeLeagueWorld(null);
     router.push("/gameplay-dashboard");
   };
 
@@ -124,7 +135,7 @@ export default function TeamsPage() {
         primaryLabel={currentRoster ? "START WITH THIS ROSTER" : "DRAFT NEW ROSTER"}
         onPrimaryAction={currentRoster ? handleStartWithCurrentRoster : handleDraftNewRoster}
       >
-        {currentRoster && selectedTeam ? <CurrentRosterList team={selectedTeam} /> : null}
+        {currentRoster && selectedTeam ? <CurrentRosterList team={selectedTeam} world={leagueWorld} /> : null}
       </Dialog>
     </>
   );

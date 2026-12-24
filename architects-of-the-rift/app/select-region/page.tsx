@@ -15,7 +15,7 @@ export default function SelectRegionPage() {
   const isSingleRegion = regions.length === 1;
 
   return (
-    <SetupLayout onBack={() => router.push("/new-game")} title="Choose Your Region">
+    <SetupLayout onBack={() => router.push(setupChoices?.leagueRosters === "custom" ? "/new-game/league-editor" : "/new-game")} title="Choose Your Region">
       {isSingleRegion ? (
         <div className="flex justify-center">
           <RegionCard

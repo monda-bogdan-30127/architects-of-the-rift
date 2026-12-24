@@ -3,7 +3,6 @@
 
 import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import { teams } from "@/app/data/teams";
-import type { Player } from "@/app/types/player";
 import type { Role } from "@/app/types/champion";
 import type { DraftSave } from "./draftTypes";
 import type { GameSettings } from "@/app/utils/gameSettings";
@@ -31,7 +30,18 @@ export type BuildDraftSaveInput = {
   settings: GameSettings;
   /** GAME_SETUP §6: echipa creată (atunci `teamSlug` = `custom-team`). */
   customTeam?: CustomTeamDefinition;
+  /**
+   * LEAGUE_EDITOR §B: lumea din editorul de ligă (LEAGUE ROSTERS = Custom). Lipsă = rosterele reale din `players.ts`
+   * (salvarea iese exact ca înainte).
+   */
+  world?: StartingWorld;
 };
+
+/** Rosterele echipelor statice și agenții liberi de la care pornește cariera. */
+export type StartingWorld = { rosters: Record<string, Record<Role, string>>; freeAgentIds: readonly string[] };
+
+const cloneRosters = (rosters: Record<string, Record<Role, string>>) =>
+  Object.fromEntries(Object.entries(rosters).map(([teamId, roster]) => [teamId, { ...roster }])) as Record<string, Record<Role, string>>;
 
 /** Rosterele de pornire ale echipelor statice (id-uri pe rol, "" = slot gol). */
 export function getBaseRosters(): Record<string, Record<Role, string>> {
@@ -44,14 +54,14 @@ export function getBaseRosters(): Record<string, Record<Role, string>> {
 export const getBaseFreeAgentIds = (): string[] => getPlayers().filter((player) => player.teamId === "free-agent").map((player) => player.id);
 
 /** GAME_SETUP §6.4: înlocuitorii pentru rosterul echipei create (dialogul READY, scriptul și salvarea). */
-export const planReplacementsForSelection = (selection: Record<Role, string>): ReplacementMove[] =>
-  planCustomTeamReplacements(selection, getBaseRosters(), getBaseFreeAgentIds());
+export const planReplacementsForSelection = (selection: Record<Role, string>, world?: StartingWorld): ReplacementMove[] =>
+  planCustomTeamReplacements(selection, world ? cloneRosters(world.rosters) : getBaseRosters(), world ? [...world.freeAgentIds] : getBaseFreeAgentIds());
 
 /** GAME_SETUP §6: salvarea cu echipa creată — jucătorii luați sunt înlocuiți de agenți liberi (§6.4). */
-function buildCustomTeamSave({ selection, settings, customTeam }: BuildDraftSaveInput & { customTeam: CustomTeamDefinition }): DraftSave {
+function buildCustomTeamSave({ selection, settings, customTeam, world }: BuildDraftSaveInput & { customTeam: CustomTeamDefinition }): DraftSave {
   const team = makeCustomTeam(customTeam);
-  const updatedTeamRosters = getBaseRosters();
-  const freeAgentIds = new Set(getBaseFreeAgentIds());
+  const updatedTeamRosters = world ? cloneRosters(world.rosters) : getBaseRosters();
+  const freeAgentIds = new Set(world ? world.freeAgentIds : getBaseFreeAgentIds());
   for (const playerId of Object.values(selection)) freeAgentIds.delete(playerId);
   for (const move of planCustomTeamReplacements(selection, updatedTeamRosters, freeAgentIds)) {
     updatedTeamRosters[move.teamId][move.role] = move.replacementId;
@@ -85,47 +95,34 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
     if (input.teamSlug !== CUSTOM_TEAM_ID) throw new Error(`buildDraftSave: echipa creată are slug-ul ${CUSTOM_TEAM_ID}`);
     return buildCustomTeamSave({ ...input, customTeam: input.customTeam });
   }
-  const { region, teamSlug, selection, settings } = input;
+  const { region, teamSlug, selection, settings, world } = input;
   const selectedTeam = teams.find((team) => team.slug === teamSlug);
   if (!selectedTeam) throw new Error(`buildDraftSave: unknown team ${teamSlug}`);
 
-  // Rosterele inițiale ale tuturor echipelor.
-  const originalTeamRosters: Record<string, Partial<Record<Role, Player>>> = {};
-  for (const team of teams) originalTeamRosters[team.id] = {};
-  for (const player of getPlayers()) {
-    if (player.teamId === "free-agent") continue;
-    originalTeamRosters[player.teamId] = { ...originalTeamRosters[player.teamId], [player.role]: player };
-  }
-
-  const updatedTeamRosters: Record<string, Record<Role, string>> = {};
-  for (const team of teams) {
-    const original = originalTeamRosters[team.id];
-    updatedTeamRosters[team.id] = {
-      top: original.top?.id ?? "",
-      jungle: original.jungle?.id ?? "",
-      mid: original.mid?.id ?? "",
-      adc: original.adc?.id ?? "",
-      support: original.support?.id ?? "",
-    };
-  }
-
-  const freeAgentIds = new Set(getPlayers().filter((player) => player.teamId === "free-agent").map((player) => player.id));
+  // Rosterele de pornire ale tuturor echipelor: cele reale, sau lumea din editorul de ligă.
+  const originalTeamRosters = world ? cloneRosters(world.rosters) : getBaseRosters();
+  const updatedTeamRosters = cloneRosters(originalTeamRosters);
+  const originalFreeAgents = new Set(world ? world.freeAgentIds : getBaseFreeAgentIds());
+  const freeAgentIds = new Set(originalFreeAgents);
+  const originalOwner = new Map<string, string>();
+  for (const [teamId, roster] of Object.entries(originalTeamRosters)) for (const role of ROLE_ORDER) if (roster[role]) originalOwner.set(roster[role], teamId);
 
   // Echipă existentă: schimb direct. Agentul liber ales ia locul, iar titularul plecat devine agent liber; un jucător
   // din altă echipă face schimb cu titularul de pe rolul lui.
   for (const role of ROLE_ORDER) {
     const chosenPlayer = getPlayerById(selection[role]);
     if (!chosenPlayer) continue;
-    const outgoingPlayer = originalTeamRosters[selectedTeam.id]?.[role];
-    if (!outgoingPlayer) continue;
+    const outgoingId = originalTeamRosters[selectedTeam.id]?.[role];
+    if (!outgoingId) continue;
 
     updatedTeamRosters[selectedTeam.id][role] = chosenPlayer.id;
 
-    if (chosenPlayer.teamId === "free-agent") {
+    const chosenTeamId = originalOwner.get(chosenPlayer.id);
+    if (originalFreeAgents.has(chosenPlayer.id)) {
       freeAgentIds.delete(chosenPlayer.id);
-      freeAgentIds.add(outgoingPlayer.id);
-    } else if (chosenPlayer.teamId !== selectedTeam.id) {
-      updatedTeamRosters[chosenPlayer.teamId][role] = outgoingPlayer.id;
+      freeAgentIds.add(outgoingId);
+    } else if (chosenTeamId && chosenTeamId !== selectedTeam.id) {
+      updatedTeamRosters[chosenTeamId][role] = outgoingId;
     }
   }
 

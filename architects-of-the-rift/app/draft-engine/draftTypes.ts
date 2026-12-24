@@ -118,7 +118,7 @@ export type DraftSave = {
    * GAME_SETUP §2: setările carierei, blocate la început. Lipsă în salvările vechi → `getGameSettings` dă valorile
    * implicite (Medium, Draft new, buget activ).
    */
-  settings?: { draftDetail: "medium" | "hard"; rosterMode: "draft" | "current"; budget: boolean };
+  settings?: { draftDetail: "medium" | "hard"; rosterMode: "draft" | "current"; budget: boolean; leagueRosters?: "real" | "custom" };
   /** GAME_SETUP §6: echipa creată de user (logo-ul stă separat, în `rift-custom-team-logo`). */
   customTeam?: { name: string; abbreviation: string; region: LeagueRegion; color: string };
 };
