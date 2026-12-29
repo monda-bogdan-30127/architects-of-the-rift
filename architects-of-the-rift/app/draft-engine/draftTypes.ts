@@ -6,6 +6,7 @@ import type { CompAttribute } from "@/app/types/compAttributes";
 import type { DraftPhaseId } from "./draftPhase";
 import type { Competition, GameStage } from "./gameLogStorage";
 import type { LeagueRegion } from "@/app/data/regions";
+import type { CustomPlayerDefinition } from "@/app/utils/customPlayers";
 
 export type Side = "blue" | "red";
 export type DraftAction = "ban" | "pick";
@@ -121,6 +122,11 @@ export type DraftSave = {
   settings?: { draftDetail: "medium" | "hard"; rosterMode: "draft" | "current"; budget: boolean; leagueRosters?: "real" | "custom" };
   /** GAME_SETUP §6: echipa creată de user (logo-ul stă separat, în `rift-custom-team-logo`). */
   customTeam?: { name: string; abbreviation: string; region: LeagueRegion; color: string };
+  /**
+   * LEAGUE_EDITOR §C.3: jucătorii creați, copiați din bibliotecă la începutul carierei (doar datele; pozele rămân în
+   * `rift-custom-player-photos`). Lipsă în salvările vechi și fără bibliotecă.
+   */
+  customPlayers?: CustomPlayerDefinition[];
 };
 
 export type SeriesResult = {

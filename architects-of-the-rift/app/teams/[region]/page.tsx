@@ -13,6 +13,7 @@ import { getPlayerById, getPlayers } from "@/app/data/playerRegistry";
 import type { Role } from "@/app/types/champion";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { buildDraftSave } from "@/app/draft-engine/buildDraftSave";
+import { readCustomPlayerLibrary } from "@/app/utils/customPlayers";
 import { settingsFromChoices } from "@/app/utils/gameSettings";
 import { safeSetItem } from "@/app/utils/safeStorage";
 import useLeagueWorld from "@/app/hooks/useLeagueWorld";
@@ -95,6 +96,7 @@ export default function TeamsPage() {
       selection: currentRosterOf(selectedTeam, leagueWorld),
       settings: settingsFromChoices(setupChoices),
       ...(leagueWorld ? { world: leagueWorld } : {}),
+      customPlayers: readCustomPlayerLibrary(),
     });
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
     if (!safeSetItem("rift-draft-save", JSON.stringify(save))) return;

@@ -8,6 +8,8 @@ import type { DraftSave } from "./draftTypes";
 import type { GameSettings } from "@/app/utils/gameSettings";
 import { CUSTOM_TEAM_ID, makeCustomTeam, type CustomTeamDefinition } from "@/app/data/teamRegistry";
 import { planCustomTeamReplacements, type ReplacementMove } from "./customTeamReplacements";
+import type { CustomPlayerDefinition } from "@/app/utils/customPlayers";
+import { FIRST_SPLIT_YEAR } from "@/app/utils/splitHistoryStorage";
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
 
@@ -35,7 +37,25 @@ export type BuildDraftSaveInput = {
    * (salvarea iese exact ca înainte).
    */
   world?: StartingWorld;
+  /**
+   * LEAGUE_EDITOR §C.3: biblioteca Player Creator, copiată în salvare. Lipsă / goală = fără câmpul `customPlayers`
+   * (salvarea iese exact ca înainte).
+   */
+  customPlayers?: readonly CustomPlayerDefinition[];
 };
+
+/** Copia din salvare: `debutYear` = primul an al carierei pentru cei care pornesc într-o echipă (inclusiv a userului). */
+function customPlayersField(definitions: readonly CustomPlayerDefinition[] | undefined, rosters: Record<string, Record<Role, string>>): Pick<DraftSave, "customPlayers"> {
+  if (!definitions?.length) return {};
+  const placed = new Set(Object.values(rosters).flatMap((roster) => Object.values(roster)));
+  return {
+    customPlayers: definitions.map((definition) => {
+      const { debutYear: _ignored, ...copy } = definition;
+      void _ignored;
+      return placed.has(definition.id) ? { ...copy, debutYear: FIRST_SPLIT_YEAR } : copy;
+    }),
+  };
+}
 
 /** Rosterele echipelor statice și agenții liberi de la care pornește cariera. */
 export type StartingWorld = { rosters: Record<string, Record<Role, string>>; freeAgentIds: readonly string[] };
@@ -58,7 +78,7 @@ export const planReplacementsForSelection = (selection: Record<Role, string>, wo
   planCustomTeamReplacements(selection, world ? cloneRosters(world.rosters) : getBaseRosters(), world ? [...world.freeAgentIds] : getBaseFreeAgentIds());
 
 /** GAME_SETUP §6: salvarea cu echipa creată — jucătorii luați sunt înlocuiți de agenți liberi (§6.4). */
-function buildCustomTeamSave({ selection, settings, customTeam, world }: BuildDraftSaveInput & { customTeam: CustomTeamDefinition }): DraftSave {
+function buildCustomTeamSave({ selection, settings, customTeam, world, customPlayers }: BuildDraftSaveInput & { customTeam: CustomTeamDefinition }): DraftSave {
   const team = makeCustomTeam(customTeam);
   const updatedTeamRosters = world ? cloneRosters(world.rosters) : getBaseRosters();
   const freeAgentIds = new Set(world ? world.freeAgentIds : getBaseFreeAgentIds());
@@ -87,6 +107,7 @@ function buildCustomTeamSave({ selection, settings, customTeam, world }: BuildDr
     freeAgentPlayerIds: Array.from(freeAgentIds),
     settings: { ...settings },
     customTeam: { ...customTeam },
+    ...customPlayersField(customPlayers, updatedTeamRosters),
   };
 }
 
@@ -95,7 +116,7 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
     if (input.teamSlug !== CUSTOM_TEAM_ID) throw new Error(`buildDraftSave: echipa creată are slug-ul ${CUSTOM_TEAM_ID}`);
     return buildCustomTeamSave({ ...input, customTeam: input.customTeam });
   }
-  const { region, teamSlug, selection, settings, world } = input;
+  const { region, teamSlug, selection, settings, world, customPlayers } = input;
   const selectedTeam = teams.find((team) => team.slug === teamSlug);
   if (!selectedTeam) throw new Error(`buildDraftSave: unknown team ${teamSlug}`);
 
@@ -152,5 +173,6 @@ export function buildDraftSave(input: BuildDraftSaveInput): DraftSave {
     playerTeamAssignments,
     freeAgentPlayerIds: Array.from(freeAgentIds),
     settings: { ...settings },
+    ...customPlayersField(customPlayers, updatedTeamRosters),
   };
 }

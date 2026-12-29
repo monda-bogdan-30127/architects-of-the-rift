@@ -20,8 +20,7 @@ import {
   CUSTOM_PLAYER_PHOTOS_KEY,
   MAX_CUSTOM_PLAYERS,
   NAME_MAX,
-  buildCustomPlayer,
-  deriveCustomPlayerTraits,
+  buildCareerCustomPlayer,
   newCustomPlayerId,
   readCustomPlayerLibrary,
   readCustomPlayerPhotos,
@@ -30,6 +29,7 @@ import {
   type CustomPlayerDefinition,
 } from "@/app/utils/customPlayers";
 import type { Role } from "@/app/types/champion";
+import { isActiveTrait } from "@/app/types/playerTraits";
 
 const ROLE_LABELS: Record<Role, string> = { top: "TOP", jungle: "JGL", mid: "MID", adc: "ADC", support: "SUP" };
 
@@ -103,8 +103,9 @@ function PlayerCreatorPage() {
   const cards = useMemo(
     () =>
       (library ?? []).map((definition) => {
-        const player = buildCustomPlayer(definition);
-        return { definition, player, traits: deriveCustomPlayerTraits(player) };
+        // Id-ul de previzualizare: gradele nu ating jucătorul cu același id dintr-o carieră în curs.
+        const player = buildCareerCustomPlayer({ ...definition, id: "custom-preview" });
+        return { definition, player, traits: player.traits.filter(isActiveTrait) };
       }),
     [library],
   );

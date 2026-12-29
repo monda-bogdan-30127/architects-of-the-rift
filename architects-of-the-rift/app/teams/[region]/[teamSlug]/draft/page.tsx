@@ -28,6 +28,8 @@ import NationalityFlags from "@/components/ui/NationalityFlags";
 import SetupLayout from "@/components/ui/SetupLayout";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { buildDraftSave, getRegionBudget, planReplacementsForSelection } from "@/app/draft-engine/buildDraftSave";
+import { isCustomPlayerId, readCustomPlayerLibrary } from "@/app/utils/customPlayers";
+import CustomPlayerTag from "@/components/ui/CustomPlayerTag";
 import { CUSTOM_TEAM_ID, makeCustomTeam } from "@/app/data/teamRegistry";
 import { parseCustomTeamForm, readCustomTeamFormRaw, subscribeCustomTeamSetup } from "@/app/utils/customTeamSetup";
 import { readSetupLogo, writeCustomTeamLogo, writeSetupLogo } from "@/app/utils/customTeamLogo";
@@ -684,6 +686,7 @@ export default function DraftPage() {
       settings: settingsFromChoices(setupChoices),
       ...(customTeam ? { customTeam } : {}),
       ...(leagueWorld ? { world: leagueWorld } : {}),
+      customPlayers: readCustomPlayerLibrary(),
     });
 
     // STORAGE_SAFETY §1: fără salvare (memoria plină), jocul nu pornește; banner-ul spune de ce.
@@ -882,6 +885,7 @@ export default function DraftPage() {
                     }}
                   >
                     {hoveredPlayer.role.toUpperCase()}
+                    {isCustomPlayerId(hoveredPlayer.id) && <CustomPlayerTag style={{ fontSize: 9 }} />}
                   </span>
 
                   <span style={{ fontSize: 12, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
@@ -1043,13 +1047,14 @@ export default function DraftPage() {
             }}
           >
             <colgroup>
-              <col style={{ width: "14%" }} />
+              {/* LEAGUE_EDITOR §C.3: NAME +2% (IMPORT și CUSTOM pe același rând), TRAITS −2%. */}
+              <col style={{ width: "16%" }} />
               <col style={{ width: "4%"  }} />
               <col style={{ width: "7%"  }} />
               {TABLE_COLUMNS.map((c) => (
                 <col key={c.key} style={{ width: `${STAT_COLUMN_WIDTH[c.key] ?? 54 / TABLE_COLUMNS.length}%` }} />
               ))}
-              <col style={{ width: "16%" }} />
+              <col style={{ width: "14%" }} />
               <col style={{ width: "5%" }} />
             </colgroup>
             <thead>
@@ -1107,13 +1112,14 @@ export default function DraftPage() {
             }}
           >
             <colgroup>
-              <col style={{ width: "14%" }} />
+              {/* LEAGUE_EDITOR §C.3: NAME +2% (IMPORT și CUSTOM pe același rând), TRAITS −2%. */}
+              <col style={{ width: "16%" }} />
               <col style={{ width: "4%"  }} />
               <col style={{ width: "7%"  }} />
               {TABLE_COLUMNS.map((c) => (
                 <col key={c.key} style={{ width: `${STAT_COLUMN_WIDTH[c.key] ?? 54 / TABLE_COLUMNS.length}%` }} />
               ))}
-              <col style={{ width: "16%" }} />
+              <col style={{ width: "14%" }} />
               <col style={{ width: "5%" }} />
             </colgroup>
 
@@ -1150,6 +1156,7 @@ export default function DraftPage() {
                     <td style={{ ...tdStyle, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {player.name}
                       {player.isImport && <ImportBadge />}
+                      {isCustomPlayerId(player.id) && <CustomPlayerTag style={{ marginLeft: 4, padding: "1px 3px", letterSpacing: "0.02em" }} />}
                     </td>
                     <td style={tdStyle}>
                       <NationalityFlags codes={player.nationalities} />

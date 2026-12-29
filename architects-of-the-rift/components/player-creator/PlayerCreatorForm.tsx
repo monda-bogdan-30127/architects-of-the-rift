@@ -9,7 +9,7 @@ import { useDeferredValue, useMemo, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import PlayerPortrait from "@/components/ui/PlayerPortrait";
 import NationalityFlags from "@/components/ui/NationalityFlags";
-import TraitChip from "@/components/ui/TraitChip";
+import TraitCustomizer from "@/components/player-creator/TraitCustomizer";
 import { champions } from "@/app/data/champions";
 import { players as staticPlayers } from "@/app/data/players";
 import { LEAGUE_REGIONS, getCountryName, getRegionCountryCodes, isValidCountryCode, type LeagueRegion } from "@/app/data/regions";
@@ -37,6 +37,8 @@ import {
 } from "@/app/utils/customPlayers";
 import type { Role } from "@/app/types/champion";
 import type { PlayerStats } from "@/app/types/player";
+import type { PlayerTraitId } from "@/app/types/playerTraits";
+import { sanitizeManualTraits } from "@/app/utils/customPlayerTraits";
 
 const ROLE_LABELS: Record<Role, string> = { top: "TOP", jungle: "JGL", mid: "MID", adc: "ADC", support: "SUP" };
 const STAT_LABELS: Record<(typeof STAT_KEYS)[number], string> = {
@@ -85,6 +87,7 @@ function Chip({ active, onClick, children, title }: { active: boolean; onClick: 
 }
 
 const PHASES = ["early", "mid", "late"] as const;
+const PREVIEW_ID = "custom-preview";
 
 export type PlayerCreatorFormProps = {
   initial: CustomPlayerDefinition;
@@ -103,6 +106,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
   const [residency, setResidency] = useState<LeagueRegion[]>(initial.residentRegions ?? []);
   const [targetStats, setTargetStats] = useState<PlayerStats>(initial.targetStats);
   const [masteries, setMasteries] = useState<Record<string, CustomGrade>>(initial.masteries);
+  const [manualTraits, setManualTraits] = useState<PlayerTraitId[] | undefined>(initial.manualTraits);
   const [photo, setPhoto] = useState<string | null>(initialPhoto);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -117,8 +121,10 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
   const deferredMasteries = useDeferredValue(masteries);
   const derived = useMemo(() => {
     const result = searchProfile(deferredRole, masteryPool(deferredMasteries), deferredStats);
+    // Id-ul de previzualizare: gradele înregistrate aici nu ating jucătorul cu același id dintr-o carieră în curs.
     const definition: CustomPlayerDefinition = {
       ...initial,
+      id: PREVIEW_ID,
       role: deferredRole,
       masteries: deferredMasteries,
       targetStats: deferredStats,
@@ -141,6 +147,8 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
     masteries,
     seed: derived.seed,
     primaryAdjustments: derived.primaryAdjustments,
+    // §C.4: lista manuală se curăță pe rolul ales (un trait nepermis pe rol cade).
+    manualTraits: manualTraits ? sanitizeManualTraits(role, manualTraits) : undefined,
   };
   const problems = validateCustomPlayer(definition, library);
   const unreachable = STAT_KEYS.filter((key) => Math.abs(derived.stats[key] - targetStats[key]) > 1);
@@ -184,7 +192,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
     <div className="flex min-h-0 flex-1 flex-col gap-[12px]" data-player-form>
       <div className="flex min-h-0 flex-1 gap-[16px]">
         {/* ── Identitatea ─────────────────────────────────────────────── */}
-        <section className="flex w-[300px] shrink-0 flex-col gap-[12px] overflow-y-auto pr-[4px]">
+        <section className="flex w-[300px] shrink-0 flex-col gap-[8px] overflow-y-auto pr-[4px]">
           <div className="flex items-center gap-[12px]">
             <div className="relative h-[96px] w-[96px] shrink-0 overflow-hidden rounded-[10px]" style={{ border: "1px solid var(--border-default)" }}>
               <PlayerPortrait src={photo ?? undefined} name={name || "?"} initialsSize={30} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -280,29 +288,22 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
           </div>
 
           <div className="flex flex-col gap-[6px] rounded-[10px] p-[10px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", opacity: stale ? 0.6 : 1 }}>
-            <div className="flex items-baseline gap-[16px]">
-              <span className="label" style={{ color: "var(--text-muted)" }}>OVR</span>
+            <div className="flex items-baseline gap-[8px]">
+              <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>OVR</span>
               <span className="h3" style={{ color: "var(--text-primary)" }} data-live-ovr>{derived.ovr}</span>
-              <span className="label" style={{ color: "var(--text-muted)" }}>RP</span>
+              <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>RP</span>
               <span className="h3" style={{ color: "var(--text-primary)" }} data-live-rp>{derived.rosterPoints}</span>
+              {/* §C.2b: puterea reală în meci, pe faze, pe rolul ales: la un profil dezechilibrat OVR-ul rezumă imperfect. */}
+              <span className="ml-auto flex items-baseline gap-[6px]" title="Match strength in each game phase for this role (0–10)." data-live-phases>
+                {PHASES.map((phase, i) => (
+                  <span key={phase} className="flex items-baseline gap-[3px]">
+                    <span className="label" style={{ color: "var(--text-muted)", fontSize: 9 }}>{phase.toUpperCase()}</span>
+                    <span className="body-small" style={{ color: "var(--text-primary)", fontWeight: 600 }}>{derived.phases[i].toFixed(1)}</span>
+                  </span>
+                ))}
+              </span>
             </div>
-            {/* §C.2b: puterea reală în meci, pe faze, pe rolul ales: la un profil dezechilibrat OVR-ul rezumă imperfect. */}
-            <div className="flex items-baseline gap-[10px]" title="Match strength in each game phase for this role (0–10)." data-live-phases>
-              {PHASES.map((phase, i) => (
-                <span key={phase} className="flex items-baseline gap-[4px]">
-                  <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>{phase.toUpperCase()}</span>
-                  <span className="body" style={{ color: "var(--text-primary)", fontWeight: 600 }}>{derived.phases[i].toFixed(1)}</span>
-                </span>
-              ))}
-            </div>
-            <div className="flex flex-col gap-[4px]">
-              <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>TRAITS (AUTOMATIC)</span>
-              <div className="flex flex-wrap gap-[4px]" data-live-traits>
-                {derived.traits.length ? derived.traits.map((trait) => <TraitChip key={trait.id} trait={trait} size="small" />) : (
-                  <span className="body-small" style={{ color: "var(--text-muted)" }}>None</span>
-                )}
-              </div>
-            </div>
+            <TraitCustomizer role={role} autoTraits={derived.traits} manual={definition.manualTraits} onChange={setManualTraits} />
           </div>
         </section>
 

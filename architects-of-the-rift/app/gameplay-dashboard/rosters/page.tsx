@@ -1,5 +1,7 @@
 "use client";
 
+import CustomPlayerTag from "@/components/ui/CustomPlayerTag";
+import { isCustomPlayerId } from "@/app/utils/customPlayers";
 import { readStorageItem } from "@/app/utils/safeStorage";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -499,6 +501,7 @@ function PlayerCard({
           >
             {ROLE_LABELS[role]}
           </p>
+          {player && isCustomPlayerId(player.id) && <CustomPlayerTag style={{ fontSize: 10 }} />}
 
           {isControlledTeam && player && (
             <SpiritIndicator

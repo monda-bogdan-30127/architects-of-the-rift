@@ -15,6 +15,8 @@ import type { PlayerTraitId } from "@/app/types/playerTraits";
 import { GRADE_RANK, registerCustomMasteries } from "./championMasteryUtils";
 import { assignPlayerTraitsAgainstReference } from "./playerTraitDerivation";
 import { readStorageItem, safeSetItem } from "./safeStorage";
+import { invalidateStorageCache } from "./storageCache";
+import { manualTraitList, sanitizeManualTraits } from "./customPlayerTraits";
 import { STAT_KEYS } from "./customPlayerSeed";
 
 export const CUSTOM_PLAYERS_KEY = "rift-custom-players";
@@ -50,6 +52,8 @@ export type CustomPlayerDefinition = {
   /** §C.4: trait-urile alese manual (lipsă = cele automate). */
   manualTraits?: PlayerTraitId[];
   createdAt: number;
+  /** §C.3: doar în salvare — anul carierei în care a intrat prima dată într-o echipă (Rookie of the Year). */
+  debutYear?: number;
 };
 
 export const newCustomPlayerId = (): string =>
@@ -185,6 +189,7 @@ export function sanitizeCustomPlayer(raw: unknown): CustomPlayerDefinition | nul
     masteries: Object.fromEntries(Object.entries(entry.masteries ?? {}).filter(([champion, grade]) => championIds.has(champion) && isGrade(grade))) as Record<string, CustomGrade>,
     ...(Array.isArray(entry.manualTraits) ? { manualTraits: entry.manualTraits.filter((id): id is PlayerTraitId => typeof id === "string").slice(0, 3) } : {}),
     createdAt: finite(entry.createdAt, 0),
+    ...(typeof entry.debutYear === "number" && Number.isFinite(entry.debutYear) ? { debutYear: entry.debutYear } : {}),
   };
 }
 
@@ -198,9 +203,12 @@ export function readCustomPlayerLibrary(): CustomPlayerDefinition[] {
   }
 }
 
-/** false = nu s-a putut salva (memoria plină). */
-export const writeCustomPlayerLibrary = (library: readonly CustomPlayerDefinition[]): boolean =>
-  safeSetItem(CUSTOM_PLAYERS_KEY, JSON.stringify(library));
+/** false = nu s-a putut salva (memoria plină). Registrul de jucători (în Setup, fără salvare) citește biblioteca. */
+export function writeCustomPlayerLibrary(library: readonly CustomPlayerDefinition[]): boolean {
+  const saved = safeSetItem(CUSTOM_PLAYERS_KEY, JSON.stringify(library));
+  invalidateStorageCache(SAVE_KEY);
+  return saved;
+}
 
 export function readCustomPlayerPhotos(): Record<string, string> {
   try {
@@ -216,5 +224,62 @@ export function writeCustomPlayerPhoto(id: string, dataUrl: string | null): bool
   const photos = readCustomPlayerPhotos();
   if (dataUrl) photos[id] = dataUrl;
   else delete photos[id];
-  return safeSetItem(CUSTOM_PLAYER_PHOTOS_KEY, JSON.stringify(photos));
+  const saved = safeSetItem(CUSTOM_PLAYER_PHOTOS_KEY, JSON.stringify(photos));
+  invalidateStorageCache(SAVE_KEY);
+  return saved;
+}
+
+// ─── În carieră (§C.3) ───────────────────────────────────────────────────────
+
+const SAVE_KEY = "rift-draft-save";
+
+/**
+ * Jucătorul din carieră: ca în formular, cu trait-urile alese manual (dacă există, curățate după reguli) sau cele
+ * automate, `debutYear` din salvare și poza (data URL; doar în browser).
+ */
+export function buildCareerCustomPlayer(definition: CustomPlayerDefinition, photo?: string): Player {
+  const player = buildCustomPlayer(definition);
+  if (definition.manualTraits) player.traits = manualTraitList(sanitizeManualTraits(definition.role, definition.manualTraits));
+  else deriveCustomPlayerTraits(player);
+  if (definition.debutYear !== undefined) player.debutYear = definition.debutYear;
+  if (photo) player.image = photo;
+  return player;
+}
+
+export const buildCareerCustomPlayers = (definitions: readonly CustomPlayerDefinition[] | undefined, photos: Record<string, string> = {}): Player[] =>
+  (definitions ?? []).map((definition) => buildCareerCustomPlayer(definition, photos[definition.id]));
+
+/** Jucătorii creați dintr-o salvare (citită ca JSON), curățați. */
+export const customPlayersOfSave = (save: { customPlayers?: unknown } | null | undefined): CustomPlayerDefinition[] =>
+  Array.isArray(save?.customPlayers)
+    ? save.customPlayers.map(sanitizeCustomPlayer).filter((entry): entry is CustomPlayerDefinition => entry !== null)
+    : [];
+
+let lastBuilt: { key: string; players: Player[] } | null = null;
+
+/**
+ * Sursa registrului de jucători în browser: cu o carieră, jucătorii creați din salvare (`customPlayers`, copiați la
+ * început; salvările vechi n-au niciunul); fără salvare (Setup, editorul de ligă, Build Your Roster), biblioteca.
+ * Aceleași date → aceleași obiecte (cache pe textul lor).
+ */
+export function readRegistryCustomPlayers(): Player[] | null {
+  const rawSave = readStorageItem(SAVE_KEY);
+  let definitions: CustomPlayerDefinition[];
+  if (rawSave) {
+    if (!rawSave.includes('"customPlayers"')) return null;
+    try {
+      definitions = customPlayersOfSave(JSON.parse(rawSave) as { customPlayers?: unknown });
+    } catch {
+      return null;
+    }
+  } else {
+    definitions = readCustomPlayerLibrary();
+  }
+  if (!definitions.length) return null;
+  const photos = readCustomPlayerPhotos();
+  const key = JSON.stringify(definitions) + JSON.stringify(definitions.map((definition) => photos[definition.id]?.length ?? 0));
+  if (lastBuilt?.key !== key) lastBuilt = { key, players: buildCareerCustomPlayers(definitions, photos) };
+  // Formularul (Player Creator) înregistrează gradele sub același id: cele din carieră rămân cele valabile.
+  else for (const definition of definitions) registerCustomMasteries(definition.id, definition.masteries);
+  return lastBuilt.players;
 }
