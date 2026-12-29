@@ -61,6 +61,12 @@ export const newCustomPlayerId = (): string =>
 
 export const isCustomPlayerId = (id: string) => id.startsWith(CUSTOM_PLAYER_ID_PREFIX);
 
+/**
+ * §F: un agent liber pe care o echipă AI îl poate alege singură (de exemplu înlocuitorul din `planCustomTeamReplacements`).
+ * Jucătorii creați nu: ajung într-o echipă AI doar dacă îi pune userul acolo, din editorul de ligă.
+ */
+export const isAiSelectableFreeAgent = (player: Pick<Player, "id">) => !isCustomPlayerId(player.id);
+
 const championIds = new Set(champions.map((champion) => champion.id));
 const championById = new Map(champions.map((champion) => [champion.id, champion]));
 

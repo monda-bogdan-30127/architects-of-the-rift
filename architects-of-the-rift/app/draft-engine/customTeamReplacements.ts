@@ -5,6 +5,7 @@
 // La fiecare pas: cel mai apropiat OVR de jucătorul plecat; la egalitate OVR-ul mai mare, apoi `id`.
 // Limita de nivel: dacă există amândoi candidații și |OVR(N) − OVR(P)| − |OVR(L) − OVR(P)| > prag, se ia localul.
 // Un agent liber ales de user nu e niciodată înlocuitor; un înlocuitor nu e folosit de două ori.
+// LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §F: jucătorii creați nu sunt candidați (`isAiSelectableFreeAgent`), la niciun pas.
 
 import { getPlayerById } from "@/app/data/playerRegistry";
 import { teams } from "@/app/data/teams";
@@ -12,6 +13,7 @@ import { MAX_IMPORTS, countImports, isImportForRegion, isLeagueRegion } from "@/
 import type { Role } from "@/app/types/champion";
 import type { Player } from "@/app/types/player";
 import { calculateOverall } from "@/app/utils/playerUtils";
+import { isAiSelectableFreeAgent } from "@/app/utils/customPlayers";
 import { DRAFT_THINKING_CONFIG } from "./draftThinkingConfig";
 
 const ROLE_ORDER: Role[] = ["top", "jungle", "mid", "adc", "support"];
@@ -70,7 +72,7 @@ export function planCustomTeamReplacements(
     const region = team?.region;
     if (!region || !isLeagueRegion(region)) throw new Error(`planCustomTeamReplacements: echipa ${teamId} fără ligă`);
 
-    const pool = [...available].map((id) => getPlayerById(id)!).filter((player) => player && player.role === role);
+    const pool = [...available].map((id) => getPlayerById(id)!).filter((player) => player && player.role === role && isAiSelectableFreeAgent(player));
     const others = ROLE_ORDER.filter((r) => r !== role).flatMap((r) => (getPlayerById(working[teamId][r]) ? [getPlayerById(working[teamId][r])!] : []));
     const target = ovr(departed);
 

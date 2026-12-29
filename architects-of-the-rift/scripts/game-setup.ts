@@ -6,6 +6,8 @@
 //      rolul lor, cu cel mult 2 importuri;
 //   4. liga impară (§6.3), cu echipa creată înregistrată: runde, serii, fiecare pereche o dată, o singură rundă liberă
 //      pe echipă, id-urile cu `custom-team` citite corect. Split-ul simulat: scripts/custom-team-split.ts.
+//   5. LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §F: cu 24 de jucători creați în registru, niciun înlocuitor ales de o echipă AI
+//      (și niciun candidat respins de limita de nivel) nu e jucător creat; în salvare rămân toți agenți liberi.
 //
 //   npx tsx scripts/game-setup.ts
 //
@@ -22,6 +24,8 @@ import { calculateOverall } from "@/app/utils/playerUtils";
 import type { DraftSave } from "@/app/draft-engine/draftTypes";
 import type { Role } from "@/app/types/champion";
 import { DEFAULT_GAME_SETTINGS, type GameSettings } from "@/app/utils/gameSettings";
+import { registerCustomPlayers } from "@/app/data/playerRegistry";
+import { buildCustomPlayer, isCustomPlayerId, type CustomPlayerDefinition } from "@/app/utils/customPlayers";
 
 const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
 const playersById = new Map(players.map((player) => [player.id, player]));
@@ -190,6 +194,54 @@ for (const region of LEAGUE_REGIONS) {
 }
 registerCustomTeam(null);
 console.log(`4. Liga impară: ${LEAGUE_REGIONS.map((region) => `${region.toUpperCase()} ${ODD[region][0]} echipe / ${ODD[region][1]} serii`).join(", ")}`);
+
+// ─── 5. Jucătorii creați nu sunt înlocuitori (LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §F) ──────────────
+
+// 24 de jucători creați, copii ale unor titulari răspândiți pe tot intervalul de OVR al rolului (seed, naționalitate,
+// campioni): ca OVR și naționalitate ar fi deseori cel mai apropiat înlocuitor, deci regula chiar e pusă la încercare.
+const strongest = [...starters].sort((a, b) => ovr(b.id) - ovr(a.id) || a.id.localeCompare(b.id));
+const customLibrary: CustomPlayerDefinition[] = Array.from({ length: 24 }, (_, index) => {
+  const role = ROLES[index % ROLES.length];
+  const ofRole = strongest.filter((player) => player.role === role);
+  const model = ofRole[Math.floor((Math.floor(index / ROLES.length) * ofRole.length) / 5)];
+  return {
+    id: `custom-setup${index}`,
+    name: `Setup ${index}`,
+    role,
+    nationalities: [...model.nationalities],
+    targetStats: { ...model.stats },
+    seed: { ...model.advancedProfile.seed },
+    primaryAdjustments: {},
+    masteries: Object.fromEntries(model.bestChampions.map((championId) => [championId, "S" as const])),
+    createdAt: index,
+  };
+});
+registerCustomPlayers(customLibrary.map(buildCustomPlayer));
+let customChecked = 0;
+let customOffered = 0;
+for (const region of LEAGUE_REGIONS) {
+  for (const starter of starters) {
+    const selection = Object.fromEntries(ROLES.map((role) => [role, role === starter.role ? starter.id : fillerFor(region, role)])) as Record<Role, string>;
+    for (const move of planReplacementsForSelection(selection)) {
+      customChecked += 1;
+      if (isCustomPlayerId(move.replacementId) || (move.rejectedId && isCustomPlayerId(move.rejectedId))) {
+        customOffered += 1;
+        fail(`custom ${region} ← ${starter.id}: ${move.teamId} ia jucătorul creat ${move.rejectedId && isCustomPlayerId(move.rejectedId) ? move.rejectedId : move.replacementId}`);
+      }
+    }
+  }
+}
+// Salvarea întreagă, o dată pe ligă: agenții liberi includ jucătorii creați, dar niciunul nu ajunge la o echipă AI.
+for (const region of LEAGUE_REGIONS) {
+  const leagueStars = strongest.filter((player) => teams.find((team) => team.id === player.teamId)?.region === region);
+  const selection = Object.fromEntries(ROLES.map((role) => [role, leagueStars.find((player) => player.role === role)!.id])) as Record<Role, string>;
+  const save = buildDraftSave({ region, teamSlug: CUSTOM_TEAM_ID, selection, settings: DEFAULT_GAME_SETTINGS, customTeam: { name: "Test Team", abbreviation: "TST", region, color: "#10E4F9" } });
+  const placed = Object.entries(save.updatedTeamRosters).flatMap(([teamId, roster]) => Object.values(roster).filter((id) => isCustomPlayerId(id)).map((id) => `${teamId}:${id}`));
+  if (placed.length) fail(`custom ${region}, salvarea: jucători creați în echipe AI: ${placed.join(", ")}`);
+  if (customLibrary.some((definition) => !save.freeAgentPlayerIds.includes(definition.id))) fail(`custom ${region}, salvarea: un jucător creat nu mai e agent liber`);
+}
+registerCustomPlayers(undefined);
+console.log(`5. Jucătorii creați (${customLibrary.length} în bibliotecă): ${customChecked} înlocuitori verificați, ${customOffered} jucători creați aleși`);
 
 if (failures.length) {
   console.error(`\ngame-setup: ${failures.length} probleme`);
