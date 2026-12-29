@@ -1,7 +1,7 @@
 "use client";
 
 // LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §C.2 — formularul Player Creator: numele, rolul, naționalitatea (cu residency),
-// poza, stats-urile (slidere 10–99; valoarea reală obținută prin căutarea de seed se vede lângă), masteries pe
+// poza, stats-urile (slidere 10–99; valoarea reală obținută prin căutare — seed + corecții pe primare — se vede lângă), masteries pe
 // campioni și trait-urile automate, live.
 
 import Image from "next/image";
@@ -15,7 +15,8 @@ import { players as staticPlayers } from "@/app/data/players";
 import { LEAGUE_REGIONS, getCountryName, getRegionCountryCodes, isValidCountryCode, type LeagueRegion } from "@/app/data/regions";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { processImageFile } from "@/app/utils/customTeamLogo";
-import { STAT_KEYS, searchSeed } from "@/app/utils/customPlayerSeed";
+import { getPhaseStrengthOf } from "@/app/draft-engine/matchSimulationUtils";
+import { STAT_KEYS, searchProfile } from "@/app/utils/customPlayerSeed";
 import {
   GRADES,
   MIN_ROLE_CHAMPIONS,
@@ -83,6 +84,8 @@ function Chip({ active, onClick, children, title }: { active: boolean; onClick: 
   );
 }
 
+const PHASES = ["early", "mid", "late"] as const;
+
 export type PlayerCreatorFormProps = {
   initial: CustomPlayerDefinition;
   initialPhoto: string | null;
@@ -113,11 +116,18 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
   const deferredStats = useDeferredValue(targetStats);
   const deferredMasteries = useDeferredValue(masteries);
   const derived = useMemo(() => {
-    const result = searchSeed(deferredRole, masteryPool(deferredMasteries), deferredStats);
-    const definition: CustomPlayerDefinition = { ...initial, role: deferredRole, masteries: deferredMasteries, targetStats: deferredStats, seed: result.seed };
+    const result = searchProfile(deferredRole, masteryPool(deferredMasteries), deferredStats);
+    const definition: CustomPlayerDefinition = {
+      ...initial,
+      role: deferredRole,
+      masteries: deferredMasteries,
+      targetStats: deferredStats,
+      seed: result.seed,
+      primaryAdjustments: result.primaryAdjustments,
+    };
     const player = buildCustomPlayer(definition);
     const traits = deriveCustomPlayerTraits(player);
-    return { seed: result.seed, stats: player.stats, ovr: calculateOverall(player.stats), rosterPoints: player.rosterPoints, traits };
+    return { seed: result.seed, primaryAdjustments: result.primaryAdjustments, stats: player.stats, ovr: calculateOverall(player.stats), rosterPoints: player.rosterPoints, traits, phases: PHASES.map((phase) => getPhaseStrengthOf(player, phase, deferredRole)) };
   }, [deferredRole, deferredStats, deferredMasteries, initial]);
   const stale = deferredRole !== role || deferredStats !== targetStats || deferredMasteries !== masteries;
 
@@ -130,6 +140,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
     targetStats,
     masteries,
     seed: derived.seed,
+    primaryAdjustments: derived.primaryAdjustments,
   };
   const problems = validateCustomPlayer(definition, library);
   const unreachable = STAT_KEYS.filter((key) => Math.abs(derived.stats[key] - targetStats[key]) > 1);
@@ -275,6 +286,15 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
               <span className="label" style={{ color: "var(--text-muted)" }}>RP</span>
               <span className="h3" style={{ color: "var(--text-primary)" }} data-live-rp>{derived.rosterPoints}</span>
             </div>
+            {/* §C.2b: puterea reală în meci, pe faze, pe rolul ales: la un profil dezechilibrat OVR-ul rezumă imperfect. */}
+            <div className="flex items-baseline gap-[10px]" title="Match strength in each game phase for this role (0–10)." data-live-phases>
+              {PHASES.map((phase, i) => (
+                <span key={phase} className="flex items-baseline gap-[4px]">
+                  <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>{phase.toUpperCase()}</span>
+                  <span className="body" style={{ color: "var(--text-primary)", fontWeight: 600 }}>{derived.phases[i].toFixed(1)}</span>
+                </span>
+              ))}
+            </div>
             <div className="flex flex-col gap-[4px]">
               <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>TRAITS (AUTOMATIC)</span>
               <div className="flex flex-wrap gap-[4px]" data-live-traits>
@@ -318,7 +338,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
           })}
           <p className="body-small" style={{ color: unreachable.length ? "var(--warning)" : "var(--text-muted)", fontSize: 11 }}>
             {unreachable.length
-              ? "Some values can't be reached together: the arrow shows what the player will have. Stats rise together, and none goes below about 35."
+              ? "Some values can't be reached together: the arrow shows what the player will have."
               : "Every stat is reached within 1 point."}
           </p>
           {unreachable.length > 0 && (

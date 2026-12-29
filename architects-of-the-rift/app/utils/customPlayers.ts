@@ -6,7 +6,7 @@
 // cei cu A sau mai bun. Gradele intră în tabelul de masteries fără plafonarea după OVR.
 
 import { champions } from "@/app/data/champions";
-import { createPlayer, getBaselinePlayers, players as staticPlayers } from "@/app/data/players";
+import { createPlayer, getBaselinePlayers, players as staticPlayers, type PrimaryAdjustments } from "@/app/data/players";
 import { isValidCountryCode, LEAGUE_REGIONS, type LeagueRegion } from "@/app/data/regions";
 import type { ChampionMasteryGrade } from "@/app/types/championMastery";
 import type { Role } from "@/app/types/champion";
@@ -44,6 +44,8 @@ export type CustomPlayerDefinition = {
   /** Stats-urile cerute (sliderele); cele reale vin din `seed`. */
   targetStats: PlayerStats;
   seed: PlayerSeed;
+  /** §C.2b: corecțiile pe valorile primare peste seed (puncte; lipsă = 0), ca stats-urile să iasă pe țintă. */
+  primaryAdjustments: PrimaryAdjustments;
   masteries: Record<string, CustomGrade>;
   /** §C.4: trait-urile alese manual (lipsă = cele automate). */
   manualTraits?: PlayerTraitId[];
@@ -129,6 +131,7 @@ export function buildCustomPlayer(definition: CustomPlayerDefinition): Player {
     nationalities: [...definition.nationalities],
     ...(definition.residentRegions?.length ? { residentRegions: [...definition.residentRegions] } : {}),
     seed: { ...definition.seed },
+    primaryAdjustments: { ...definition.primaryAdjustments },
     bestChampions,
     comfortChampions,
     sortOrder: 100_000,
@@ -146,6 +149,15 @@ export function deriveCustomPlayerTraits(player: Player) {
 const isRole = (value: unknown): value is Role => ROLE_ORDER.includes(value as Role);
 const isGrade = (value: unknown): value is CustomGrade => GRADES.includes(value as CustomGrade);
 const finite = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+
+const sanitizeAdjustments = (raw: unknown): PrimaryAdjustments =>
+  raw && typeof raw === "object"
+    ? (Object.fromEntries(
+        Object.entries(raw as Record<string, unknown>).flatMap(([key, value]) =>
+          typeof value === "number" && Number.isFinite(value) && value !== 0 ? [[key, Math.max(-89, Math.min(89, Math.round(value)))]] : [],
+        ),
+      ) as PrimaryAdjustments)
+    : {};
 
 /** Un jucător citit din stocare, curățat; `null` dacă nu se poate folosi. */
 export function sanitizeCustomPlayer(raw: unknown): CustomPlayerDefinition | null {
@@ -169,6 +181,7 @@ export function sanitizeCustomPlayer(raw: unknown): CustomPlayerDefinition | nul
       stability: finite(seed?.stability, 7),
       gameRead: finite(seed?.gameRead, 7),
     },
+    primaryAdjustments: sanitizeAdjustments(entry.primaryAdjustments),
     masteries: Object.fromEntries(Object.entries(entry.masteries ?? {}).filter(([champion, grade]) => championIds.has(champion) && isGrade(grade))) as Record<string, CustomGrade>,
     ...(Array.isArray(entry.manualTraits) ? { manualTraits: entry.manualTraits.filter((id): id is PlayerTraitId => typeof id === "string").slice(0, 3) } : {}),
     createdAt: finite(entry.createdAt, 0),

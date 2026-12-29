@@ -16,6 +16,7 @@ import { assignPlayerTraits, assignPlayerTraitsAgainstReference } from "../utils
 import { newPlayers2027BestChampions } from "./newPlayers2027Champions";
 
 const clamp = (value: number, min = 35, max = 99): number => Math.max(min, Math.min(max, Math.round(value)));
+const clampBase = clamp;
 const clampStat100 = (value: number): number => Math.max(10, Math.min(100, Math.round(value)));
 
 const AGGRESSIVE_CHAMPIONS = new Set(["aatrox", "akali", "ambessa", "draven", "irelia", "jarvan-iv", "jayce", "kalista", "kaisa", "lee-sin", "leona", "lucian", "naafiri", "nocturne", "pantheon", "qiyana", "renekton", "rell", "samira", "sylas", "vi", "wukong", "xin-zhao", "yone"]);
@@ -78,7 +79,13 @@ const deriveSubstats = (role: Role, seed: PlayerSeed, bestChampions: string[]): 
   };
 };
 
-const derivePrimaryStats = (role: Role, substats: PlayerSubstats): PlayerPrimaryStats => ({
+/**
+ * `floor`: limita de jos a valorilor primare. 35 la toți jucătorii reali; 10 doar la jucătorii creați
+ * (LEAGUE_EDITOR §C.2b), ca stats-urile alese să poată coborî până la 10.
+ */
+const derivePrimaryStats = (role: Role, substats: PlayerSubstats, floor = 35): PlayerPrimaryStats => {
+  const clamp = (value: number, min = floor, max = 99) => clampBase(value, min, max);
+  return {
   mechanics: clamp((substats.mechanicalExecution * 0.34) + (substats.reactionTime * 0.22) + (substats.comboPrecision * 0.22) + (substats.spacing * 0.22)),
   laning: clamp((substats.laneTrading * 0.42) + (substats.spacing * 0.22) + (substats.mapReading * 0.16) + (substats.disciplineUnderStress * 0.20)),
   positioning: clamp((substats.teamfightSpacing * 0.52) + (substats.targetSelection * 0.26) + (substats.riskCalibration * 0.22)),
@@ -102,7 +109,8 @@ const derivePrimaryStats = (role: Role, substats: PlayerSubstats): PlayerPrimary
   riskManagement: clamp((substats.riskCalibration * 0.44) + (substats.disciplineUnderStress * 0.20) + (substats.mapReading * 0.18) + (substats.pressureExecution * 0.18)),
   currentForm: clamp((substats.pressureExecution * 0.30) + (substats.disciplineUnderStress * 0.24) + (substats.teamfightSpacing * 0.16) + (substats.comboPrecision * 0.14) + (substats.patchIntegration * 0.16)),
   patchComfort: clamp((substats.patchIntegration * 0.44) + (substats.metaAdaptation * 0.22) + (substats.styleFlex * 0.18) + (substats.championDepth * 0.16)),
-});
+  };
+};
 
 const derivePlaystyle = (role: Role, primary: PlayerPrimaryStats, substats: PlayerSubstats, bestChampions: string[]): PlayerPlaystyleProfile => {
   const tags = countTaggedChampions(bestChampions);
@@ -159,9 +167,25 @@ export const deriveLegacyStats = (profile: PlayerAdvancedProfile): PlayerStats =
   iq: clampStat100(profile.primary.metaReadiness * 0.22 + profile.primary.mapAwareness * 0.20 + profile.primary.adaptability * 0.20 + profile.primary.championPoolSize * 0.12 + profile.primary.blindPickStrength * 0.12 + profile.primary.counterPickStrength * 0.14),
 });
 
-export const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: string[]): PlayerAdvancedProfile => {
+/**
+ * LEAGUE_EDITOR §C.2b (decizia din 29 dec): corecțiile unui jucător creat, pe valorile primare (puncte adunate la
+ * valoarea care iese din seed). Substats-urile rămân cele din seed.
+ */
+export type PrimaryAdjustments = Partial<Record<keyof PlayerPrimaryStats, number>>;
+
+/** Limita de jos a valorilor primare la un jucător creat (la cei reali: 35). */
+export const CUSTOM_PROFILE_FLOOR = 10;
+
+export const createAdvancedProfile = (role: Role, seed: PlayerSeed, bestChampions: string[], primaryAdjustments?: PrimaryAdjustments): PlayerAdvancedProfile => {
   const substats = deriveSubstats(role, seed, bestChampions);
-  const primary = derivePrimaryStats(role, substats);
+  // Fără corecții (toți jucătorii reali): exact drumul de dinainte. Un jucător creat le are mereu (măcar `{}`).
+  const custom = primaryAdjustments !== undefined;
+  const seededPrimary = derivePrimaryStats(role, substats, custom ? CUSTOM_PROFILE_FLOOR : 35);
+  const primary = custom
+    ? (Object.fromEntries(
+        (Object.keys(seededPrimary) as (keyof PlayerPrimaryStats)[]).map((key) => [key, clamp(seededPrimary[key] + (primaryAdjustments?.[key] ?? 0), CUSTOM_PROFILE_FLOOR, 99)]),
+      ) as PlayerPrimaryStats)
+    : seededPrimary;
   const playstyle = derivePlaystyle(role, primary, substats, bestChampions);
   const tendencies = deriveTendencies(role, primary, playstyle, bestChampions);
   const hiddenTraits = deriveHiddenTraits(role, seed, primary, playstyle, bestChampions);
@@ -183,6 +207,8 @@ export const createPlayer = (
     championPool?: string[];
     /** NEW_PLAYERS_2027 §5.1: costul în ecranul de draft, peste cel calculat (nu intră în simulare). */
     rosterPointsOverride?: number;
+    /** LEAGUE_EDITOR §C.2b: doar jucătorii creați. */
+    primaryAdjustments?: PrimaryAdjustments;
   }
 ): Player => {
   const comfortChampions = base.comfortChampions ?? [...base.bestChampions];
@@ -190,7 +216,7 @@ export const createPlayer = (
     ...base.bestChampions,
     ...comfortChampions,
   ]));
-  const advancedProfile = createAdvancedProfile(base.role, base.seed, championPool);
+  const advancedProfile = createAdvancedProfile(base.role, base.seed, championPool, base.primaryAdjustments);
   const stats = deriveLegacyStats(advancedProfile);
   const overrides = playerProfileOverrides[base.id];
 

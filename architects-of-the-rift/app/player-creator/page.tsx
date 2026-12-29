@@ -14,7 +14,7 @@ import TraitChip from "@/components/ui/TraitChip";
 import PlayerCreatorForm from "@/components/player-creator/PlayerCreatorForm";
 import { calculateOverall } from "@/app/utils/playerUtils";
 import { readStorageItem } from "@/app/utils/safeStorage";
-import { searchSeed } from "@/app/utils/customPlayerSeed";
+import { searchProfile } from "@/app/utils/customPlayerSeed";
 import {
   CUSTOM_PLAYERS_KEY,
   CUSTOM_PLAYER_PHOTOS_KEY,
@@ -54,13 +54,15 @@ function usedInCareer(): Set<string> {
 
 function blankPlayer(): CustomPlayerDefinition {
   const targetStats = { mec: 75, mac: 75, tfg: 75, clt: 75, con: 75, iq: 75 };
+  const { seed, primaryAdjustments } = searchProfile("mid", [], targetStats);
   return {
     id: newCustomPlayerId(),
     name: "",
     role: "mid",
     nationalities: [],
     targetStats,
-    seed: searchSeed("mid", [], targetStats).seed,
+    seed,
+    primaryAdjustments,
     masteries: {},
     createdAt: Date.now(),
   };

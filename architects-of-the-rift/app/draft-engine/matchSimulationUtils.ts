@@ -500,7 +500,18 @@ function getPlayerPhaseStrength(
 ): number {
   const player = getPlayerByIdSafe(playerId);
   if (!player) return 5;
+  return getPhaseStrengthOf(player, phase, role);
+}
 
+/**
+ * Puterea unui jucător pe o fază (0–10), pe rolul dat: ce folosește simularea. Exportată pentru Player Creator
+ * (LEAGUE_EDITOR §C.2b), unde jucătorul nu e încă în registru.
+ */
+export function getPhaseStrengthOf(
+  player: Player,
+  phase: "early" | "mid" | "late",
+  role: import("@/app/types/champion").Role
+): number {
   const phaseProfile = derivePlayerPhaseProfile(player);
   const snap: PlayerPhaseSnapshot = phaseProfile[phase];
 
