@@ -7,7 +7,7 @@ fp5-geng-lyon draft=18a30a199451 eval=ec4c91f1bbca sim=e8f8dd2138a8 winner=red
 fp6-t1-dns draft=f44604ed7277 eval=c66db590c39d sim=1cedbee63847 winner=blue
 fp7-t1-g2 draft=9c09ea2b4e6a eval=95c8fbf707d6 sim=f0bc468ea344 winner=blue
 fp8-t1-th draft=75fd1eae78ce eval=b069627a11fa sim=16bf28e158c3 winner=blue
-fp9-t1-jdg draft=964c677d3055 eval=a033fa2762f9 sim=eb9738b1b9f5 winner=blue
+fp9-t1-jdg draft=9e956150145a eval=a033fa2762f9 sim=eb9738b1b9f5 winner=blue
 fp10-t1-up draft=931270bcc8fc eval=be7376803218 sim=e4075cde5ad1 winner=blue
 fp11-t1-fly draft=b15b79d49999 eval=ca90e9cb2e99 sim=0c902489c0b0 winner=blue
 fp12-ns-dk draft=0de637effb3c eval=5b87955fc384 sim=2f3b0086c99f winner=red
@@ -23,8 +23,8 @@ fp21-dns-up draft=ba82a2165275 eval=fa14836bdb86 sim=6fc27e9e05c7 winner=blue
 fp22-dns-fly draft=57045df53378 eval=be73353424c8 sim=79eca59916f7 winner=red
 fp23-bro-bfx draft=35bdb63dcd54 eval=0e5a91d6e968 sim=b56fb4cda5f7 winner=red
 fp24-bro-navi draft=944cd5806dd0 eval=31b47d180082 sim=27fa158c8a99 winner=red
-fp25-bro-edg draft=786c0f7548e0 eval=c227322119fa sim=f6b36c7f0560 winner=blue
-fp26-bro-tes draft=486d936c7bc6 eval=c94cfb41db3d sim=bcc3653cef9a winner=red
+fp25-bro-edg draft=f8e93ecc1dc2 eval=c227322119fa sim=f6b36c7f0560 winner=blue
+fp26-bro-tes draft=43618a7e8e97 eval=c94cfb41db3d sim=bcc3653cef9a winner=red
 fp27-bro-lyon draft=b92651600ebd eval=b9db50611b6b sim=b9cc8976eed1 winner=red
 fp28-hle-kt draft=1940cca6b9bc eval=a8ab25d8cf46 sim=f625ab8eeb19 winner=blue
 fp29-hle-vit draft=a43b795ce1ec eval=39995ae448c0 sim=20f17189120c winner=red
@@ -33,14 +33,14 @@ fp31-hle-omg draft=de34143af925 eval=11b63cc43f87 sim=c0602eb0aba7 winner=blue
 fp32-hle-tlaw draft=2a9db245ea36 eval=a2fef3485f39 sim=2437874f08ea winner=blue
 fp33-dk-kt draft=2786e34fd895 eval=631bd27538fd sim=47ad8f3c1372 winner=blue
 fp34-dk-vit draft=331d98c14540 eval=d027b7f825ad sim=9b4263d7d0ac winner=blue
-fp35-dk-blg draft=4869009237b8 eval=8febb78a4686 sim=192c39db3182 winner=red
+fp35-dk-blg draft=fc20b53747dc eval=8febb78a4686 sim=192c39db3182 winner=red
 fp36-dk-omg draft=4bc3a3ca40a1 eval=b6fe9cd55285 sim=8092460503af winner=blue
 fp37-dk-tlaw draft=5a360dc5da69 eval=2d9e0af7ddc1 sim=8990bfc520ea winner=blue
 fp38-kt-bfx draft=8dd1b2600c14 eval=3e64f44490b2 sim=197c21d5b215 winner=blue
 fp39-kt-navi draft=4cf4c5f863d0 eval=61c50d14b062 sim=f4df0fb56a30 winner=blue
 fp40-kt-edg draft=80cc76a3f07c eval=8e1e9f1ece99 sim=614df7ea2ca6 winner=blue
 fp41-kt-tes draft=2ee58bbfad29 eval=f19e45c5181e sim=b600397ba81f winner=red
-fp42-kt-lyon draft=874b504245e0 eval=1c97cfe6562f sim=5346613534a5 winner=red
+fp42-kt-lyon draft=befdf3d54bce eval=1c97cfe6562f sim=5346613534a5 winner=red
 fp43-bfx-g2 draft=6eb7d6411d54 eval=1af2ff4c17c8 sim=01ee87734150 winner=blue
 fp44-bfx-th draft=d6916d76ccdf eval=11f6c5682e68 sim=f8bbe593843f winner=red
 fp45-bfx-jdg draft=cd4b2dc7e6a8 eval=33090375a929 sim=2f89cbfb1dcd winner=blue
@@ -55,7 +55,7 @@ fp53-g2-th draft=477d463bbc5b eval=d8c38e3a0a93 sim=bae7973b4ecd winner=blue
 fp54-g2-jdg draft=65d7ae7b1033 eval=4861a703b56e sim=1d1f05b85b91 winner=blue
 fp55-g2-up draft=e16d3dd06199 eval=5b80e05f6df8 sim=557468625812 winner=blue
 fp56-g2-fly draft=4436661ae44a eval=cf7acfea06d8 sim=4818d407de86 winner=blue
-fp57-kc-navi draft=21cea75184d4 eval=dc9d2190a0c3 sim=a37866f75b94 winner=blue
+fp57-kc-navi draft=1dda3a4fef88 eval=dc9d2190a0c3 sim=a37866f75b94 winner=blue
 fp58-kc-edg draft=be2d7baf9542 eval=f7ea7ecb97ad sim=b2e5f32ce589 winner=red
 fp59-kc-tes draft=a2fc956561f3 eval=b6dc2869129a sim=e4458fa0f3ff winner=red
 fp60-kc-lyon draft=e6153953371a eval=da8c695aa014 sim=4e4d0c763e45 winner=blue
@@ -64,7 +64,7 @@ fp62-mkoi-blg draft=5404cbe9c47e eval=bee51c0f2792 sim=941804fe2856 winner=red
 fp63-mkoi-omg draft=8530a6491ac2 eval=181b247f284f sim=780a08ccfe71 winner=blue
 fp64-mkoi-tlaw draft=0ea567c1228e eval=f4ee0b8da709 sim=849b38cb359c winner=red
 fp65-fnc-vit draft=006728deb8dd eval=3c4772f81650 sim=e74cf561273c winner=red
-fp66-fnc-blg draft=9946baae1029 eval=83d14cc4dac4 sim=ef1b82402061 winner=red
+fp66-fnc-blg draft=72054e027bfe eval=1a05a3bfb2df sim=d3741349502b winner=red
 fp67-fnc-omg draft=f1436b481921 eval=eb2b9c6e2a69 sim=0fa8d7e1a59e winner=red
 fp68-fnc-tlaw draft=8cec4ba61ce9 eval=8586b31bfbc6 sim=da12f78a75c3 winner=red
 fp69-vit-navi draft=6113bc4aa3ea eval=4569c8c97129 sim=43f383d28219 winner=blue
@@ -79,7 +79,7 @@ fp77-gx-al draft=ac453c04e3b6 eval=18195ea50464 sim=4973b165f9b6 winner=red
 fp78-gx-nip draft=8dfa806d369b eval=cc531fdc8c5e sim=0bcf047f61dc winner=red
 fp79-gx-c9 draft=a36316e5a114 eval=6c1b241436b7 sim=432d15684520 winner=blue
 fp80-gx-dig draft=498174e8abd4 eval=ef9a7bec9a37 sim=2a7ad439b114 winner=blue
-fp81-th-jdg draft=90be606da826 eval=ac328f0d4423 sim=ccc5242447e3 winner=red
+fp81-th-jdg draft=32dce4658d3f eval=ac328f0d4423 sim=ccc5242447e3 winner=red
 fp82-th-up draft=cb9eb90d9162 eval=2e1bac2eeb22 sim=99d0b797975f winner=blue
 fp83-th-fly draft=89487e50b40c eval=fc78d9da8feb sim=9bfd61bbfd2e winner=red
 fp84-shft-edg draft=07ffaf65031a eval=b96c0ff14c05 sim=1065bfae801e winner=red
@@ -108,8 +108,8 @@ fp106-lng-omg draft=1604a46fcb7a eval=458399d3c2a9 sim=ffb947b62518 winner=blue
 fp107-lng-tlaw draft=71b298fca9f2 eval=7854a519d87d sim=a9e23184f395 winner=red
 fp108-nip-omg draft=0f2ef79ca8a4 eval=3fd99a61c5d2 sim=5a53bf5223f1 winner=blue
 fp109-nip-tlaw draft=8231f55d48bb eval=0aa155e231e4 sim=a2f85b4b4699 winner=red
-fp110-omg-tes draft=3a8055b4fc1c eval=a3544940cce4 sim=6f31e7540796 winner=red
-fp111-omg-lyon draft=e1b896a67870 eval=fd9ff80ee710 sim=2b6335a87962 winner=red
+fp110-omg-tes draft=8958ce204519 eval=a3544940cce4 sim=6f31e7540796 winner=red
+fp111-omg-lyon draft=33c8d42a1c01 eval=fd9ff80ee710 sim=2b6335a87962 winner=red
 fp112-tes-up draft=3aa28fa922a6 eval=10e98ef2e6a5 sim=55168b715db7 winner=blue
 fp113-tes-fly draft=cd25b47f6ee6 eval=66c4d851873a sim=67b92ced0895 winner=blue
 fp114-tt-c9 draft=93ad1a1f8480 eval=ce795c4538e5 sim=faa5ba99c0a9 winner=red

@@ -68,7 +68,6 @@ export const ryze = createChampion({
       resourceDemand: 4,
       goodVs: [
         { championId: "akali", level: 2, phase: "late" },
-        { championId: "anivia", level: 2, phase: "late" },
         { championId: "annie", level: 2, phase: "late" },
         { championId: "galio", level: 2, phase: "late" },
       ],

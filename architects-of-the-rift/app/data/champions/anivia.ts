@@ -66,7 +66,10 @@ export const anivia = createChampion({
   roleData: {
     mid: {
       resourceDemand: 4,
-      goodVs: [],
+      goodVs: [
+        { championId: "ryze", level: 2, phase: "lane"}, 
+        { championId: "cassiopeia", level: 1, phase: "all"}
+      ],
       stats: {
         picks: 8,
         bans: null,
@@ -92,8 +95,7 @@ export const anivia = createChampion({
     support: {
       resourceDemand: 2,
       goodVs: [
-        { championId: "ryze", level: 2, phase: "all"}, 
-        { championId: "cassiopeia", level: 1, phase: "all"}, 
+        { championId: "seraphine", level: 2, phase: "lane"}
       ],
       stats: null,
     },
