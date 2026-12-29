@@ -67,8 +67,8 @@ import { DEFAULT_GAME_SETTINGS } from "@/app/utils/gameSettings";
 import { FIRST_SPLIT_YEAR, getCurrentSplitInfo, incrementSplit } from "@/app/utils/splitHistoryStorage";
 import { buildRoundRobinSchedule, buildStandings, getCurrentPlayoffRound, getPlayoffChampionSlug, getSeriesMeta, resolveBracket, type SeriesState } from "@/app/utils/leagueBracket";
 import { getBaseWorld, movePlayer } from "@/app/utils/leagueEditor";
-import { customizableTraits, manualTraitList, sanitizeManualTraits } from "@/app/utils/customPlayerTraits";
-import { isTraitAllowedOnRole, MAX_PLAYER_TRAITS, MAX_TRAITS_PER_FAMILY, PLAYER_TRAIT_INFO } from "@/app/types/playerTraits";
+import { customizableTraits, manualTraitList, manualTraitsPerFamily, sanitizeManualTraits } from "@/app/utils/customPlayerTraits";
+import { isTraitAllowedOnRole, MAX_PLAYER_TRAITS, MAX_TRAITS_PER_FAMILY, PLAYER_TRAIT_INFO, type PlayerTraitFamily } from "@/app/types/playerTraits";
 
 const quick = process.argv.includes("--quick");
 const ROLES: Role[] = ["top", "jungle", "mid", "adc", "support"];
@@ -243,8 +243,8 @@ const unreachable = builtLibrary.flatMap((player, i) => {
 console.log(`  în ±1: ${24 - unreachable.length}/24; neatinse: ${unreachable.length ? "" : "niciunul"}`);
 unreachable.forEach((line) => console.log(`    ${line}`));
 
-/** Regulile unei liste de trait-uri: rolurile, excluderile, cel mult 3, cel mult `perFamily` pe familie. */
-function traitProblems(player: Player, perFamily: number): string[] {
+/** Regulile unei liste de trait-uri: rolurile, excluderile, cel mult 3, cel mult `perFamily(familie)` pe familie. */
+function traitProblems(player: Player, perFamily: (family: PlayerTraitFamily) => number): string[] {
   const problems: string[] = [];
   const ids = player.traits.map((trait) => trait.id);
   if (ids.length > MAX_PLAYER_TRAITS) problems.push(`${ids.length} trait-uri`);
@@ -254,7 +254,7 @@ function traitProblems(player: Player, perFamily: number): string[] {
   }
   const families = new Map<string, number>();
   for (const id of ids) families.set(PLAYER_TRAIT_INFO[id].family, (families.get(PLAYER_TRAIT_INFO[id].family) ?? 0) + 1);
-  for (const [family, count] of families) if (count > perFamily) problems.push(`${count} din ${family}`);
+  for (const [family, count] of families) if (count > perFamily(family as PlayerTraitFamily)) problems.push(`${count} din ${family}`);
   return problems;
 }
 let manualCount = 0;
@@ -264,11 +264,11 @@ builtLibrary.forEach((player, i) => {
   if (manual) {
     manualCount += 1;
     if (player.traits.some((trait) => trait.source !== "manual") || player.traits.length !== manual.length) fail(`${player.name}: trait-urile manuale nu s-au păstrat`);
-    traitProblems(player, 1).forEach((problem) => fail(`${player.name} (manual): ${problem}`));
+    traitProblems(player, manualTraitsPerFamily).forEach((problem) => fail(`${player.name} (manual): ${problem}`));
   } else {
     if (player.traits.length) autoWithTraits += 1;
     if (player.traits.some((trait) => trait.source !== "derived")) fail(`${player.name}: trait automat cu altă sursă`);
-    traitProblems(player, MAX_TRAITS_PER_FAMILY).forEach((problem) => fail(`${player.name} (automat): ${problem}`));
+    traitProblems(player, () => MAX_TRAITS_PER_FAMILY).forEach((problem) => fail(`${player.name} (automat): ${problem}`));
   }
 });
 // Regulile de alegere: o listă imposibilă se curăță.
@@ -276,9 +276,13 @@ for (const role of ROLES) {
   const options = customizableTraits(role);
   const cleaned = sanitizeManualTraits(role, [...options, ...options]);
   const probe = { ...builtLibrary[0], role, traits: manualTraitList(cleaned) } as Player;
-  traitProblems(probe, 1).forEach((problem) => fail(`curățarea pe ${role}: ${problem}`));
+  traitProblems(probe, manualTraitsPerFamily).forEach((problem) => fail(`curățarea pe ${role}: ${problem}`));
   if (cleaned.length > MAX_PLAYER_TRAITS) fail(`curățarea pe ${role}: ${cleaned.length}`);
 }
+const jungleMacro = sanitizeManualTraits("jungle", ["shotcaller", "topside_jungler", "follower", "botside_jungler"]);
+if (jungleMacro.join() !== "shotcaller,topside_jungler") fail(`excepția Macro la jungler: ${jungleMacro.join(", ")}`);
+const midMacro = sanitizeManualTraits("mid", ["shotcaller", "follower"]);
+if (midMacro.join() !== "shotcaller") fail(`Macro la mid: ${midMacro.join(", ")}`);
 console.log(`  trait-uri: ${manualCount} cu listă manuală (reguli ok), ${autoWithTraits}/${24 - manualCount} automați au cel puțin un trait`);
 
 // ─── 4. În carieră ───────────────────────────────────────────────────────────

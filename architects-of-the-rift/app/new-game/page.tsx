@@ -80,6 +80,7 @@ const BUDGET_GROUP: Group<"budget"> = {
 const LEAGUE_ROSTERS_GROUP: Group<"leagueRosters"> = {
   key: "leagueRosters",
   title: "League rosters",
+  term: "league-rosters",
   link: { label: "Player Creator", href: "/player-creator?from=setup" },
   options: [
     { value: "real", label: "Real", description: "Every team starts with its real roster.", available: true },

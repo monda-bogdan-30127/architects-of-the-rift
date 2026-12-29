@@ -53,7 +53,7 @@ export const TRAIT_DERIVATION = {
 
 /** Cel mult atâtea trait-uri derivate dintr-o familie (manualele pot trece peste). */
 // Macro: shotcaller / follower (se exclud) și partea hărții (jungleri) pot sta împreună.
-const MAX_DERIVED_PER_FAMILY: Partial<Record<PlayerTraitFamily, number>> = { draft: 1, macro: 2 };
+export const MAX_DERIVED_PER_FAMILY: Partial<Record<PlayerTraitFamily, number>> = { draft: 1, macro: 2 };
 
 /**
  * Ordinea familiilor la rezolvare (cel mult MAX_PLAYER_TRAITS): o familie mai nouă nu scoate un trait derivat dintr-o

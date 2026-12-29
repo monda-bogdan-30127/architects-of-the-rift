@@ -1,5 +1,7 @@
 "use client";
 
+import CoachMarks from "@/components/ui/CoachMarks";
+import InfoTip from "@/components/ui/InfoTip";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
@@ -278,6 +280,7 @@ export default function LeagueEditorPage() {
 
   return (
     <SetupLayout onBack={() => router.push("/new-game")} title="League Editor" contentGap={16} bottomInset={16} fill>
+      <CoachMarks tip="league-editor" />
       <div className="flex min-h-0 flex-1 flex-col gap-[12px]" data-league-editor>
         {/* Tab-urile, contorul și butoanele */}
         <div className="flex items-center gap-[16px]">
@@ -308,7 +311,8 @@ export default function LeagueEditorPage() {
           <p className="body-small flex-1" style={{ color: "var(--text-secondary)" }}>
             {selected
               ? `${selected.name} selected: pick a ${ROLE_LABELS[selected.role]} slot to move them. Esc cancels.`
-              : "Pick a player, then the slot to move them to. Players on the same role swap places."}
+              : "Pick a player, then the slot to move them to. Players on the same role swap places."}{" "}
+            <InfoTip term="league-rosters" size={11} />
           </p>
           <span className="label" style={{ color: "var(--text-muted)", letterSpacing: "0.08em" }} data-move-count>
             {world.moves} {world.moves === 1 ? "MOVE" : "MOVES"}
@@ -321,7 +325,7 @@ export default function LeagueEditorPage() {
         <div className="flex min-h-0 flex-1 gap-[16px]">
           {/* Echipele regiunii */}
           <div className="min-h-0 flex-1 overflow-y-auto pr-[4px]">
-            <div className="grid gap-[10px]" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+            <div className="grid gap-[10px]" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }} data-coach="editor-teams">
               {regionTeams.map((team) => (
                 <TeamEditorCard
                   key={team.id}
@@ -340,6 +344,7 @@ export default function LeagueEditorPage() {
             className="flex min-h-0 w-[320px] shrink-0 flex-col gap-[8px] rounded-[10px] p-[10px]"
             style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)" }}
             data-free-agents
+            data-coach="editor-free-agents"
           >
             <div className="flex items-baseline justify-between">
               <span className="label" style={{ color: "var(--text-primary)", letterSpacing: "0.08em" }}>FREE AGENTS</span>

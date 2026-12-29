@@ -1,13 +1,13 @@
 // LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §C.3 — eticheta „CUSTOM” a unui jucător creat în Player Creator (Build Your Roster,
-// Rosters; editorul de ligă are eticheta lui, în stilul cardurilor de acolo).
+// Rosters; editorul de ligă are eticheta lui, în stilul cardurilor de acolo). Explicația vine din glosar (InfoTip).
 
 import type { CSSProperties } from "react";
+import InfoTip from "@/components/ui/InfoTip";
 
 export default function CustomPlayerTag({ style }: { style?: CSSProperties }) {
   return (
-    <span
-      title="Created in Player Creator"
-      data-custom-tag
+    <InfoTip
+      term="custom-tag"
       style={{
         padding: "1px 5px",
         borderRadius: 3,
@@ -20,7 +20,7 @@ export default function CustomPlayerTag({ style }: { style?: CSSProperties }) {
         ...style,
       }}
     >
-      CUSTOM
-    </span>
+      <span data-custom-tag>CUSTOM</span>
+    </InfoTip>
   );
 }

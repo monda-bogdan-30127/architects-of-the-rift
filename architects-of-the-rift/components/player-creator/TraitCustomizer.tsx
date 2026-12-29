@@ -61,7 +61,7 @@ export default function TraitCustomizer({ role, autoTraits, manual, onChange }: 
       {open && (
         <div className="flex flex-col gap-[4px] rounded-[8px] p-[6px]" style={{ background: "var(--bg-surface)" }} data-trait-picker>
           <span className="body-small" style={{ color: "var(--text-muted)", fontSize: 10 }}>
-            Up to {MAX_PLAYER_TRAITS}, one per family. Picking replaces the automatic list.
+            Up to {MAX_PLAYER_TRAITS}, one per family (Macro: a shotcalling trait plus a jungle side). Picking replaces the automatic list.
           </span>
           <div className="flex flex-wrap gap-[4px]">
             {customizableTraits(role).map((id) => {

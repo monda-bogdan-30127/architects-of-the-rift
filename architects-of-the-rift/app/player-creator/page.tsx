@@ -3,6 +3,7 @@
 // LEAGUE_EDITOR_AND_CUSTOM_PLAYERS §C.1 — biblioteca Player Creator: jucătorii creați (cel mult 24), cu CREATE, EDIT,
 // DUPLICATE și DELETE. Se intră de pe ecranul de start și din Setup (`?from=setup`: Back duce înapoi acolo).
 
+import InfoTip from "@/components/ui/InfoTip";
 import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
@@ -163,7 +164,8 @@ function PlayerCreatorPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-[12px]" data-player-library>
           <div className="flex items-center gap-[16px]">
             <p className="body-small flex-1" style={{ color: "var(--text-secondary)" }}>
-              Players you create join every new career as free agents. Changes apply to new careers only.
+              Players you create join every new career as free agents. Changes apply to new careers only.{" "}
+              <InfoTip term="custom-player" size={11} />
             </p>
             <span className="label" style={{ color: "var(--text-muted)", letterSpacing: "0.08em" }} data-library-count>
               {library.length}/{MAX_CUSTOM_PLAYERS}

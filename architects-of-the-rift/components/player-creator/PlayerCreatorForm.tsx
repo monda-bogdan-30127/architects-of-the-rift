@@ -4,6 +4,7 @@
 // poza, stats-urile (slidere 10–99; valoarea reală obținută prin căutare — seed + corecții pe primare — se vede lângă), masteries pe
 // campioni și trait-urile automate, live.
 
+import CoachMarks from "@/components/ui/CoachMarks";
 import Image from "next/image";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
@@ -190,6 +191,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[12px]" data-player-form>
+      <CoachMarks tip="player-creator" />
       <div className="flex min-h-0 flex-1 gap-[16px]">
         {/* ── Identitatea ─────────────────────────────────────────────── */}
         <section className="flex w-[300px] shrink-0 flex-col gap-[8px] overflow-y-auto pr-[4px]">
@@ -287,7 +289,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
             </div>
           </div>
 
-          <div className="flex flex-col gap-[6px] rounded-[10px] p-[10px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", opacity: stale ? 0.6 : 1 }}>
+          <div className="flex flex-col gap-[6px] rounded-[10px] p-[10px]" style={{ background: "var(--bg-elevated)", border: "1px solid var(--border-default)", opacity: stale ? 0.6 : 1 }} data-coach="creator-summary">
             <div className="flex items-baseline gap-[8px]">
               <span className="label" style={{ color: "var(--text-muted)", fontSize: 10 }}>OVR</span>
               <span className="h3" style={{ color: "var(--text-primary)" }} data-live-ovr>{derived.ovr}</span>
@@ -308,7 +310,7 @@ export default function PlayerCreatorForm({ initial, initialPhoto, library, isNe
         </section>
 
         {/* ── Stats ───────────────────────────────────────────────────── */}
-        <section className="flex w-[300px] shrink-0 flex-col gap-[10px] overflow-y-auto pr-[4px]">
+        <section className="flex w-[300px] shrink-0 flex-col gap-[10px] overflow-y-auto pr-[4px]" data-coach="creator-stats">
           {sectionTitle("Stats")}
           {STAT_KEYS.map((key) => {
             const actual = derived.stats[key];

@@ -12,6 +12,35 @@ const tip = (id: string, steps: OnboardingStep[]): OnboardingTip => ({
 });
 
 export const ONBOARDING_TIPS: readonly OnboardingTip[] = [
+  // LEAGUE_EDITOR_AND_CUSTOM_PLAYERS commit 6: ecranele de dinainte de carieră (Player Creator, editorul de ligă).
+  tip("player-creator", [
+    {
+      anchor: "creator-stats",
+      title: "Stats you choose",
+      text: "Set each stat from 10 to 99. Some combinations can't be reached together: an arrow shows what the player will actually have.",
+      terms: ["custom-player", "player-stats"],
+    },
+    {
+      anchor: "creator-summary",
+      title: "Real strength",
+      text: "OVR is an average. Early, mid and late show how strong the player really is in each phase for this role. Traits come from the stats; CUSTOMIZE lets you pick up to three.",
+      terms: ["ovr", "traits"],
+    },
+  ]),
+  tip("league-editor", [
+    {
+      anchor: "editor-teams",
+      title: "Edit every league",
+      text: "Pick a player, then a slot on the same role: the two swap teams. Each team keeps one starter per role and at most 2 imports.",
+      terms: ["league-rosters", "imports"],
+    },
+    {
+      anchor: "editor-free-agents",
+      title: "Free agents",
+      text: "Put a free agent into any team; the starter they replace becomes a free agent. Players you made in Player Creator carry the CUSTOM tag.",
+      terms: ["custom-tag", "custom-player"],
+    },
+  ]),
   tip("choose-team", [
     {
       anchor: "region",
