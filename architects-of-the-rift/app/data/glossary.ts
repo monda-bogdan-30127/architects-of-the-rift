@@ -54,6 +54,10 @@ const TRAIT_ENTRIES: Record<PlayerTraitId, { short: string; long: string }> = {
     short: "Shines when they pick after their lane opponent, struggles when they have to blind.",
     long: "A Counter-Pick Specialist top or mid laner gains the most from picking after their lane opponent and suffers when forced to pick first. Save their pick for late in the draft. Two of them on one roster means one will have to blind.",
   },
+  versatile: {
+    short: "Comfortable outside his main pool: C-grade picks hurt him much less.",
+    long: "A Versatile player has played a wide pool of champions in real matches. Champions where his mastery is only C hurt him much less than they hurt other players, so bans and Fearless series cost him less. D-grade champions are still outside his pool.",
+  },
   signature_player: {
     short: "Elite on their very best champions, noticeably weaker off them.",
     long: "A Signature Player is elite on their top-mastery champions and noticeably weaker on everything else. Opponents know it, so bans against them hurt more, especially in Fearless series where their best picks get used up.",
@@ -114,6 +118,7 @@ const TRAIT_TERMS: Record<PlayerTraitId, string> = {
   fast_starter: "Fast Starter",
   matchup_resilient: "Matchup Resilient",
   lane_dominator: "Lane Dominator",
+  versatile: "Versatile",
   shotcaller: "Shotcaller",
   follower: "Follower",
   topside_jungler: "Topside Jungler",
@@ -124,7 +129,7 @@ const TRAIT_FAMILY_OF: Record<PlayerTraitId, string> = {
   resource_hog: "traits-resources", weakside_ready: "traits-resources", enabler: "traits-resources", roaming_support: "traits-resources",
   blind_safe: "traits-draft", counter_specialist: "traits-draft", signature_player: "traits-draft", needs_setup: "traits-draft",
   self_sufficient: "traits-draft", series_adapter: "traits-draft", fast_starter: "traits-draft", matchup_resilient: "traits-draft",
-  lane_dominator: "traits-draft",
+  lane_dominator: "traits-draft", versatile: "traits-draft",
   shotcaller: "traits-macro", follower: "traits-macro", topside_jungler: "traits-macro", botside_jungler: "traits-macro",
 };
 

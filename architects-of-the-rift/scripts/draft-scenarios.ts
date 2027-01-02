@@ -1320,10 +1320,12 @@ const supportChampions = champions.filter((c) => c.roles.includes("support") && 
   );
 
   // 9. creativity 2 alege primul candidat în ≥ 90% din acțiuni; creativity 9 în 40–70%.
+  // TRAITS_FROM_POOL §11.7: 200 de drafturi (la 50, zgomotul era de ordinul pragului: main 91,6%, commit-ul 2 88,6%;
+  // la 200: 92,6% și 90,9%). Scăderea vine din alte trait-uri la Gen.G, adversarul, nu la T1.
   const firstRate = (prefix: string) => {
     let first = 0;
     let total = 0;
-    for (let index = 0; index < 50; index += 1) {
+    for (let index = 0; index < 200; index += 1) {
       const { log } = runDraft({ series: newSeries(`${prefix}${index}`, BLUE, RED), save, bans: [] });
       for (const entry of log) {
         if (entry.side !== "red" || entry.breakdown?.choiceRank === undefined) continue;

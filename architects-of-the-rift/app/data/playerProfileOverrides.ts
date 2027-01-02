@@ -9,6 +9,7 @@ import type { PlayerTraitId } from "@/app/types/playerTraits";
 //                          (PLAYER_TRAITS: tag-urile nu se mai afișează; au rămas doar ca date istorice)
 // traits               → PLAYER_TRAITS: trait-uri manuale (au prioritate față de cele derivate din stats)
 // noDerivedTraits      → trait-urile care nu se derivă pentru jucător (când derivarea e greșită pentru el)
+// fallbackTrait        → TRAITS_FROM_POOL §5: trait-ul de rezervă, doar dacă jucătorul ar rămâne fără niciun trait activ
 type PlayerProfileOverride = {
   archetypeAffinity?: Partial<PlayerArchetypeAffinity>;
   adaptationProfile?: Partial<PlayerAdaptationProfile>;
@@ -18,6 +19,7 @@ type PlayerProfileOverride = {
   };
   traits?: { id: PlayerTraitId; intensity?: 1 | 2 }[];
   noDerivedTraits?: PlayerTraitId[];
+  fallbackTrait?: PlayerTraitId;
 };
 
 export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
@@ -44,6 +46,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LCK — DNS
   // ══════════════════════════════════════════════════════════════════
   "dudu": {
+    fallbackTrait: "blind_safe",
     tagOverrides: { add: ["Stable", "Systematic", "Teamfight"] },
   },
   "pyosik": {
@@ -89,6 +92,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic", "Teamfight"] },
   },
   "lucid": {
+    fallbackTrait: "series_adapter",
     tagOverrides: { add: ["Early Game", "Dive", "Tempo"] },
   },
   "showmaker": {
@@ -151,6 +155,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Flexible", "Scaling"] },
   },
   "teddy": {
+    fallbackTrait: "weakside_ready",
     tagOverrides: { add: ["Stable", "Teamfight", "Scaling"] },
   },
   "namgung": {
@@ -174,6 +179,8 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   },
   "zeka": {
     // Zeka: #1 POTM in LCK Spring. High-lane-control carry mid
+    // TRAITS_FROM_POOL §2: fără resource_hog (HLE rămâne cu doi: Zeus și Gumayusi).
+    noDerivedTraits: ["resource_hog"],
     tagOverrides: { add: ["Lane Dominant", "Early Game", "Snowball", "Teamfight"] },
   },
   "gumayusi": {
@@ -205,6 +212,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Lane Dominant", "Stable", "Teamfight"] },
   },
   "effort": {
+    fallbackTrait: "roaming_support",
     tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
@@ -212,6 +220,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LCK — Nongshim RedForce
   // ══════════════════════════════════════════════════════════════════
   "kingen": {
+    fallbackTrait: "counter_specialist",
     tagOverrides: { add: ["Stable", "Systematic", "Teamfight"] },
   },
   "sponge": {
@@ -331,6 +340,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Early Game", "Snowball", "Dive"] },
   },
   "vladi": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Scaling", "Lane Dominant", "Flexible"] },
   },
   "upset": {
@@ -339,6 +349,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "lospa": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Vision", "Stable"] },
   },
 
@@ -410,6 +421,9 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   },
   "caliste": {
     // Caliste: best LEC ADC. Aggressive, NOT weakside. Very strong laner.
+    // TRAITS_FROM_POOL §2: hog manual (cu formula nouă ar pierde trait-ul), fără trait-uri de resurse puține.
+    traits: [{ id: "resource_hog" }],
+    noDerivedTraits: ["weakside_ready", "enabler"],
     tagOverrides: { add: ["Lane Dominant", "Early Game", "Snowball", "Teamfight"] },
   },
   "busio": {
@@ -424,6 +438,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Early Game", "Dive", "Lane Dominant"] },
   },
   "elyoya": {
+    fallbackTrait: "series_adapter",
     tagOverrides: { add: ["Early Game", "Dive", "Snowball"] },
   },
   "jojopyun": {
@@ -476,6 +491,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "trymbi": {
+    fallbackTrait: "versatile",
     tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
@@ -483,6 +499,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LEC — SK Gaming (2-6 Spring)
   // ══════════════════════════════════════════════════════════════════
   "wunder": {
+    fallbackTrait: "versatile",
     tagOverrides: { add: ["Stable", "Flexible"] },
   },
   "skeanz": {
@@ -492,6 +509,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Flexible", "Scaling"] },
   },
   "jopa": {
+    fallbackTrait: "versatile",
     // Jopa: 2x POTM at SK despite poor team record. Solid ADC.
     tagOverrides: { add: ["Stable", "Teamfight", "Snowball"] },
   },
@@ -503,12 +521,14 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LEC — Team Heretics (1-6 Spring)
   // ══════════════════════════════════════════════════════════════════
   "tracyn": {
+    fallbackTrait: "counter_specialist",
     tagOverrides: { add: ["Stable"] },
   },
   "sheo": {
     tagOverrides: { add: ["Objective", "Pathing"] },
   },
   "serin": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Scaling", "Flexible"] },
   },
   "ice": {
@@ -534,6 +554,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Scaling", "Late Game", "Systematic", "Teamfight"] },
   },
   "carzzy": {
+    fallbackTrait: "matchup_resilient",
     // Carzzy: 2x POTM at VIT. Aggressive but consistent carry ADC.
     tagOverrides: { add: ["Teamfight", "Stable", "Snowball"] },
   },
@@ -611,12 +632,14 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "xiaohao": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Objective", "Pathing", "Tempo"] },
   },
   "angel": {
     tagOverrides: { add: ["Lane Dominant", "Scaling", "Flexible"] },
   },
   "leave": {
+    fallbackTrait: "resource_hog",
     tagOverrides: { add: ["Stable", "Scaling", "Teamfight"] },
   },
   "parukia": {
@@ -672,6 +695,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LPL — LGD Gaming
   // ══════════════════════════════════════════════════════════════════
   "burdol": {
+    fallbackTrait: "weakside_ready",
     tagOverrides: { add: ["Stable"] },
   },
   "heng": {
@@ -684,6 +708,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "ycx": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Vision", "Flexible"] },
   },
 
@@ -694,9 +719,11 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "croco": {
+    fallbackTrait: "versatile",
     tagOverrides: { add: ["Objective", "Pathing", "Flexible"] },
   },
   "bulldog": {
+    fallbackTrait: "versatile",
     tagOverrides: { add: ["Scaling", "Teamfight", "Flexible"] },
   },
   "1xn": {
@@ -786,6 +813,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "feather": {
+    fallbackTrait: "signature_player",
     tagOverrides: { add: ["Vision", "Stable"] },
   },
 
@@ -793,6 +821,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LPL — Ultra Prime
   // ══════════════════════════════════════════════════════════════════
   "sasi": {
+    fallbackTrait: "resource_hog",
     tagOverrides: { add: ["Stable"] },
   },
   "climber": {
@@ -815,6 +844,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Stable", "Systematic"] },
   },
   "monki": {
+    fallbackTrait: "follower",
     tagOverrides: { add: ["Early Game"] },
   },
   "karis": {
@@ -831,6 +861,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
   // LPL — Weibo Gaming
   // ══════════════════════════════════════════════════════════════════
   "zika": {
+    fallbackTrait: "resource_hog",
     tagOverrides: { add: ["Stable", "Teamfight", "Systematic"] },
   },
   "jiejie": {
@@ -858,9 +889,11 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Early Game", "Snowball", "Lane Dominant", "Dive"] },
   },
   "blaber": {
+    fallbackTrait: "fast_starter",
     tagOverrides: { add: ["Early Game", "Snowball", "Invader"] },
   },
   "apa": {
+    fallbackTrait: "counter_specialist",
     tagOverrides: { add: ["Lane Dominant", "Scaling", "Flexible"] },
   },
   "zven": {
@@ -885,6 +918,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Scaling", "Lane Dominant", "Teamfight"] },
   },
   "yeon": {
+    fallbackTrait: "self_sufficient",
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "corejj": {
@@ -930,6 +964,7 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Flexible", "Scaling"] },
   },
   "rahel": {
+    fallbackTrait: "resource_hog",
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "huhi": {
@@ -966,12 +1001,14 @@ export const playerProfileOverrides: Record<string, PlayerProfileOverride> = {
     tagOverrides: { add: ["Flexible", "Stable"] },
   },
   "contractz": {
+    fallbackTrait: "versatile",
     tagOverrides: { add: ["Pathing", "Objective"] },
   },
   "zinie": {
     tagOverrides: { add: ["Flexible"] },
   },
   "bvoy": {
+    fallbackTrait: "self_sufficient",
     tagOverrides: { add: ["Stable", "Teamfight"] },
   },
   "ceos": {

@@ -10,7 +10,7 @@ export const PLAYER_TRAIT_IDS = [
   "resource_hog", "weakside_ready", "enabler", "roaming_support",
   // faza 2: Draft & Series
   "blind_safe", "counter_specialist", "signature_player", "needs_setup", "self_sufficient",
-  "series_adapter", "fast_starter", "matchup_resilient", "lane_dominator",
+  "series_adapter", "fast_starter", "matchup_resilient", "lane_dominator", "versatile",
   // faza 3: Macro
   "shotcaller", "follower", "topside_jungler", "botside_jungler",
   // faza 4 se adaugă când se implementează
@@ -22,8 +22,11 @@ export type PlayerTrait = {
   id: PlayerTraitId;
   /** 1 = normal, 2 = puternic (multiplică efectele). */
   intensity: 1 | 2;
-  /** De unde vine: setat manual sau derivat din stats. Doar pentru debug și pentru scriptul de inventar. */
-  source: "manual" | "derived";
+  /**
+   * De unde vine: setat manual, derivat din stats sau, la cine n-ar avea niciun trait, cel de rezervă
+   * (TRAITS_FROM_POOL §5). Doar pentru debug și pentru scriptul de inventar.
+   */
+  source: "manual" | "derived" | "fallback";
 };
 
 export const PLAYER_TRAIT_INFO: Record<
@@ -84,7 +87,7 @@ export const PLAYER_TRAIT_INFO: Record<
   signature_player: {
     family: "draft",
     label: "Signature Player",
-    excludes: [],
+    excludes: ["versatile"],
   },
   needs_setup: {
     family: "draft",
@@ -120,6 +123,12 @@ export const PLAYER_TRAIT_INFO: Record<
     label: "Lane Dominator",
     excludes: ["matchup_resilient"],
     roles: ["top", "mid", "adc", "support"],
+  },
+  // TRAITS_FROM_POOL §4: un pool lat în meciurile reale; pick-urile cu C îl penalizează mai puțin (efectele în commit-ul 3).
+  versatile: {
+    family: "draft",
+    label: "Versatile",
+    excludes: ["signature_player"],
   },
 
   // ─── Faza 3: Macro (shotcalling, partea hărții pe care joacă junglerul) ───
@@ -168,7 +177,8 @@ export const ACTIVE_TRAIT_FAMILIES: readonly PlayerTraitFamily[] = ["resources",
  * Trait-uri dintr-o familie activă ale căror efecte vin într-un commit ulterior (faza 2, commit 7): până atunci nu se
  * afișează și nu au efect, ca să nu repetăm etichetele fără efect.
  */
-const PENDING_TRAITS: readonly PlayerTraitId[] = [];
+// TRAITS_FROM_POOL §4: `versatile` se derivă din commit-ul 2; efectele (în spatele unui flag) vin în commit-ul 3.
+const PENDING_TRAITS: readonly PlayerTraitId[] = ["versatile"];
 
 export const isActiveTraitId = (id: PlayerTraitId) => ACTIVE_TRAIT_FAMILIES.includes(PLAYER_TRAIT_INFO[id].family) && !PENDING_TRAITS.includes(id);
 export const isActiveTrait = (trait: PlayerTrait) => isActiveTraitId(trait.id);
